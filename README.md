@@ -86,7 +86,7 @@ Temel oyun sonlarını tam güçteki Stockfish'e karşı oynayarak öğren.
   isabeti) göre nasıl oynadığın.
 - **En zayıf 3 tema:** en çok yanlış yaptığın bulmaca temaları; tek tıkla o temayı çalış.
 - **Bugünkü plan:** vadesi gelen tekrarlara ve zayıf yönlerine göre otomatik hazırlanır; ana sayfada da görünür.
-- **Günlük hedef, seri, haftalık özet ve 22 rozet.**
+- **Günlük hedef, seri, haftalık özet ve 20 rozet.**
 
 ### Araçlar
 

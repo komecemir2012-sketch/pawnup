@@ -107,7 +107,7 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
   ezber/tekrar (SM-2)/quiz, açılıştan botla oynama, hata raporu.
 - [x] **Aşama 5 — Dersler + oyun sonu** (2026-12-08): 20 özgün ders (4 seviye), mini sınav, rozetler,
   rehberli yol + kütüphane; 10 oyun sonu alıştırması (Stockfish'e karşı kazan / berabere tut).
-- [x] **Aşama 6 — İstatistik + ek araçlar** (2026-12-08): istatistik ekranı, günlük plan/hedef/seri, 22 rozet,
+- [x] **Aşama 6 — İstatistik + ek araçlar** (2026-12-08): istatistik ekranı, günlük plan/hedef/seri, 20 rozet,
   haftalık özet; koordinat, görüş/hesap, hamle tahmini (8 klasik oyun), sözlük, tahta editörü, odak modu.
   208 birim + 44 e2e testi geçiyor.
 - [ ] Aşama 7 — Cila + paketleme

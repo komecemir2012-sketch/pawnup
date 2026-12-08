@@ -199,7 +199,7 @@ CLAUDE.md'deki "İlerleme" bölümü ve bu plan güncellenir.
   süre kontrolüne göre sonuçlar; en zayıf 3 bulmaca teması (en az 5 deneme) ve doğrudan çalışma bağlantısı
 - [x] Otomatik günlük plan (günün bulmacası, vadesi gelen tekrarlar, zayıf tema, dereceli bulmaca, kendi
   hataların, açılış tekrarı, sıradaki ders, bot oyunu) — ana sayfada ve istatistikte
-- [x] Ayarlanabilir günlük hedef (`kv: goal.daily`), seri (güncel / en iyi), 22 rozet, haftalık özet (önceki haftayla)
+- [x] Ayarlanabilir günlük hedef (`kv: goal.daily`), seri (güncel / en iyi), 20 rozet, haftalık özet (önceki haftayla)
 - [x] Tek sorguyla ham veri: `src/main/statsStore.ts` → `stats.raw()`; tüm hesap `src/shared/insights.ts` (saf, testli)
 - [x] Araçlar: koordinat antrenörü (30 sn, iki yön), görüş/hesap (kare rengi, hamleleri kafanda oyna 2/4/6 yarım
   hamle), hamleyi tahmin et (8 kamu malı klasik oyun, farklı hamle motorla puanlanır), 61 terimlik sözlük (TR/EN),
