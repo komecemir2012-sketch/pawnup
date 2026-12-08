@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
 import { isProvisional } from '@shared/rating/glicko2'
-import { NAV_ITEMS } from '@/app/Sidebar'
+import { CURRENT_PHASE, NAV_ITEMS } from '@/app/Sidebar'
 import { Icon } from '@/components/Icon'
 import { useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
@@ -62,7 +62,7 @@ export function HomeScreen(): React.JSX.Element {
         </div>
       </header>
 
-      <div className="grid-3">
+      <div className="grid-3 home-grid">
         <div className="card stat">
           <div className="stat-label">{t('home.gameRating')}</div>
           <div className="stat-value" data-testid="game-rating">
@@ -71,6 +71,21 @@ export function HomeScreen(): React.JSX.Element {
           </div>
           <div className="muted small">{t('home.gamesCount', { n: ratings.game.count })}</div>
         </div>
+        <button className="card stat action-stat" onClick={() => nav('/puzzles/rated')} data-testid="home-puzzle-rating">
+          <div className="stat-label">{t('home.puzzleRating')}</div>
+          <div className="stat-value">
+            {Math.round(ratings.puzzle.rating)}
+            {isProvisional(ratings.puzzle) && <span className="provisional">{t('home.provisional')}</span>}
+          </div>
+          <div className="muted small">{t('home.puzzlesCount', { n: ratings.puzzle.count })}</div>
+        </button>
+        <button className="card action" onClick={() => nav('/puzzles/daily')} data-testid="home-daily">
+          <Icon name="calendar" size={32} />
+          <div>
+            <div className="action-title">{t('home.dailyPuzzle')}</div>
+            <div className="muted small">{t('home.dailyPuzzleDesc')}</div>
+          </div>
+        </button>
         <button className="card action" onClick={() => goPlay('bot')} data-testid="home-play-bot">
           <Icon name="bot" size={32} />
           <div>
@@ -115,7 +130,7 @@ export function HomeScreen(): React.JSX.Element {
         <section className="card">
           <h2>{t('home.roadmap')}</h2>
           <ul className="roadmap">
-            {NAV_ITEMS.filter((n) => n.phase > 1).map((n) => (
+            {NAV_ITEMS.filter((n) => n.phase > CURRENT_PHASE).map((n) => (
               <li key={n.to}>
                 <Icon name={n.icon} size={18} />
                 <div className="grow">

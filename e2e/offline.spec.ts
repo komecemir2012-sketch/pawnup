@@ -9,32 +9,14 @@
  *  - oyun bitince veritabanına kaydediliyor ve puan güncelleniyor,
  *  - uygulama boyunca hiçbir dış ağ isteği denenmedi.
  */
-import { test, expect, _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { test, expect, type Page } from '@playwright/test'
+import { appInfo as readInfo, clickSquare as click, launchApp, type LaunchedApp, type Square } from './helpers'
 
-const ROOT = resolve(__dirname, '..')
-
-let app: ElectronApplication
+let launched: LaunchedApp
 let page: Page
-let userData: string
-const pageErrors: string[] = []
+let pageErrors: string[]
 
-type Square = `${'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h'}${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`
-
-/** Tahtanın o anki yönüne göre bir kareye tıklar. */
-async function clickSquare(sq: Square): Promise<void> {
-  const box = await page.getByTestId('board').boundingBox()
-  if (!box) throw new Error('tahta bulunamadı')
-  const black = await page.locator('.cg-wrap.orientation-black').count()
-  const file = sq.charCodeAt(0) - 97
-  const rank = Number(sq[1]) - 1
-  const col = black ? 7 - file : file
-  const row = black ? rank : 7 - rank
-  const size = box.width / 8
-  await page.mouse.click(box.x + (col + 0.5) * size, box.y + (row + 0.5) * size)
-}
+const clickSquare = (sq: Square): Promise<void> => click(page, sq)
 
 async function move(from: Square, to: Square): Promise<void> {
   await clickSquare(from)
@@ -45,35 +27,18 @@ function plyCount(): Promise<number> {
   return page.locator('[data-testid=move-list] .move:not(.empty)').count()
 }
 
-async function appInfo(): Promise<{ blockedRequests: string[]; forcedOffline: boolean }> {
-  return page.evaluate(() => (globalThis as any).hamle.app.info())
-}
+const appInfo = (): ReturnType<typeof readInfo> => readInfo(page)
 
 test.describe.configure({ mode: 'serial' })
 
 test.beforeAll(async () => {
-  userData = mkdtempSync(join(tmpdir(), 'hamle-e2e-'))
-  const env = { ...process.env, HAMLE_FORCE_OFFLINE: '1', HAMLE_USER_DATA: userData }
-  // HAMLE_E2E_EXE verilirse paketlenmiş uygulama (ör. dist/win-unpacked/Hamle.exe) test edilir.
-  const exe = process.env.HAMLE_E2E_EXE
-  app = exe
-    ? await electron.launch({ executablePath: resolve(ROOT, exe), args: [], env })
-    : await electron.launch({ args: [ROOT], cwd: ROOT, env })
-  page = await app.firstWindow()
-  page.on('pageerror', (e) => pageErrors.push(`pageerror: ${e.message}`))
-  page.on('console', (m) => {
-    if (m.type() === 'error') pageErrors.push(`console: ${m.text()}`)
-  })
-  await page.waitForSelector('.sidebar')
+  launched = await launchApp()
+  page = launched.page
+  pageErrors = launched.pageErrors
 })
 
 test.afterAll(async () => {
-  await app?.close()
-  try {
-    rmSync(userData, { recursive: true, force: true })
-  } catch {
-    // Windows dosya kilidi: geçici klasör sonra temizlenir
-  }
+  await launched?.close()
 })
 
 test('uygulama çevrimdışı modda açılır', async () => {
@@ -83,10 +48,25 @@ test('uygulama çevrimdışı modda açılır', async () => {
 })
 
 test('tüm ekranlar internetsiz açılır', async () => {
-  const comingSoon = ['puzzles', 'lessons', 'openings', 'endgames', 'analysis', 'library', 'insights', 'tools']
+  const comingSoon = ['lessons', 'openings', 'endgames', 'analysis', 'library', 'insights', 'tools']
   for (const id of comingSoon) {
     await page.getByTestId(`nav-${id}`).click()
     await expect(page.getByTestId('coming-soon')).toBeVisible()
+  }
+  // bulmaca bölümü ve tüm modları
+  const puzzleModes: [string, string][] = [
+    ['pm-rated', 'puzzle-train'],
+    ['pm-themes', 'themes-screen'],
+    ['pm-daily', 'puzzle-daily'],
+    ['pm-rush3', 'run-rush3'],
+    ['pm-rush5', 'run-rush5'],
+    ['pm-survival', 'run-survival'],
+    ['pm-review', 'puzzle-review']
+  ]
+  for (const [card, screen] of puzzleModes) {
+    await page.getByTestId('nav-puzzles').click()
+    await page.getByTestId(card).click()
+    await expect(page.getByTestId(screen)).toBeVisible()
   }
   await page.getByTestId('nav-settings').click()
   await expect(page.getByTestId('offline-status')).toBeVisible()

@@ -3,6 +3,9 @@ import { Icon, type IconName } from '@/components/Icon'
 import { Logo } from '@/components/Logo'
 import { useT, type TKey } from '@/i18n'
 
+/** Tamamlanan son geliştirme aşaması; bu ve öncesindeki bölümler hazırdır. */
+export const CURRENT_PHASE = 2
+
 export interface NavItem {
   to: string
   icon: IconName
@@ -40,7 +43,7 @@ export function Sidebar(): React.JSX.Element {
           >
             <Icon name={item.icon} size={22} />
             <span>{t(item.label)}</span>
-            {item.phase > 1 && <span className="soon-dot" title={t('common.soon')} />}
+            {item.phase > CURRENT_PHASE && <span className="soon-dot" title={t('common.soon')} />}
           </NavLink>
         ))}
       </div>

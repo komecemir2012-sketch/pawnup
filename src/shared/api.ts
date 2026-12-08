@@ -1,4 +1,17 @@
 // Main süreç ile renderer arasındaki IPC sözleşmesi. Preload bu arayüzü `window.hamle` olarak açar.
+import type {
+  DailyPuzzle,
+  PuzzleAttemptInput,
+  PuzzleAttemptResult,
+  PuzzleDbStatus,
+  PuzzleLadderRequest,
+  PuzzleNextRequest,
+  PuzzleRecord,
+  PuzzleStats,
+  ReviewCounts,
+  RunMode,
+  RunSaveResult
+} from './puzzles'
 
 export type RatingKind = 'game' | 'puzzle'
 
@@ -94,6 +107,18 @@ export interface HamleApi {
     saveText(opts: SaveTextOptions): Promise<string | null>
     /** Metni sistem panosuna kopyalar. */
     copyText(text: string): Promise<void>
+  }
+  puzzles: {
+    status(): Promise<PuzzleDbStatus>
+    get(id: string): Promise<PuzzleRecord | null>
+    next(req: PuzzleNextRequest): Promise<PuzzleRecord | null>
+    ladder(req: PuzzleLadderRequest): Promise<PuzzleRecord[]>
+    attempt(input: PuzzleAttemptInput): Promise<PuzzleAttemptResult>
+    reviewNext(exclude: string[]): Promise<PuzzleRecord | null>
+    reviewCounts(): Promise<ReviewCounts & { nextDueAt: number | null }>
+    daily(): Promise<DailyPuzzle | null>
+    saveRun(mode: RunMode, score: number, mistakes: number, durationMs: number): Promise<RunSaveResult>
+    stats(): Promise<PuzzleStats>
   }
   app: {
     info(): Promise<AppInfo>

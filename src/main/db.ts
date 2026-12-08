@@ -53,6 +53,54 @@ const MIGRATIONS: string[] = [
     review       TEXT
   );
   CREATE INDEX idx_games_created ON games(created_at DESC);
+  `,
+  // v2 — Aşama 2: bulmaca denemeleri, aralıklı tekrar kartları, rush/survival skorları, günlük bulmaca
+  `
+  CREATE TABLE puzzle_attempts (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    puzzle_id     TEXT NOT NULL,
+    mode          TEXT NOT NULL,
+    success       INTEGER NOT NULL,
+    time_ms       INTEGER NOT NULL,
+    hints         INTEGER NOT NULL DEFAULT 0,
+    puzzle_rating INTEGER NOT NULL,
+    rating_before REAL,
+    rating_after  REAL,
+    created_at    INTEGER NOT NULL
+  );
+  CREATE INDEX idx_puzzle_attempts_puzzle ON puzzle_attempts(puzzle_id);
+  CREATE INDEX idx_puzzle_attempts_created ON puzzle_attempts(created_at);
+  CREATE TABLE srs_cards (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    deck          TEXT NOT NULL,
+    ref           TEXT NOT NULL,
+    payload       TEXT NOT NULL DEFAULT '{}',
+    ease          REAL NOT NULL,
+    interval_days INTEGER NOT NULL,
+    reps          INTEGER NOT NULL,
+    lapses        INTEGER NOT NULL,
+    due_at        INTEGER NOT NULL,
+    last_at       INTEGER,
+    created_at    INTEGER NOT NULL,
+    UNIQUE(deck, ref)
+  );
+  CREATE INDEX idx_srs_due ON srs_cards(deck, due_at);
+  CREATE TABLE puzzle_runs (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    mode        TEXT NOT NULL,
+    score       INTEGER NOT NULL,
+    mistakes    INTEGER NOT NULL,
+    duration_ms INTEGER NOT NULL,
+    created_at  INTEGER NOT NULL
+  );
+  CREATE INDEX idx_puzzle_runs_mode ON puzzle_runs(mode, score DESC);
+  CREATE TABLE daily_puzzles (
+    date       TEXT PRIMARY KEY,
+    puzzle_id  TEXT NOT NULL,
+    target     INTEGER NOT NULL,
+    status     TEXT NOT NULL DEFAULT 'pending',
+    created_at INTEGER NOT NULL
+  );
   `
 ]
 

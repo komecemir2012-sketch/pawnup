@@ -22,6 +22,12 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   `src/renderer/src/engine/calibration.ts` başındaki yorumda belgeli. ≥ 1320: `UCI_LimitStrength`.
 - Puan: Glicko-2 (`src/shared/rating/glicko2.ts`), bot RD = 60.
 - Sesler WebAudio ile kodda üretiliyor (dosya/lisans yok).
+- Bulmacalar: `resources/data/puzzles.db` (salt okunur, git'e girmez) `npm run build:puzzles` ile Lichess
+  CC0 dökümünden üretilir (ham dosya `resources/data/raw/`, ~311 MB). Ana süreç ayrı bir salt okunur
+  bağlantıyla açar; kullanıcı verisi (denemeler, SRS kartları, rekorlar, günlük) `hamle.db` göç v2'de.
+- Bulmaca iş mantığı `src/main/puzzleService.ts` (Electron'dan bağımsız, testli). Yalnızca bir bulmacanın
+  ilk puanlı denemesi puanı değiştirir; ipucu/çözümü görmek kayıp sayılır. Yanlış → SRS kartı (SM-2,
+  `src/shared/srs.ts`).
 
 ## Komutlar
 | Ne | Komut |
@@ -32,7 +38,8 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
 | Birim testler (Vitest, gerçek Stockfish dahil) | `npm test` |
 | Çevrimdışı uçtan uca (Playwright `_electron`) | `npm run test:e2e` |
 | Hepsi | `npm run test:all` |
-| Kurulum dosyası (`dist/Hamle-Kurulum-<sürüm>.exe`) | `npm run dist` |
+| Bulmaca veritabanını üret (bir kez, ~6 dk) | `npm run build:puzzles` |
+| Kurulum dosyası (`dist/Hamle-Kurulum-<sürüm>.exe`) | `npm run dist` (önce `build:puzzles`) |
 | Paketsiz klasör (hızlı deneme) | `npm run dist:dir` |
 | Paketlenmiş uygulamada e2e (PowerShell) | `$env:HAMLE_E2E_EXE='dist/win-unpacked/Hamle.exe'; npx playwright test` |
 
@@ -44,6 +51,7 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
   (`node_modules/electron/path.txt` yoksa).
 - Windows Defender `node_modules/electron/dist/ffmpeg.dll` dosyasını karantinaya alabiliyor.
   Eksikse: `node node_modules/electron/install.js` (önce `dist/` ve `path.txt`'yi sil).
+- better-sqlite3: aynı bağlantıda `.iterate()` sürerken yazma yapılamaz ("connection is busy").
 - Playwright seçicilerinde `+` içeren test kimlikleri tırnaklanmalı: `[data-testid="tc-5+0"]`.
 - Vitest yapılandırması `vitest.config.mts` (ESM); `.ts` uzantısı uyarı veriyor.
 - Kök klasördeki `C:\Users\emirk\Desktop\cladue\CLAUDE.md` başka bir projeye (GTA modu) ait;
@@ -63,7 +71,8 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
 - [x] **Aşama 1 — İskelet + Oyna** (2026-12-08): kabuk, i18n, tahta, Stockfish worker,
   15 kişilikli bot + ELO kalibrasyonu, süre kontrolleri, Glicko-2, PGN, arkadaşla oyun,
   FEN'den başlatma, ayarlar. 65 birim testi + 6 çevrimdışı e2e testi geçiyor.
-- [ ] Aşama 2 — Bulmacalar (Lichess CC0 veritabanı, puzzles.db)
+- [x] **Aşama 2 — Bulmacalar** (2026-12-08): ~220 bin Lichess bulmacası, dereceli (Glicko-2), tema/açılış,
+  Rush 3/5, Survival, günlük, tekrar kutusu (SM-2), kademeli ipucu, açıklama.
 - [ ] Aşama 3 — Game Review + PGN kütüphanesi
 - [ ] Aşama 4 — Açılış eğitmeni
 - [ ] Aşama 5 — Dersler + oyun sonu drill'leri

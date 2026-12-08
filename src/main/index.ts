@@ -5,6 +5,8 @@ import { registerIpc } from './ipc'
 import { installNetworkGuard } from './networkGuard'
 import { APP_ORIGIN, registerAppProtocol, registerAppScheme } from './protocol'
 import { createRepo } from './repo'
+import { openPuzzleSource } from './puzzleDb'
+import { createPuzzleService } from './puzzleService'
 
 registerAppScheme()
 
@@ -15,6 +17,14 @@ const devUrl = process.env['ELECTRON_RENDERER_URL']
 const isDev = !app.isPackaged && !!devUrl
 
 let mainWindow: BrowserWindow | null = null
+
+/** Bulmaca veritabanı: paketlenmişte resources/data, geliştirmede proje kökü/resources/data. */
+function puzzleDbPath(): string {
+  if (process.env.HAMLE_PUZZLE_DB) return process.env.HAMLE_PUZZLE_DB
+  return app.isPackaged
+    ? join(process.resourcesPath, 'data', 'puzzles.db')
+    : join(app.getAppPath(), 'resources', 'data', 'puzzles.db')
+}
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -71,8 +81,13 @@ if (!app.requestSingleInstanceLock()) {
     registerAppProtocol(join(__dirname, '../renderer'))
 
     const db = openDatabase(join(app.getPath('userData'), 'hamle.db'))
-    registerIpc(createRepo(db), () => mainWindow)
-    app.on('will-quit', () => db.close())
+    const repo = createRepo(db)
+    const puzzleSource = openPuzzleSource(puzzleDbPath())
+    registerIpc(repo, createPuzzleService(repo, puzzleSource), () => mainWindow)
+    app.on('will-quit', () => {
+      puzzleSource.close()
+      db.close()
+    })
 
     createWindow()
     app.on('activate', () => {

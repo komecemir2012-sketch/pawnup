@@ -11,8 +11,11 @@ files:
   - package.json
   - "!**/*.map"
 extraResources:
+  # yalnızca üretilmiş veritabanları; ham indirmeler (raw/) pakete girmez
   - from: resources/data
     to: data
+    filter:
+      - "*.db"
   - from: LICENSES
     to: LICENSES
 asarUnpack:

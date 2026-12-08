@@ -6,7 +6,10 @@ import { getAnalysisEngine } from '@/engine/engines'
 export const PLAYER_BAR_H = 56
 
 /** Kolonun boyutuna göre en büyük kare tahta boyutu (8'in katı). */
-export function useBoardSize(extraWidth: number): [React.RefObject<HTMLDivElement | null>, number] {
+export function useBoardSize(
+  extraWidth: number,
+  extraHeight: number = 2 * PLAYER_BAR_H + 24
+): [React.RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState(480)
   useLayoutEffect(() => {
@@ -14,14 +17,14 @@ export function useBoardSize(extraWidth: number): [React.RefObject<HTMLDivElemen
     if (!el) return
     const compute = (): void => {
       const r = el.getBoundingClientRect()
-      const avail = Math.min(r.width - extraWidth - 16, r.height - 2 * PLAYER_BAR_H - 24)
+      const avail = Math.min(r.width - extraWidth - 16, r.height - extraHeight)
       setSize(Math.max(240, Math.floor(avail / 8) * 8))
     }
     compute()
     const ro = new ResizeObserver(compute)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [extraWidth])
+  }, [extraWidth, extraHeight])
   return [ref, size]
 }
 

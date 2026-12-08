@@ -15,10 +15,11 @@ GPL-3 lisanslı Stockfish motorunu ve chessground tahtasını içermesidir.
 Sesler uygulama içinde WebAudio ile üretilir; ses dosyası kullanılmaz.
 Logo ve simge bu proje için özgün olarak çizilmiştir (`build/icon.svg`).
 
-Sonraki aşamalarda eklenecek veriler:
+Veriler:
 
 | Veri | Kaynak | Lisans |
 |---|---|---|
-| Bulmacalar (Aşama 2) | Lichess puzzle veritabanı | CC0 |
+| Bulmacalar (`resources/data/puzzles.db`) | Lichess puzzle veritabanı — https://database.lichess.org/#puzzles | CC0 1.0 (kamu malı) |
+| Bulmaca temalarının Türkçe/İngilizce açıklamaları | Bu proje için özgün yazıldı | GPL-3.0-or-later |
 | Açılış adları / ECO (Aşama 4) | lichess-org/chess-openings | CC0 |
 | Klasik oyunlar (Aşama 6) | 1900 öncesi ve benzeri kamu malı oyunlar | Kamu malı |

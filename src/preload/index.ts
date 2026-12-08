@@ -22,6 +22,19 @@ const api: HamleApi = {
     saveText: (opts) => ipcRenderer.invoke('files:saveText', opts),
     copyText: (text) => ipcRenderer.invoke('files:copyText', text)
   },
+  puzzles: {
+    status: () => ipcRenderer.invoke('puzzles:status'),
+    get: (id) => ipcRenderer.invoke('puzzles:get', id),
+    next: (req) => ipcRenderer.invoke('puzzles:next', req),
+    ladder: (req) => ipcRenderer.invoke('puzzles:ladder', req),
+    attempt: (input) => ipcRenderer.invoke('puzzles:attempt', input),
+    reviewNext: (exclude) => ipcRenderer.invoke('puzzles:reviewNext', exclude),
+    reviewCounts: () => ipcRenderer.invoke('puzzles:reviewCounts'),
+    daily: () => ipcRenderer.invoke('puzzles:daily'),
+    saveRun: (mode, score, mistakes, durationMs) =>
+      ipcRenderer.invoke('puzzles:saveRun', mode, score, mistakes, durationMs),
+    stats: () => ipcRenderer.invoke('puzzles:stats')
+  },
   app: {
     info: () => ipcRenderer.invoke('app:info')
   }

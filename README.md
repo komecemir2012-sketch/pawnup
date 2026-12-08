@@ -3,11 +3,12 @@
 İnternet, hesap veya API gerektirmeden çalışan satranç oyun ve eğitim uygulaması.
 Kurulduktan sonra tamamen çevrimdışı çalışır; motor (Stockfish) uygulamanın içindedir.
 
-> Durum: **Aşama 1 / 7 tamamlandı** — bota karşı ve arkadaşla oyun hazır. Bulmacalar,
-> Game Review, açılış eğitmeni, dersler ve istatistikler sonraki aşamalarda geliyor
-> (bkz. `PLAN.md`).
+> Durum: **Aşama 2 / 7 tamamlandı** — oyun ve bulmaca bölümleri hazır. Game Review,
+> açılış eğitmeni, dersler ve istatistikler sonraki aşamalarda geliyor (bkz. `PLAN.md`).
 
-## Neler var (Aşama 1)
+## Neler var
+
+### Oyna
 
 - **Bota karşı oyun:** 400–3000 ELO arası 15 kişilikli bot (her birinin tarzı ve
   biyografisi var) veya istediğin ELO'da özel bot.
@@ -21,6 +22,21 @@ Kurulduktan sonra tamamen çevrimdışı çalışır; motor (Stockfish) uygulama
 - Tahta: sürükle-bırak veya tıkla-tıkla, son hamle vurgusu, yasal hamle noktaları,
   sağ tıkla ok/kare işaretleme, terfi seçici, 4 tahta rengi.
 - Türkçe (varsayılan) ve İngilizce arayüz, koyu/açık tema, sesler.
+
+### Bulmacalar
+Lichess'in açık (CC0) veritabanından seçilmiş yaklaşık 220.000 bulmaca; 400'den 3000'e her
+zorlukta ve her temada dengeli dağıtılmıştır.
+
+- **Dereceli bulmaca:** Bulmaca puanın (Glicko-2) çözdükçe değişir; sana uygun zorlukta
+  bulmaca gelir. Kolay / normal / zor seçilebilir.
+- **Tema çalış:** Çatal, açmaz, şiş, keşif şahı, savunucuyu uzaklaştırma, 1-2-3 hamlede mat,
+  arka sıra matı, fedâ, korumasız taş, oyun sonu ve daha fazlası; açılışa göre filtre.
+- **Puzzle Rush** (3 ve 5 dakika) ve **Survival** (süresiz, 3 hata hakkı); rekorlar saklanır.
+- **Günün bulmacası:** Pazartesi en kolay, pazar en zor; günlük seri sayacı.
+- **Tekrar kutusu:** Yanlış çözdüğün bulmacalar otomatik buraya girer ve aralıklı tekrarla
+  (SM-2: 1, 6, 15… gün) yeniden sorulur.
+- **Kademeli ipucu:** önce tema, sonra oynanacak taş, sonra hamle. Çözümden sonra çözüm
+  satırı ve temaların kısa açıklaması gösterilir.
 
 ## Kurulum (Windows)
 
@@ -41,8 +57,16 @@ npm install
 ```
 
 ```powershell
+npm run build:puzzles
+```
+
+```powershell
 npm run dev
 ```
+
+`npm run build:puzzles` Lichess bulmaca dosyasını (~311 MB) bir kez indirir ve
+`resources/data/puzzles.db` dosyasını üretir (yaklaşık 6 dakika). Bu dosya olmadan
+uygulama açılır ama Bulmacalar bölümü "veritabanı bulunamadı" der.
 
 | Komut | Ne yapar |
 |---|---|
@@ -51,8 +75,8 @@ npm run dev
 | `npm run test:e2e` | Uygulamayı ağ kapalıyken açıp tüm ekranları ve bir bot oyununu dener |
 | `npm run dist` | Kurulum dosyası üretir: Windows `.exe`, macOS `.dmg`, Linux `AppImage` |
 
-`npm install` sırasında Electron ve Stockfish dosyaları bir kez internetten iner;
-sonrasında hiçbir şey indirilmez.
+`npm install` ve `npm run build:puzzles` sırasında Electron, Stockfish ve bulmaca dosyaları
+bir kez internetten iner; kurulu uygulama hiçbir şey indirmez.
 
 ### Sorun giderme
 
@@ -74,8 +98,8 @@ chessground tahtasını içerir.
 - Uygulamayı **başkalarına dağıtırsan** (kurulum dosyasını paylaşmak dahil), kaynak kodunu
   da aynı lisansla erişilebilir yapman gerekir.
 - Taş görselleri: cburnett seti (Colin M. L. Burnett, GPL-2.0-or-later).
-- Sonraki aşamalarda eklenecek bulmaca ve açılış verileri Lichess'in **CC0** (kamu malı)
-  veritabanlarından gelecek; klasik oyunlar kamu malıdır.
+- Bulmacalar Lichess'in **CC0** (kamu malı) bulmaca veritabanından gelir; sonraki aşamalarda
+  eklenecek açılış verisi de CC0'dır, klasik oyunlar kamu malıdır.
 - Uygulama adı ve logosu özgündür; başka bir satranç sitesinin adı, logosu veya
   içeriği kullanılmamıştır.
 

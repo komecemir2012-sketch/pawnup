@@ -1134,3 +1134,340 @@ input[type='range'] {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* ---------- ana sayfa ızgarası ---------- */
+.home-grid {
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+.card.action-stat {
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.card.action-stat:hover {
+  background: var(--panel-2);
+}
+
+/* ---------- bulmacalar ---------- */
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+.page .mode-grid .card + .card {
+  margin-top: 0;
+}
+.mode-card {
+  color: inherit;
+  font: inherit;
+  align-items: flex-start !important;
+}
+.mode-card .grow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mode-card strong {
+  font-size: 17px;
+}
+.mode-card .badge {
+  align-self: center;
+  white-space: nowrap;
+}
+
+.puzzle-panel {
+  background: var(--panel);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.puzzle-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.puzzle-head h2 {
+  font-size: 18px;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.puzzle-turn {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  font-weight: 700;
+  transition: background 0.15s;
+}
+.puzzle-turn.correct {
+  background: color-mix(in srgb, var(--accent) 30%, var(--panel-2));
+}
+.puzzle-turn.wrong {
+  background: color-mix(in srgb, var(--danger) 30%, var(--panel-2));
+}
+.turn-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--text-muted);
+}
+.turn-dot.white {
+  background: #fff;
+}
+.turn-dot.black {
+  background: #111;
+}
+.solver-status {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.status-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  font-weight: 700;
+  min-height: 46px;
+}
+.status-box.ok {
+  background: color-mix(in srgb, var(--accent) 22%, var(--panel-2));
+  color: var(--accent);
+}
+.status-box.bad {
+  background: color-mix(in srgb, var(--danger) 20%, var(--panel-2));
+  color: var(--danger);
+}
+.status-box.warn {
+  background: color-mix(in srgb, var(--warn) 20%, var(--panel-2));
+  color: var(--warn);
+}
+.hint-box {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border-left: 3px solid var(--accent);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.puzzle-explain {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+.explain-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.theme-explain {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.result-chip {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--panel-3);
+}
+.result-chip.win {
+  background: color-mix(in srgb, var(--accent) 35%, var(--panel-3));
+}
+.result-chip.loss {
+  background: color-mix(in srgb, var(--danger) 35%, var(--panel-3));
+}
+.session-history {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.segmented.small button {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+/* rush / survival */
+.run-stats {
+  display: flex;
+  gap: 10px;
+}
+.run-stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+.run-stat strong {
+  font-size: 28px;
+}
+.run-stat.low strong {
+  color: var(--danger);
+}
+.strikes {
+  display: flex;
+  gap: 4px;
+  padding-top: 6px;
+}
+.strike {
+  color: var(--panel-3);
+}
+.strike.on {
+  color: var(--danger);
+}
+.run-over {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.run-over .btn {
+  width: 100%;
+}
+.run-items {
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+/* tema seçimi */
+.themes-layout {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+.themes-main {
+  flex: 1;
+  min-width: 0;
+}
+.themes-main .puzzle-head {
+  border-bottom: none;
+  padding: 0 0 8px;
+}
+.theme-group h3 {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin: 16px 0 8px;
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.theme-card:hover {
+  background: var(--panel-2);
+}
+.theme-card.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel));
+}
+.themes-side {
+  width: 320px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.themes-side h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+}
+.opening-list {
+  max-height: 340px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.opening-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.opening-item:hover {
+  background: var(--panel-2);
+}
+.opening-item.active {
+  background: color-mix(in srgb, var(--accent) 22%, var(--panel-2));
+}
+.themes-selection {
+  min-height: 48px;
+}
+.review-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

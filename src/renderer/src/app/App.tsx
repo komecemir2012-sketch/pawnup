@@ -6,6 +6,12 @@ import { disposeEngines } from '@/engine/engines'
 import { HomeScreen } from '@/features/home/HomeScreen'
 import { ComingSoon } from '@/features/placeholder/ComingSoon'
 import { PlayScreen } from '@/features/play/PlayScreen'
+import { DailyScreen } from '@/features/puzzles/DailyScreen'
+import { PuzzlesHub } from '@/features/puzzles/PuzzlesHub'
+import { ReviewScreen } from '@/features/puzzles/ReviewScreen'
+import { RunScreen } from '@/features/puzzles/RunScreen'
+import { ThemesScreen } from '@/features/puzzles/ThemesScreen'
+import { TrainScreen } from '@/features/puzzles/TrainScreen'
 import { SettingsScreen } from '@/features/settings/SettingsScreen'
 import { applyPieceSet } from '@/lib/pieceSets'
 import { useProfile } from '@/store/profile'
@@ -51,7 +57,15 @@ export function App(): React.JSX.Element {
             <Route path="/" element={<HomeScreen />} />
             <Route path="/play" element={<PlayScreen />} />
             <Route path="/settings" element={<SettingsScreen />} />
-            <Route path="/puzzles" element={<ComingSoon section="nav.puzzles" description="coming.puzzles" phase={2} icon="puzzle" />} />
+            <Route path="/puzzles" element={<PuzzlesHub />} />
+            <Route path="/puzzles/rated" element={<TrainScreen />} />
+            <Route path="/puzzles/train" element={<TrainScreen />} />
+            <Route path="/puzzles/themes" element={<ThemesScreen />} />
+            <Route path="/puzzles/rush/3" element={<RunScreen key="rush3" mode="rush3" />} />
+            <Route path="/puzzles/rush/5" element={<RunScreen key="rush5" mode="rush5" />} />
+            <Route path="/puzzles/survival" element={<RunScreen key="survival" mode="survival" />} />
+            <Route path="/puzzles/daily" element={<DailyScreen />} />
+            <Route path="/puzzles/review" element={<ReviewScreen />} />
             <Route path="/lessons" element={<ComingSoon section="nav.lessons" description="coming.lessons" phase={5} icon="lessons" />} />
             <Route path="/openings" element={<ComingSoon section="nav.openings" description="coming.openings" phase={4} icon="openings" />} />
             <Route path="/endgames" element={<ComingSoon section="nav.endgames" description="coming.endgames" phase={5} icon="endgames" />} />

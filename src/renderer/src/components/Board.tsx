@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Chessground } from 'chessground'
 import type { Api } from 'chessground/api'
 import type { Config } from 'chessground/config'
@@ -91,8 +91,8 @@ export function Board(props: BoardProps): React.JSX.Element {
     p.onMove?.(orig, dest)
   }
 
-  // kurulum
-  useEffect(() => {
+  // kurulum (layout effect: tahta durumu DOM ile aynı anda güncellensin, hızlı tıklamalar kaybolmasın)
+  useLayoutEffect(() => {
     if (!el.current) return
     cg.current = Chessground(el.current, buildConfig())
     return () => {
@@ -103,7 +103,7 @@ export function Board(props: BoardProps): React.JSX.Element {
   }, [])
 
   // pozisyon / ayar değişimi
-  useEffect(() => {
+  useLayoutEffect(() => {
     const api = cg.current
     if (!api) return
     setPromo(null)

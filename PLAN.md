@@ -94,8 +94,10 @@ Yedekleme: tüm tablolar tek JSON dosyasına dökülür / geri yüklenir (Aşama
 - `puzzle_themes(theme, rating, puzzle_id)` PK(theme, rating, puzzle_id) — tema + puan aralığı sorguları için
 - `openings(eco, name, pgn, uci, epd)` — chess-openings verisi (Aşama 4)
 
-Örneklem (Aşama 2): Lichess bulmaca CSV'sinden popülerlik ≥ 80 ve oynanma ≥ 100 olanlar;
-puan kovaları (400-3000, 100'lük) × ana temalar için kota ile ~200.000 bulmaca. Hedef boyut < 60 MB.
+Örneklem (Aşama 2, `scripts/build-puzzles.mjs`): Lichess CSV'sinden popülerlik ≥ 75, oynanma ≥ 50,
+RD ≤ 90 olanlar; 27 puan kovası (400…3000+) eşit kotalı, her kova × tema için en az 150 bulmaca
+(nadir temalar için). Seçim bulmaca kimliğinin karmasıyla yapılır (tekrar üretilebilir); hedef 220.000.
+Tüm seçilen bulmacaların hamleleri chess.js ile doğrulanır.
 
 ### 3.3 İçerik dosyaları (kod yazmadan genişletilebilir)
 
@@ -151,11 +153,13 @@ CLAUDE.md'deki "İlerleme" bölümü ve bu plan güncellenir.
 - [x] Vitest: Glicko-2, saat, kalibrasyon, UCI ayrıştırma, açılış kitabı yasallığı, oyun sonu kuralları
 - [x] Playwright: ağ kapalıyken uygulama açılıyor, bot hamle yapıyor, dış istek sayısı 0
 
-### Aşama 2 — Bulmacalar
-- Lichess CSV indirme + zstd açma + dengeli örneklem → `puzzles.db` (betik, tekrar üretilebilir)
-- Glicko-2 bulmaca puanı, puana uyarlanan seçim; tema + açılış filtresi
-- Puzzle Rush 3/5 dk, Survival (3 hata), günlük bulmaca (hafta içinde zorlaşan), tekrar kutusu (SM-2)
-- Kademeli ipucu (tema → taş → hamle), çözüm sonrası açıklama
+### Aşama 2 — Bulmacalar (tamamlandı)
+- [x] Lichess CSV indirme + zstd açma + dengeli örneklem → `puzzles.db` (`npm run build:puzzles`, tekrar üretilebilir)
+- [x] Glicko-2 bulmaca puanı, puana uyarlanan seçim (kolay/normal/zor); tema + açılış filtresi
+- [x] Puzzle Rush 3/5 dk, Survival (3 hata), günlük bulmaca (hafta içinde zorlaşan), tekrar kutusu (SM-2)
+- [x] Kademeli ipucu (tema → taş → hamle), çözüm sonrası açıklama (çözüm satırı + tema açıklamaları)
+- [x] Vitest: SM-2, çözüm kontrolü (alternatif mat), servis (puan, kutu, günlük, rekor), veri kalitesi
+- [x] Playwright: tüm bulmaca modları çevrimdışı; çöz → puan, yanlış → kutu → tekrar, rush, günlük
 
 ### Aşama 3 — Game Review + PGN kütüphanesi
 - Arka planda tüm oyun analizi (ilerleme çubuğu), win% tabanlı sınıflandırma (Brilliant … Miss), doğruluk

@@ -8,7 +8,7 @@ Kural: Yalnızca özgün veya açık lisanslı (CC0, kamu malı, GPL/CC-BY uyuml
 Kitaplardan, ücretli kurslardan veya başka sitelerden metin/diyagram kopyalanmaz.
 Her satranç satırı chess.js ile test içinde doğrulanır.
 
-## Aşama 1 itibarıyla durum
+## Mevcut durum (Aşama 2 sonu)
 
 | İçerik | Durum | Not |
 |---|---|---|
@@ -16,14 +16,16 @@ Her satranç satırı chess.js ile test içinde doğrulanır.
 | Bot kişilikleri (15 bot, TR/EN biyografi) | ✅ var | Kurgusal karakterler, `personalities.ts` |
 | Taş seti | ⚠️ 1 set (cburnett) | Ek setler Aşama 7; lisansı GPL/CC uyumlu olanlar seçilecek |
 | Sesler | ✅ kodla üretiliyor | İstenirse CC0 ses dosyalarıyla değiştirilebilir |
+| Bulmacalar | ✅ ~220 bin (Lichess CC0) | `npm run build:puzzles`; ölçütler betiğin başında |
+| Tema adları/açıklamaları | ✅ ~60 tema TR/EN | `features/puzzles/themes.ts`; listede olmayan tema adı otomatik üretilir |
 
 ## Sonraki aşamalarda gelecek içerik
 
-### Aşama 2 — Bulmacalar
-- [ ] Lichess bulmaca veritabanı (CC0) indirilecek ve `scripts/build-puzzles.mjs` ile
-  150–300 bin bulmacalık dengeli örneklem `resources/data/puzzles.db` olarak üretilecek.
-  Geliştirme sırasında bir kez internet gerekir; kurulu uygulama gerektirmez.
-- [ ] Tema adlarının Türkçe çevirileri (fork, pin, skewer, mateIn2 …) → `i18n/tr.ts`.
+### Aşama 2 — Bulmacalar (tamam)
+- [ ] İsteğe bağlı: bulmaca açılış adlarının (Lichess etiketleri İngilizce) Türkçe karşılıkları —
+  Aşama 4'te chess-openings verisiyle birlikte ele alınacak.
+- [ ] İsteğe bağlı: nadir mat kalıpları (Balestra, Opera, Morphy …) için Türkçe açıklama;
+  şu an yalnızca adları otomatik gösteriliyor.
 
 ### Aşama 4 — Açılışlar
 - [ ] lichess-org/chess-openings TSV dosyaları (CC0) → `openings` tablosu.
