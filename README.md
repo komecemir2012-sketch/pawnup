@@ -53,8 +53,13 @@ zorlukta ve her temada dengeli dağıtılmıştır.
   Açılış adı ve ECO kodu otomatik bulunur.
 
 ### Açılışlar
-- **Hazır paketler:** Beyaz için İtalyan Oyunu ve Londra Sistemi, Siyah için Caro-Kann ve Vezir
-  Gambiti Reddi; her hamlenin fikri Türkçe açıklanır. Tek tıkla kendi repertuvarına eklenir.
+- **Açılış kütüphanesi (77 açılış):** İtalyan, İspanyol, Şah Gambiti, Sicilya (Najdorf, Ejderha,
+  Sveşnikov…), Fransız, Caro-Kann, Vezir Gambiti, Slav, Şah Hint, Nimzo-Hint, Grünfeld, Hollanda,
+  İngiliz, Réti ve daha fazlası; Beyaz ve Siyah için. Her birinde 2–4 ana satır ve Türkçe açıklamalar.
+- **Arama:** Türkçe ya da İngilizce ad, ECO kodu (C42) veya hamlelerle (1.e4 c6) ara; renge ve gruba göre süz.
+- **Öğren:** Açılışın kartındaki "Öğren" düğmesi onu repertuvarına ekler ve hemen ezber moduna geçer.
+- **Hazır karma paketler:** Beyaz için İtalyan Oyunu ve Londra Sistemi, Siyah için Caro-Kann ve Vezir
+  Gambiti Reddi; birkaç açılış bir arada, tek tıkla eklenir.
 - **Kendi repertuvarın:** Tahtada hamle oynayarak ya da PGN yapıştırarak kur; not ekle, dışa aktar.
 - **Ezberle / Tekrar et / Quiz:** Önce oklarla öğren, sonra ipucusuz tekrar et. Her satır aralıklı
   tekrarla (1, 6, 15… gün) yeniden sorulur.

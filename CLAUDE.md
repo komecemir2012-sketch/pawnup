@@ -30,6 +30,10 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
 - Açılış verisi `src/shared/data/openings.json` (git'te, 645 KB) `npm run build:openings` ile üretilir.
 - Repertuvar mantığı `src/shared/repertoire.ts` (satır = kökten yaprağa yol; SRS kartı satır başına, deste `rep:<id>`).
   Hazır paketler `src/shared/data/repertoirePacks.ts`: her satır 1. hamleden tam yazılır (iç içe varyant yok), testte doğrulanır.
+- Açılış kütüphanesi: 77 kurs `src/shared/data/courses/` (grup başına bir dosya, `OpeningCourse`). `packById` kursları da bulur;
+  "Öğren" kursu `packId` ile repertuvara ekler (zaten varsa onu kullanır) ve `?mode=learn`'e gider. `tests/openingCourses.test.ts`:
+  yasallık, tek cevap, ≥2 satır, ≥8 yarım hamle ve ilk satırın `match` (açılış veritabanındaki İngilizce ad parçası) içeren
+  bir pozisyondan geçmesi. Arama `searchCourses` (Türkçe harfler sadeleştirilir, hamle numaraları atılır).
 - Göç v4: `repertoires`, genel `kv` (JSON deposu) ve `activity` (etkinlik günlüğü) tabloları; ana süreç kodu
   `src/main/extraStore.ts` (testli) + `src/main/extra.ts` (IPC). Renderer'dan yalnızca `rep:/lesson:/endgame:/tool:` desteleri yazılabilir.
 - Dersler: biçim ve doğrulayıcı `src/shared/lessons.ts`, içerik `src/shared/data/lessons/level1-4.ts`. Adım türleri
@@ -125,3 +129,4 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
 - [x] **Aşama 7 — Cila + paketleme** (2026-12-08): açık tema gözden geçirildi, 6 tahta rengi, 4 taş seti,
   hamle onayı, yedekle / geri yükle / sıfırla (+ otomatik güvenlik kopyası), performans bütçe testi, sürüm 1.0.0
   kurulum dosyası.
+- [x] **1.1.0** (2026-12-08): açılış kütüphanesi (77 açılış), arama + renk/grup süzgeci, "Öğren" düğmesi.

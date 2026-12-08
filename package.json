@@ -1,7 +1,7 @@
 {
   "name": "hamle",
   "productName": "Hamle",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Çevrimdışı satranç eğitim ve oyun uygulaması",
   "main": "./out/main/index.js",
   "author": "Hamle",

@@ -181,3 +181,52 @@ test('hata raporu: repertuvardan çıkılan hamle bulunur', async () => {
   await expect(page.getByTestId('op-empty')).toBeVisible()
   expect(launched.pageErrors).toEqual([])
 })
+
+test('açılış kütüphanesi: arama, süzgeç ve "Öğren" doğrudan ezbere götürür', async () => {
+  await expect(page.getByTestId('course-library')).toBeVisible()
+  const cards = page.locator('[data-testid^="course-c-"]')
+  expect(await cards.count()).toBeGreaterThanOrEqual(70)
+
+  // arama: Türkçe ad, ECO kodu, hamle dizisi
+  const search = page.getByTestId('op-search')
+  await search.fill('najdorf')
+  await expect(page.getByTestId('course-c-najdorf')).toBeVisible()
+  await expect(page.getByTestId('course-c-italian')).toHaveCount(0)
+  await search.fill('C42')
+  await expect(page.getByTestId('course-c-petrov')).toBeVisible()
+  await search.fill('1.e4 c6')
+  await expect(page.getByTestId('course-c-caro-kann')).toBeVisible()
+  await search.fill('böyle bir açılış yok')
+  await expect(page.getByTestId('op-no-results')).toBeVisible()
+
+  // renk + grup süzgeci
+  await search.fill('')
+  await page.getByTestId('op-color-b').click()
+  await page.getByTestId('op-group-sicilian').click()
+  const n = Number(await page.getByTestId('op-results').getAttribute('data-count'))
+  expect(n).toBeGreaterThanOrEqual(5)
+  await expect(page.getByTestId('course-c-alapin')).toHaveCount(0)
+  await expect(page.getByTestId('course-c-dragon')).toBeVisible()
+  await page.getByTestId('op-group-all').click()
+  await page.getByTestId('op-color-all').click()
+
+  // Öğren: repertuvar oluşturulur ve ezber modu açılır
+  await search.fill('iskandinav savunması')
+  await page.getByTestId('course-learn-c-scandinavian').click()
+  const root = page.getByTestId('rep-train')
+  await expect(root).toHaveAttribute('data-mode', 'learn')
+  await expect(page.getByTestId('train-intro')).toContainText('1...d5')
+  await playLine(root)
+  await page.getByTestId('train-back').click()
+  await expect(page.getByTestId('rep-name')).toContainText('İskandinav')
+
+  // ikinci kez "Öğren" aynı repertuvarı kullanır (yeni kopya yok)
+  await page.getByTestId('nav-openings').click()
+  await expect(page.getByTestId('course-open-c-scandinavian')).toBeVisible()
+  await expect(page.locator('[data-testid^="rep-"].rep-card')).toHaveCount(1)
+  await page.getByTestId('course-learn-c-scandinavian').click()
+  await expect(page.getByTestId('rep-train')).toHaveAttribute('data-mode', 'learn')
+  await page.getByTestId('nav-openings').click()
+  await expect(page.locator('[data-testid^="rep-"].rep-card')).toHaveCount(1)
+  expect(launched.pageErrors).toEqual([])
+})

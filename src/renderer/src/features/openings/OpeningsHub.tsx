@@ -9,6 +9,7 @@ import { Modal } from '@/components/Modal'
 import { useT } from '@/i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/store/toast'
+import { CourseLibrary } from './CourseLibrary'
 import { addPack, deckOf } from './repStore'
 
 interface Row {
@@ -54,6 +55,8 @@ export function OpeningsHub(): React.JSX.Element {
   useEffect(() => void load(), [load])
 
   const ownedPacks = new Set((rows ?? []).map((r) => r.rep.packId).filter(Boolean))
+  const ownedCourses = new Map<string, number>()
+  for (const r of rows ?? []) if (r.rep.packId && !ownedCourses.has(r.rep.packId)) ownedCourses.set(r.rep.packId, r.rep.id)
 
   const create = async (): Promise<void> => {
     const nm = name.trim() || t('op.newDefaultName')
@@ -120,6 +123,8 @@ export function OpeningsHub(): React.JSX.Element {
           </button>
         ))}
       </div>
+
+      <CourseLibrary owned={ownedCourses} ready={rows !== null} />
 
       <h2 className="section-title">{t('op.packs')}</h2>
       <div className="mode-grid">

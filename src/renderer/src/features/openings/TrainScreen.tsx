@@ -253,8 +253,8 @@ function LineTrainer({ data, mode }: { data: LoadedRep; mode: 'learn' | 'review'
                       <p className="small">{lastNode.comment}</p>
                     </div>
                   )}
-                  {ply === 0 && tree.nodes[tree.root].comment && (
-                    <div className="review-explain">
+                  {ply <= (color === 'b' ? 1 : 0) && tree.nodes[tree.root].comment && (
+                    <div className="review-explain" data-testid="train-intro">
                       <p className="small">{tree.nodes[tree.root].comment}</p>
                     </div>
                   )}

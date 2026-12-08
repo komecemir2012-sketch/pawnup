@@ -4,6 +4,7 @@
  * Amaç: 600–1500 arası oyuncuya sade, anlaşılır, plan odaklı bir başlangıç.
  */
 import type { RepColor } from '../repertoire'
+import { OPENING_COURSES } from './courses'
 
 export interface RepertoirePack {
   id: string
@@ -11,7 +12,7 @@ export interface RepertoirePack {
   color: RepColor
   /** Kısa tanıtım */
   desc: string
-  level: 'başlangıç' | 'orta'
+  level: 'başlangıç' | 'orta' | 'ileri'
   /** Giriş açıklaması (kök yorumu) */
   intro: string
   /** Her biri 1. hamleden başlayan tam satırlar; ortak hamlelerin yorumu bir kez yazılır */
@@ -93,4 +94,6 @@ export const REPERTOIRE_PACKS: RepertoirePack[] = [
   }
 ]
 
-export const packById = (id: string): RepertoirePack | undefined => REPERTOIRE_PACKS.find((p) => p.id === id)
+/** Hazır paketlerde ve açılış kütüphanesinde arar */
+export const packById = (id: string): RepertoirePack | undefined =>
+  REPERTOIRE_PACKS.find((p) => p.id === id) ?? OPENING_COURSES.find((c) => c.id === id)
