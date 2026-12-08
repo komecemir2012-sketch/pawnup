@@ -36,6 +36,8 @@ import { useFocus } from '@/features/tools/toolStore'
 import { VisionScreen } from '@/features/tools/VisionScreen'
 import { useT } from '@/i18n'
 import { applyPieceSet } from '@/lib/pieceSets'
+import { toast } from '@/store/toast'
+import { NOTICE_KEY } from '@/features/settings/SettingsScreen'
 import { useProfile } from '@/store/profile'
 import { useSettings } from '@/store/settings'
 import { Sidebar } from './Sidebar'
@@ -57,6 +59,14 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
   }, [theme])
+  // yedek geri yükleme / sıfırlama sonrası yeniden açılış bildirimi
+  useEffect(() => {
+    if (!loaded) return
+    const notice = sessionStorage.getItem(NOTICE_KEY)
+    if (!notice) return
+    sessionStorage.removeItem(NOTICE_KEY)
+    toast(notice, 'success', 6000)
+  }, [loaded])
   useEffect(() => {
     applyPieceSet(pieceSet)
   }, [pieceSet])

@@ -71,6 +71,12 @@ const api: HamleApi = {
       ipcRenderer.invoke('puzzles:saveRun', mode, score, mistakes, durationMs),
     stats: () => ipcRenderer.invoke('puzzles:stats')
   },
+  backup: {
+    counts: () => ipcRenderer.invoke('backup:counts'),
+    export: () => ipcRenderer.invoke('backup:export'),
+    import: () => ipcRenderer.invoke('backup:import'),
+    reset: () => ipcRenderer.invoke('backup:reset')
+  },
   app: {
     info: () => ipcRenderer.invoke('app:info')
   }

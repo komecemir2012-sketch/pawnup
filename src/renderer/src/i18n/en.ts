@@ -165,7 +165,6 @@ export const en: Partial<Record<TKey, string>> = {
   'settings.engine': 'Engine',
   'settings.license':
     'Hamle uses Stockfish (GPL-3.0) and chessground (GPL-3.0). Personal use is free; if you distribute the app, GPL-3.0 terms apply. See the README and the LICENSES folder.',
-  'settings.morePhase7': 'More piece sets, move confirmation and backups arrive in Phase 7.',
   'board.green': 'Green',
   'board.brown': 'Brown',
   'board.blue': 'Blue',

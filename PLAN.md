@@ -207,9 +207,17 @@ CLAUDE.md'deki "İlerleme" bölümü ve bu plan güncellenir.
 - [x] Vitest: istatistik hesapları, plan, seri, rozet, araç mantığı, model oyunların ve sözlüğün doğrulaması
 - [x] Playwright: boş ve verili istatistik, hedef düzenleme, plan, tüm araçlar uçtan uca
 
-### Aşama 7 — Cila + paketleme
-- Açık tema, tahta renkleri, 3-4 taş seti, animasyon hızı, hamle onayı
-- Yedekle / geri yükle / sıfırla, performans, kurulum dosyası, Türkçe README
+### Aşama 7 — Cila + paketleme (tamamlandı)
+- [x] Açık tema tüm ekranlarda gözden geçirildi; 6 tahta rengi (yeşil, kahverengi, mavi, gri, mor, gül)
+- [x] 4 taş seti, hepsi kodda üretilir (dosya yok): Klasik (cburnett), Ahşap (cburnett'in boyanmış türevi),
+  Simge (Unicode satranç simgeleri), Harf (Ş V K F A P pulları) — `src/renderer/src/lib/pieceSets.ts`
+- [x] Animasyon hızı (kapalı / hızlı / normal / yavaş) ve hamle onayı (Onayla / Vazgeç, Enter / Esc)
+- [x] Yedekle / geri yükle / sıfırla (`src/main/backupStore.ts` + `backup.ts`): tek JSON dosyası, doğrulama,
+  tek işlemde geri yükleme, geri yükleme ve sıfırlamadan önce otomatik güvenlik kopyası (`userData/backups`, son 5)
+- [x] Performans: ölçüm ve bütçe testi (`e2e/perf.spec.ts`): soğuk açılış ≈ 0,9 sn, ekran geçişi ≤ 0,3 sn;
+  istatistik sorgusu 3.000 oyun + 30.000 denemeyle bütçe içinde (`tests/statsStore.test.ts`)
+- [x] Kurulum dosyası (NSIS) ve paketlenmiş uygulamada uçtan uca testler; Türkçe README son hâli
+- [x] Vitest: yedek gidiş-dönüş, bozuk/yeni sürüm yedeği, sıfırlama; Playwright: görünüm, hamle onayı, yedekleme
 
 ## 7. Lisanslar
 - Stockfish: GPL-3.0 → uygulama dağıtılırsa GPL-3.0 olmalı (kişisel kullanımda sorun yok). `package.json` lisansı GPL-3.0-or-later.

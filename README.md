@@ -3,9 +3,9 @@
 İnternet, hesap veya API gerektirmeden çalışan satranç oyun ve eğitim uygulaması.
 Kurulduktan sonra tamamen çevrimdışı çalışır; motor (Stockfish) uygulamanın içindedir.
 
-> Durum: **Aşama 6 / 7 tamamlandı** — oyun, bulmaca, oyun incelemesi, analiz tahtası, kütüphane,
-> açılış eğitmeni, dersler, oyun sonu alıştırmaları, istatistikler ve ek araçlar hazır.
-> Son aşama (görünüm seçenekleri, yedekleme, son cila) sırada (bkz. `PLAN.md`).
+> Durum: **sürüm 1.0.0 — planlanan 7 aşamanın tamamı bitti.** Oyun, bulmaca, oyun incelemesi, analiz tahtası,
+> kütüphane, açılış eğitmeni, dersler, oyun sonu alıştırmaları, istatistikler, ek araçlar, görünüm seçenekleri
+> ve yedekleme hazır. Eklenebilecek içerik `CONTENT_TODO.md` dosyasında listelenir.
 
 ## Neler var
 
@@ -21,8 +21,9 @@ Kurulduktan sonra tamamen çevrimdışı çalışır; motor (Stockfish) uygulama
 - **FEN'den başlatma:** herhangi bir pozisyondan oyuna başla.
 - Oyunlar otomatik kaydedilir; PGN olarak dosyaya kaydet veya panoya kopyala.
 - Tahta: sürükle-bırak veya tıkla-tıkla, son hamle vurgusu, yasal hamle noktaları,
-  sağ tıkla ok/kare işaretleme, terfi seçici, 4 tahta rengi.
-- Türkçe (varsayılan) ve İngilizce arayüz, koyu/açık tema, sesler.
+  sağ tıkla ok/kare işaretleme, terfi seçici.
+- Arayüz Türkçedir; koyu/açık tema ve sesler ayarlanabilir. (Ayarlarda İngilizce seçeneği de var,
+  ama yalnızca ilk bölümlerin metinleri çevrildi; çevrilmemiş metinler Türkçe görünür.)
 
 ### Bulmacalar
 Lichess'in açık (CC0) veritabanından seçilmiş yaklaşık 220.000 bulmaca; 400'den 3000'e her
@@ -98,15 +99,43 @@ Temel oyun sonlarını tam güçteki Stockfish'e karşı oynayarak öğren.
 - **Tahta editörü:** istediğin pozisyonu kur, FEN yükle/kopyala, analiz et ya da bota karşı oyna.
 - **Odak modu:** menüyü gizler, yalnızca tahta kalır (çıkmak için Esc).
 
+### Görünüm ve ayarlar
+
+- **Tema:** koyu ya da açık.
+- **Tahta rengi:** yeşil, kahverengi, mavi, gri, mor, gül.
+- **Taş seti:** Klasik, Ahşap, Simge, Harf (Ş V K F A P — notasyonu öğrenirken işe yarar).
+- **Animasyon hızı:** kapalı, hızlı, normal, yavaş.
+- **Hamle onayı:** açıksa oyunlarda hamle, "Onayla"ya (ya da Enter'a) basınca oynanır; "Vazgeç" (Esc) geri alır.
+  Yanlış tıklamaya karşıdır.
+- Koordinatlar, yasal hamle noktaları, otomatik vezir terfisi, ön hamle, ses düzeyi, inceleme derinliği.
+
+### Yedekleme
+
+Ayarlar → **Veri** bölümünde:
+
+- **Yedekle:** oyunların, puanların, bulmaca geçmişin, tekrar kartların, repertuvarların, ders/araç ilerlemen ve
+  ayarların tek bir `.json` dosyasına yazılır. Dosyayı USB bellekle başka bir bilgisayara taşıyabilirsin.
+- **Geri yükle:** seçtiğin yedek, şu anki verilerin yerine geçer. Bozuk ya da başka bir dosya seçersen
+  hiçbir şey değişmez.
+- **Tüm verileri sıfırla:** her şeyi siler ve uygulamayı ilk günkü hâline döndürür.
+
+Geri yükleme ve sıfırlamadan önce mevcut verilerin otomatik bir kopyası alınır:
+`%APPDATA%\Hamle\backups` klasöründe son 5 kopya durur. Yanlışlıkla sıfırlarsan oradaki en yeni dosyayı
+"Geri yükle" ile seçmen yeterli.
+
 ## Kurulum (Windows)
 
-1. `dist/Hamle-Kurulum-0.1.0.exe` dosyasını çalıştır.
+1. `dist/Hamle-Kurulum-1.0.0.exe` dosyasını çalıştır.
 2. Uygulama imzasız olduğu için Windows SmartScreen uyarı verebilir:
    **Ek bilgi → Yine de çalıştır**.
 3. Kurulum klasörünü seç ve bitir. Masaüstünde ve Başlat menüsünde **Hamle** kısayolu oluşur.
 
 Verilerin (oyunlar, puan, ayarlar) yeri: `%APPDATA%\Hamle\hamle.db`.
-Kaldırma: Ayarlar → Uygulamalar → Hamle → Kaldır.
+Kaldırma: Ayarlar → Uygulamalar → Hamle → Kaldır. Kaldırmadan önce Ayarlar → Veri → **Yedekle** ile
+yedek almanı öneririm.
+
+Kurulumdan sonra internet gerekmez: uygulama dışarıya hiçbir istek göndermez (Ayarlar → Hakkında →
+"Çevrimdışı durumu" bunu gösterir; otomatik testler de ağ kapalıyken çalışır).
 
 ## Kaynaktan çalıştırma (geliştirici)
 
@@ -131,8 +160,9 @@ uygulama açılır ama Bulmacalar bölümü "veritabanı bulunamadı" der.
 | Komut | Ne yapar |
 |---|---|
 | `npm run dev` | Geliştirme modunda açar (kod değişince yenilenir) |
-| `npm test` | Birim testleri (kurallar, Glicko-2, saat, kalibrasyon, gerçek Stockfish ile bot testleri) |
-| `npm run test:e2e` | Uygulamayı ağ kapalıyken açıp tüm ekranları ve bir bot oyununu dener |
+| `npm test` | Birim testleri (kurallar, Glicko-2, saat, kalibrasyon, gerçek Stockfish ile bot, ders ve oyun sonu testleri, yedekleme) |
+| `npm run test:e2e` | Uygulamayı ağ kapalıyken açıp bütün bölümleri uçtan uca dener |
+| `npm run test:all` | Tip kontrolü + birim + uçtan uca |
 | `npm run dist` | Kurulum dosyası üretir: Windows `.exe`, macOS `.dmg`, Linux `AppImage` |
 
 `npm install` ve `npm run build:puzzles` sırasında Electron, Stockfish ve bulmaca dosyaları
@@ -157,9 +187,11 @@ chessground tahtasını içerir.
 - **Kişisel kullanım** için hiçbir kısıtlama yok.
 - Uygulamayı **başkalarına dağıtırsan** (kurulum dosyasını paylaşmak dahil), kaynak kodunu
   da aynı lisansla erişilebilir yapman gerekir.
-- Taş görselleri: cburnett seti (Colin M. L. Burnett, GPL-2.0-or-later).
-- Bulmacalar Lichess'in **CC0** (kamu malı) bulmaca veritabanından gelir; sonraki aşamalarda
-  kullanılan açılış verisi (lichess-org/chess-openings) de CC0'dır, klasik oyunlar kamu malıdır.
+- Taş görselleri: cburnett seti (Colin M. L. Burnett, GPL-2.0-or-later) ve onun boyanmış türevi "Ahşap";
+  "Simge" ve "Harf" setleri bu proje için kodla üretilir.
+- Bulmacalar Lichess'in **CC0** (kamu malı) bulmaca veritabanından, açılış adları
+  lichess-org/chess-openings (CC0) verisinden gelir; klasik oyunlar (1620–1912) kamu malıdır.
+  Dersler, alıştırmalar, sözlük ve açıklamalar bu proje için özgün yazılmıştır.
 - Uygulama adı ve logosu özgündür; başka bir satranç sitesinin adı, logosu veya
   içeriği kullanılmamıştır.
 

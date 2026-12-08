@@ -142,6 +142,21 @@ export interface AppInfo {
   forcedOffline: boolean
 }
 
+/** Yedekteki (ya da veritabanındaki) kayıt sayıları */
+export interface BackupCounts {
+  games: number
+  puzzleAttempts: number
+  cards: number
+  repertoires: number
+  myPuzzles: number
+  progress: number
+  settings: number
+}
+
+export type BackupResult =
+  | { ok: true; path: string; counts: BackupCounts }
+  | { ok: false; reason: 'canceled' | 'format' | 'newer' | 'corrupt' | 'io' }
+
 export interface SaveTextOptions {
   defaultName: string
   content: string
@@ -257,6 +272,15 @@ export interface HamleApi {
     daily(): Promise<DailyPuzzle | null>
     saveRun(mode: RunMode, score: number, mistakes: number, durationMs: number): Promise<RunSaveResult>
     stats(): Promise<PuzzleStats>
+  }
+  backup: {
+    counts(): Promise<BackupCounts>
+    /** Kaydet penceresi açar ve tüm kullanıcı verisini tek JSON dosyasına yazar. */
+    export(): Promise<BackupResult>
+    /** Dosya seçtirir, doğrular ve tüm kullanıcı verisini yedektekilerle değiştirir. */
+    import(): Promise<BackupResult>
+    /** Tüm kullanıcı verisini siler; önce otomatik güvenlik kopyası alınır. */
+    reset(): Promise<{ safetyCopy: string | null }>
   }
   app: {
     info(): Promise<AppInfo>

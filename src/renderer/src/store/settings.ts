@@ -2,8 +2,8 @@ import { create } from 'zustand'
 import { api } from '@/lib/api'
 
 export type Lang = 'tr' | 'en'
-export type BoardTheme = 'green' | 'brown' | 'blue' | 'gray'
-export type PieceSetId = 'cburnett'
+export type BoardTheme = 'green' | 'brown' | 'blue' | 'gray' | 'purple' | 'rose'
+export type PieceSetId = 'cburnett' | 'wood' | 'glyph' | 'letter'
 export type ReviewDepth = 'fast' | 'normal' | 'deep'
 
 export interface Settings {
@@ -18,6 +18,8 @@ export interface Settings {
   animationMs: number
   autoQueen: boolean
   premoves: boolean
+  /** Oyunlarda hamle, "Onayla"ya basılınca oynanır (yanlış tıklamaya karşı) */
+  confirmMove: boolean
   sound: boolean
   volume: number
   /** Game Review analiz derinliği */
@@ -35,13 +37,14 @@ export const DEFAULT_SETTINGS: Settings = {
   animationMs: 200,
   autoQueen: false,
   premoves: true,
+  confirmMove: false,
   sound: true,
   volume: 0.7,
   reviewDepth: 'normal'
 }
 
-export const BOARD_THEMES: readonly BoardTheme[] = ['green', 'brown', 'blue', 'gray']
-export const PIECE_SETS: readonly PieceSetId[] = ['cburnett']
+export const BOARD_THEMES: readonly BoardTheme[] = ['green', 'brown', 'blue', 'gray', 'purple', 'rose']
+export const PIECE_SETS: readonly PieceSetId[] = ['cburnett', 'wood', 'glyph', 'letter']
 
 interface SettingsStore extends Settings {
   loaded: boolean
@@ -61,6 +64,10 @@ export const useSettings = create<SettingsStore>((set) => ({
         ;(merged as unknown as Record<string, unknown>)[key] = v
       }
     }
+    // bilinmeyen seçenek (ör. daha yeni bir sürümün yedeği) varsayılana döner
+    if (!BOARD_THEMES.includes(merged.boardTheme)) merged.boardTheme = DEFAULT_SETTINGS.boardTheme
+    if (!PIECE_SETS.includes(merged.pieceSet)) merged.pieceSet = DEFAULT_SETTINGS.pieceSet
+    if (merged.theme !== 'dark' && merged.theme !== 'light') merged.theme = DEFAULT_SETTINGS.theme
     set({ ...merged, loaded: true })
   },
   set(key, value) {

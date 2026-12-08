@@ -46,7 +46,19 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   `features/tools/`. Rekorlar `kv: tool:<id>`. Hamle tahmini: ustanın hamlesi 3 puan, motora göre kaybı
   ≤ %6 kazanma yüzdesi olan farklı hamle 1 puan. Odak modu `useFocus` (App kabuğu menüyü gizler).
 - Bulmacada `theme` modu derecelidir (puan geçmişine yazar); testte buna dikkat.
-- Ekran görüntüsü aracı: `SHOT_DIR=… SHOTS="ad=#/yol" npx playwright test e2e/screenshots.spec.ts` (SHOTS yoksa atlanır).
+- Taş setleri dosya değil koddur (`lib/pieceSets.ts`): `cburnett` (chessground CSS'inden), `wood` (aynı SVG'lerin
+  renkleri değiştirilmiş), `glyph` (Unicode simge + sistem yazı tipi), `letter` (Ş V K F A P). Yeni set = `SETS`'e
+  "rol.renk → url(...)" eşlemesi + `PIECE_SETS` + `pieces.<id>` metni.
+- Hamle onayı (`confirmMove`) yalnızca Oyna ekranında (bot / arkadaş): hamle `PlayScreen` içinde "bekleyen"
+  olarak tutulur, depoya (`userMove`) ancak onaylanınca gider; açıkken ön hamle kapalıdır.
+- Yedekleme: `src/main/backupStore.ts` (saf, testli) + `backup.ts` (IPC + pencereler). Yeni bir kullanıcı tablosu
+  eklenirse `USER_TABLES` listesine de eklenmeli (silme sırası çocuk → ebeveyn). Geri yükleme/sıfırlamadan sonra
+  renderer `location.reload()` yapar; bildirim `sessionStorage['hamle.notice']` ile taşınır.
+  E2E'de dosya pencereleri `app.evaluate(({ dialog }) => …)` ile değiştirilir.
+- Performans bütçeleri `e2e/perf.spec.ts` içinde; tek renderer paketi (~2,2 MB) yerelde ~0,3 sn'de yükleniyor,
+  rota bazlı bölme gerekmedi.
+- Ekran görüntüsü aracı: `SHOT_DIR=… SHOTS="ad=#/yol;ad2=#/yol2" npx playwright test e2e/screenshots.spec.ts` (SHOTS yoksa atlanır;
+  `SHOT_SETTINGS='{"theme":"light"}'` ile ayar verilebilir; Git Bash'te `MSYS2_ENV_CONV_EXCL='*'` ekle, yoksa `#/yol` bozulur).
 - Açılıştan oyun: `GameConfig.preMoves` (UCI) — oyun bu hamleler oynanmış başlar, PGN standart kalır.
 - Kendi bulmacaların: `user_puzzles` tablosu + SRS destesi `mine`; ilk hamle rakibin hamlesidir (Lichess biçimi).
 - Bulmacalar: `resources/data/puzzles.db` (salt okunur, git'e girmez) `npm run build:puzzles` ile Lichess
@@ -110,4 +122,6 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
 - [x] **Aşama 6 — İstatistik + ek araçlar** (2026-12-08): istatistik ekranı, günlük plan/hedef/seri, 20 rozet,
   haftalık özet; koordinat, görüş/hesap, hamle tahmini (8 klasik oyun), sözlük, tahta editörü, odak modu.
   208 birim + 44 e2e testi geçiyor.
-- [ ] Aşama 7 — Cila + paketleme
+- [x] **Aşama 7 — Cila + paketleme** (2026-12-08): açık tema gözden geçirildi, 6 tahta rengi, 4 taş seti,
+  hamle onayı, yedekle / geri yükle / sıfırla (+ otomatik güvenlik kopyası), performans bütçe testi, sürüm 1.0.0
+  kurulum dosyası.

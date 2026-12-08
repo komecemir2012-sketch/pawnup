@@ -4,7 +4,7 @@ import { Logo } from '@/components/Logo'
 import { useT, type TKey } from '@/i18n'
 
 /** Tamamlanan son geliştirme aşaması; bu ve öncesindeki bölümler hazırdır. */
-export const CURRENT_PHASE = 6
+export const CURRENT_PHASE = 7
 
 export interface NavItem {
   to: string

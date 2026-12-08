@@ -15,6 +15,14 @@
   --sq-light: #dcdcdc;
   --sq-dark: #8b8f93;
 }
+.board-theme-purple {
+  --sq-light: #e9e4f2;
+  --sq-dark: #8672b3;
+}
+.board-theme-rose {
+  --sq-light: #f6e3de;
+  --sq-dark: #c0796e;
+}
 
 .board-root {
   position: relative;

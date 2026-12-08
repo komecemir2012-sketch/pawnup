@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react'
-import type { AppInfo } from '@shared/api'
+import type { AppInfo, BackupCounts } from '@shared/api'
+import { ConfirmDialog } from '@/components/Modal'
+import { pieceUrl } from '@/lib/pieceSets'
+import { toast } from '@/store/toast'
 import { getPlayEngine } from '@/engine/engines'
 import { useT } from '@/i18n'
 import { api } from '@/lib/api'
 import { playSound } from '@/lib/sound'
 import { BOARD_THEMES, PIECE_SETS, useSettings } from '@/store/settings'
+
+/** Yeniden yüklemeden sonra gösterilecek bildirim (App okur) */
+export const NOTICE_KEY = 'hamle.notice'
 
 const ANIM_OPTIONS = [
   { ms: 0, key: 'settings.animOff' },
@@ -19,14 +25,49 @@ export function SettingsScreen(): React.JSX.Element {
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [engineName, setEngineName] = useState<string>('…')
 
+  const [counts, setCounts] = useState<BackupCounts | null>(null)
+  const [ask, setAsk] = useState<'import' | 'reset' | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  // veri değişince her şeyi baştan yüklemek en güvenlisi; bildirim yeniden açılışta gösterilir
+  const reloadWith = (notice: string): void => {
+    sessionStorage.setItem(NOTICE_KEY, notice)
+    location.reload()
+  }
+
+  const doExport = async (): Promise<void> => {
+    setBusy(true)
+    const res = await api().backup.export()
+    setBusy(false)
+    if (res.ok) toast(t('data.exported', { path: res.path }), 'success', 6000)
+    else if (res.reason !== 'canceled') toast(t(`data.err.${res.reason}`), 'error', 6000)
+  }
+
+  const doImport = async (): Promise<void> => {
+    setAsk(null)
+    setBusy(true)
+    const res = await api().backup.import()
+    setBusy(false)
+    if (res.ok) reloadWith(t('data.restored', { games: res.counts.games }))
+    else if (res.reason !== 'canceled') toast(t(`data.err.${res.reason}`), 'error', 6000)
+  }
+
+  const doReset = async (): Promise<void> => {
+    setAsk(null)
+    setBusy(true)
+    await api().backup.reset()
+    reloadWith(t('data.resetDone'))
+  }
+
   useEffect(() => {
+    void api().backup.counts().then(setCounts)
     void api().app.info().then(setInfo)
     const engine = getPlayEngine()
     void engine.ready.then(() => setEngineName(engine.name)).catch(() => setEngineName('—'))
   }, [])
 
   return (
-    <div className="page narrow settings">
+    <div className="page narrow settings" data-testid="settings-screen" data-piece-set={s.pieceSet} data-board-theme={s.boardTheme}>
       <h1>{t('settings.title')}</h1>
 
       <section className="card">
@@ -69,6 +110,7 @@ export function SettingsScreen(): React.JSX.Element {
                 key={b}
                 className={`swatch board-theme-${b} ${s.boardTheme === b ? 'selected' : ''}`}
                 onClick={() => s.set('boardTheme', b)}
+                data-testid={`board-theme-${b}`}
                 title={t(`board.${b}`)}
                 aria-label={t(`board.${b}`)}
               >
@@ -82,15 +124,23 @@ export function SettingsScreen(): React.JSX.Element {
         </div>
         <div className="setting-row">
           <span>{t('settings.pieceSet')}</span>
-          <div className="row gap">
+          <div className="piece-sets">
             {PIECE_SETS.map((p) => (
-              <button key={p} className={`chip ${s.pieceSet === p ? 'selected' : ''}`} onClick={() => s.set('pieceSet', p)}>
-                <span className="pc mini knight white" /> {p}
+              <button
+                key={p}
+                className={`piece-set ${s.pieceSet === p ? 'selected' : ''}`}
+                onClick={() => s.set('pieceSet', p)}
+                data-testid={`piece-set-${p}`}
+              >
+                <span className={`ps-preview board-theme-${s.boardTheme}`}>
+                  <i style={{ backgroundImage: pieceUrl(p, 'knight', 'white') }} />
+                  <i style={{ backgroundImage: pieceUrl(p, 'queen', 'black') }} />
+                </span>
+                <span>{t(`pieces.${p}`)}</span>
               </button>
             ))}
           </div>
         </div>
-        <p className="muted small">{t('settings.morePhase7')}</p>
       </section>
 
       <section className="card">
@@ -99,11 +149,13 @@ export function SettingsScreen(): React.JSX.Element {
         <Toggle label={t('settings.legalMoves')} value={s.showLegalMoves} onChange={(v) => s.set('showLegalMoves', v)} />
         <Toggle label={t('settings.autoQueen')} value={s.autoQueen} onChange={(v) => s.set('autoQueen', v)} />
         <Toggle label={t('settings.premoves')} value={s.premoves} onChange={(v) => s.set('premoves', v)} />
+        <Toggle label={t('settings.confirmMove')} value={s.confirmMove} onChange={(v) => s.set('confirmMove', v)} testId="confirm-move-toggle" />
+        <p className="muted small">{t('settings.confirmMoveHint')}</p>
         <div className="setting-row">
           <span>{t('settings.animation')}</span>
           <div className="segmented small">
             {ANIM_OPTIONS.map((o) => (
-              <button key={o.ms} className={s.animationMs === o.ms ? 'active' : ''} onClick={() => s.set('animationMs', o.ms)}>
+              <button key={o.ms} className={s.animationMs === o.ms ? 'active' : ''} onClick={() => s.set('animationMs', o.ms)} data-testid={`anim-${o.ms}`}>
                 {t(o.key)}
               </button>
             ))}
@@ -146,6 +198,47 @@ export function SettingsScreen(): React.JSX.Element {
         </div>
       </section>
 
+      <section className="card" data-testid="data-section">
+        <h2>{t('data.title')}</h2>
+        <p className="muted small">{t('data.desc')}</p>
+        {counts && (
+          <p className="small" data-testid="data-counts" data-games={counts.games} data-attempts={counts.puzzleAttempts}>
+            {t('data.counts', { games: counts.games, puzzles: counts.puzzleAttempts, cards: counts.cards, reps: counts.repertoires })}
+          </p>
+        )}
+        <div className="row gap wrap">
+          <button className="btn" onClick={() => void doExport()} disabled={busy} data-testid="backup-export">
+            {t('data.export')}
+          </button>
+          <button className="btn" onClick={() => setAsk('import')} disabled={busy} data-testid="backup-import">
+            {t('data.import')}
+          </button>
+          <button className="btn danger" onClick={() => setAsk('reset')} disabled={busy} data-testid="backup-reset">
+            {t('data.reset')}
+          </button>
+        </div>
+      </section>
+
+      {ask === 'import' && (
+        <ConfirmDialog
+          text={t('data.importAsk')}
+          confirmLabel={t('data.importGo')}
+          cancelLabel={t('common.cancel')}
+          onConfirm={() => void doImport()}
+          onCancel={() => setAsk(null)}
+        />
+      )}
+      {ask === 'reset' && (
+        <ConfirmDialog
+          text={t('data.resetAsk')}
+          confirmLabel={t('data.resetGo')}
+          cancelLabel={t('common.cancel')}
+          onConfirm={() => void doReset()}
+          onCancel={() => setAsk(null)}
+          danger
+        />
+      )}
+
       <section className="card">
         <h2>{t('settings.about')}</h2>
         <dl className="about">
@@ -170,11 +263,21 @@ export function SettingsScreen(): React.JSX.Element {
   )
 }
 
-function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }): React.JSX.Element {
+function Toggle({
+  label,
+  value,
+  onChange,
+  testId
+}: {
+  label: string
+  value: boolean
+  onChange: (v: boolean) => void
+  testId?: string
+}): React.JSX.Element {
   return (
     <label className="setting-row toggle-row">
       <span>{label}</span>
-      <input type="checkbox" className="toggle" checked={value} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="toggle" checked={value} onChange={(e) => onChange(e.target.checked)} data-testid={testId} />
     </label>
   )
 }

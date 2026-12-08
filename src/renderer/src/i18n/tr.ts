@@ -1,6 +1,7 @@
 import { trInsights } from './parts/insights'
 import { trLessons } from './parts/lessons'
 import { trOpenings } from './parts/openings'
+import { trPolish } from './parts/polish'
 import { trReview } from './parts/review'
 // Türkçe (varsayılan) sözlük. Yeni metin eklerken önce buraya, sonra en.ts'e ekleyin —
 // en.ts bu dosyanın tüm anahtarlarını içermek zorundadır (TypeScript denetler).
@@ -167,7 +168,6 @@ export const tr = {
   'settings.engine': 'Motor',
   'settings.license':
     'Hamle, Stockfish (GPL-3.0) ve chessground (GPL-3.0) kullanır. Kişisel kullanım serbesttir; uygulamayı dağıtırsanız GPL-3.0 koşulları geçerlidir. Ayrıntılar README ve LICENSES klasöründe.',
-  'settings.morePhase7': 'Ek taş setleri, hamle onayı ve yedekleme Aşama 7’de eklenecek.',
   'board.green': 'Yeşil',
   'board.brown': 'Kahverengi',
   'board.blue': 'Mavi',
@@ -280,7 +280,8 @@ export const tr = {
   ...trReview,
   ...trOpenings,
   ...trLessons,
-  ...trInsights
+  ...trInsights,
+  ...trPolish
 } as const
 
 export type TKey = keyof typeof tr

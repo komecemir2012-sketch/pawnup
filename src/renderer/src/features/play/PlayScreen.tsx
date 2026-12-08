@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chess, type Square } from 'chess.js'
 import type { DrawShape } from 'chessground/draw'
 import type { Key } from 'chessground/types'
@@ -10,6 +10,7 @@ import { timeLeft } from '@/chess/clock'
 import { materialInfo } from '@/chess/rules'
 import { CUSTOM_BOT_ID, customBot, getPersonality } from '@/engine/personalities'
 import { isProvisional } from '@shared/rating/glicko2'
+import { Icon } from '@/components/Icon'
 import { useT } from '@/i18n'
 import { useProfile } from '@/store/profile'
 import { useSettings } from '@/store/settings'
@@ -38,6 +39,9 @@ export function PlayScreen(): React.JSX.Element {
   const s = usePlay()
   const playerName = useSettings((st) => st.playerName)
   const premoves = useSettings((st) => st.premoves)
+  const confirmMove = useSettings((st) => st.confirmMove)
+  // hamle onayı: tahtada oynanan ama henüz kesinleşmemiş hamle
+  const [pending, setPending] = useState<{ from: Square; to: Square; promotion?: string; fen: string } | null>(null)
   const gameRating = useProfile((st) => st.ratings.game)
   const setup = useSetup()
   const [modalOpen, setModalOpen] = useState(false)
@@ -57,13 +61,34 @@ export function PlayScreen(): React.JSX.Element {
     if (s.status === 'over') setModalOpen(true)
   }, [s.status])
 
-  // klavye: ← → hamleler arasında, f tahtayı çevir
+  // pozisyon değişince (rakip hamlesi, geri alma, oyun sonu, eski hamleye bakma) bekleyen hamle düşer
+  useEffect(() => {
+    setPending(null)
+  }, [s.fen, s.status, s.viewPly, confirmMove])
+
+  const commitPending = (): void => {
+    if (!pending) return
+    const { from, to, promotion } = pending
+    setPending(null)
+    usePlay.getState().userMove(from, to, promotion)
+  }
+  const commitRef = useRef(commitPending)
+  commitRef.current = commitPending
+  const hasPending = pending !== null
+
+  // klavye: ← → hamleler arasında, f tahtayı çevir; bekleyen hamlede Enter onaylar, Esc vazgeçer
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const target = e.target as HTMLElement
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
       const st = usePlay.getState()
       if (st.status === 'idle') return
+      if (hasPending && (e.key === 'Enter' || e.key === 'Escape')) {
+        if (e.key === 'Enter') commitRef.current()
+        else setPending(null)
+        e.preventDefault()
+        return
+      }
       const cur = st.viewPly ?? st.moves.length
       if (e.key === 'ArrowLeft') st.setViewPly(cur - 1)
       else if (e.key === 'ArrowRight') st.setViewPly(cur + 1)
@@ -75,12 +100,12 @@ export function PlayScreen(): React.JSX.Element {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [hasPending])
 
-  const fen = viewedFen(s)
+  const fen = pending ? pending.fen : viewedFen(s)
   const viewChess = useMemo(() => new Chess(fen), [fen])
   const liveDests = useMemo(() => destsOf(s.fen), [s.fen])
-  const lastMove = viewedLastMove(s) as [Key, Key] | null
+  const lastMove = pending ? ([pending.from, pending.to] as [Key, Key]) : (viewedLastMove(s) as [Key, Key] | null)
   const score = useLiveEval(fen, evalOn)
   const material = useMemo(() => materialInfo(fen), [fen])
 
@@ -88,9 +113,23 @@ export function PlayScreen(): React.JSX.Element {
   const cfg = s.config
   const liveTurn = new Chess(s.fen).turn()
   let movableColor: 'white' | 'black' | undefined
-  if (playing && s.viewPly === null && cfg) {
+  if (playing && s.viewPly === null && cfg && !pending) {
     if (cfg.mode === 'friend') movableColor = liveTurn === 'w' ? 'white' : 'black'
     else movableColor = s.userColor === 'w' ? 'white' : 'black'
+  }
+
+  const onBoardMove = (from: Key, to: Key, promotion?: string): void => {
+    if (!confirmMove) {
+      s.userMove(from as Square, to as Square, promotion)
+      return
+    }
+    try {
+      const next = new Chess(s.fen)
+      next.move({ from, to, promotion })
+      setPending({ from: from as Square, to: to as Square, promotion, fen: next.fen() })
+    } catch {
+      setPending(null)
+    }
   }
 
   const autoShapes = useMemo<DrawShape[]>(
@@ -159,11 +198,21 @@ export function PlayScreen(): React.JSX.Element {
               dests={liveDests}
               lastMove={lastMove}
               check={viewChess.inCheck()}
-              onMove={(from, to, promotion) => s.userMove(from as Square, to as Square, promotion)}
+              onMove={onBoardMove}
               autoShapes={autoShapes}
-              premovable={premoves && mode === 'bot'}
+              premovable={premoves && mode === 'bot' && !confirmMove}
               viewOnly={!playing}
             />
+            {pending && (
+              <div className="confirm-bar" data-testid="confirm-bar">
+                <button className="btn primary" onClick={commitPending} data-testid="confirm-move">
+                  <Icon name="check" /> {t('play.confirmMove')}
+                </button>
+                <button className="btn" onClick={() => setPending(null)} data-testid="cancel-move">
+                  {t('play.cancelMove')}
+                </button>
+              </div>
+            )}
           </div>
           {bar(bottomSide, 'bar-bottom')}
         </div>

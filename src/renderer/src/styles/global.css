@@ -758,6 +758,7 @@ input[type='range'] {
   display: flex;
   gap: 6px;
   justify-content: flex-end;
+  position: relative;
 }
 .side-panel {
   width: 400px;
@@ -1840,3 +1841,13 @@ svg.muted { color: var(--text-muted); }
 .app.focus .main { margin-left: 0; }
 .focus-exit { position: fixed; top: 10px; left: 10px; z-index: 50; opacity: 0.55; }
 .focus-exit:hover { opacity: 1; }
+
+/* ---- Aşama 7: taş seti seçici, hamle onayı ---- */
+.piece-sets { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.piece-set { display: grid; gap: 4px; justify-items: center; padding: 6px 8px; border-radius: 8px; border: 2px solid transparent; background: var(--panel-2); color: inherit; cursor: pointer; font-size: 12px; font-weight: 600; }
+.piece-set.selected { border-color: var(--accent); }
+.ps-preview { display: grid; grid-template-columns: 34px 34px; border-radius: 4px; overflow: hidden; }
+.ps-preview i { display: block; width: 34px; height: 34px; background-size: cover; background-color: var(--sq-light); }
+.ps-preview i + i { background-color: var(--sq-dark); }
+.confirm-bar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 20; display: flex; gap: 8px; padding: 8px; border-radius: 12px; background: color-mix(in srgb, var(--panel) 92%, transparent); box-shadow: var(--shadow); border: 1px solid var(--border); }
+.confirm-bar .btn { white-space: nowrap; }

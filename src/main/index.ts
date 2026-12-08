@@ -10,6 +10,8 @@ import { createPuzzleService } from './puzzleService'
 import { createMyPuzzleService } from './myPuzzles'
 import { createExtraStore, registerExtraIpc } from './extra'
 import { createStatsStore } from './statsStore'
+import { registerBackupIpc } from './backup'
+import { createBackupStore } from './backupStore'
 
 registerAppScheme()
 
@@ -88,6 +90,7 @@ if (!app.requestSingleInstanceLock()) {
     const puzzleSource = openPuzzleSource(puzzleDbPath())
     registerIpc(repo, createPuzzleService(repo, puzzleSource), createMyPuzzleService(repo), () => mainWindow)
     registerExtraIpc(createExtraStore(db), createStatsStore(db, (ids) => puzzleSource.themesOf(ids)))
+    registerBackupIpc(createBackupStore(db), () => mainWindow)
     app.on('will-quit', () => {
       puzzleSource.close()
       db.close()
