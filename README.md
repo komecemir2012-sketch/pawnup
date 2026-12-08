@@ -3,8 +3,8 @@
 İnternet, hesap veya API gerektirmeden çalışan satranç oyun ve eğitim uygulaması.
 Kurulduktan sonra tamamen çevrimdışı çalışır; motor (Stockfish) uygulamanın içindedir.
 
-> Durum: **Aşama 4 / 7 tamamlandı** — oyun, bulmaca, oyun incelemesi, analiz tahtası, kütüphane
-> ve açılış eğitmeni hazır. Dersler ve istatistikler sonraki aşamalarda (bkz. `PLAN.md`).
+> Durum: **Aşama 5 / 7 tamamlandı** — oyun, bulmaca, oyun incelemesi, analiz tahtası, kütüphane,
+> açılış eğitmeni, dersler ve oyun sonu alıştırmaları hazır. İstatistikler ve ek araçlar sırada (bkz. `PLAN.md`).
 
 ## Neler var
 
@@ -60,6 +60,23 @@ zorlukta ve her temada dengeli dağıtılmıştır.
   beğendiğin pozisyondan bota karşı oyna.
 - **Hata raporu:** Oyunlarında repertuvarından hangi hamlede çıktığını ve açılışlara göre
   sonuçlarını gösterir.
+
+### Dersler
+Sıfırdan ileri seviyeye dört basamakta 20 özgün Türkçe ders.
+
+- Her ders: kısa anlatım (oklar ve vurgulu karelerle), tahtada alıştırmalar ve mini sınav (geçmek için %70).
+- **Rehberli yol:** sıradaki dersi gösterir, seviye ilerlemesini izler. **Kütüphane:** arama ve seviye filtresi.
+- Takıldığında ipucu ya da "çözümü göster"; her seviyeyi bitirince bir rozet (Çırak, Taktikçi, Stratejist, Usta adayı).
+- Konular: taşlar ve kurallar, ilk matlar, açılış ilkeleri, çatal/açmaz/şiş, mat kalıpları, açarak saldırı,
+  piyon yapısı, şah güvenliği, piyon ve kale sonları, zayıf kareler, açık hatlar, hesaplama, plan yapma.
+
+### Oyun sonu
+Temel oyun sonlarını tam güçteki Stockfish'e karşı oynayarak öğren.
+
+- Hedef **Kazan** (mat et ya da piyonu güvenle terfi ettir) veya **Berabere tut** (savunmayı ayakta tut).
+- 10 alıştırma: iki kale, vezir, kale ve iki fil ile mat; şah + piyon (kazanç ve savunma); Lucena ve Philidor;
+  yanlış renkli fil; dış geçer piyon.
+- Her alıştırmada yöntem ipuçları, motor ipucu oku ve en az hamle rekoru.
 
 ## Kurulum (Windows)
 

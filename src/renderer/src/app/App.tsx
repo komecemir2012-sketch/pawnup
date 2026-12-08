@@ -3,10 +3,14 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { LogoMark } from '@/components/Logo'
 import { Toasts } from '@/components/Toasts'
 import { disposeEngines } from '@/engine/engines'
+import { EndgameScreen } from '@/features/endgames/EndgameScreen'
+import { EndgamesHub } from '@/features/endgames/EndgamesHub'
 import { HomeScreen } from '@/features/home/HomeScreen'
 import { ComingSoon } from '@/features/placeholder/ComingSoon'
 import { PlayScreen } from '@/features/play/PlayScreen'
 import { AnalysisScreen } from '@/features/analysis/AnalysisScreen'
+import { LessonScreen } from '@/features/lessons/LessonScreen'
+import { LessonsHub } from '@/features/lessons/LessonsHub'
 import { LibraryScreen } from '@/features/library/LibraryScreen'
 import { ExplorerScreen } from '@/features/openings/ExplorerScreen'
 import { OpeningsHub } from '@/features/openings/OpeningsHub'
@@ -81,13 +85,15 @@ export function App(): React.JSX.Element {
             <Route path="/review/:id/test" element={<SelfTestScreen />} />
             <Route path="/analysis" element={<AnalysisScreen />} />
             <Route path="/library" element={<LibraryScreen />} />
-            <Route path="/lessons" element={<ComingSoon section="nav.lessons" description="coming.lessons" phase={5} icon="lessons" />} />
+            <Route path="/lessons" element={<LessonsHub />} />
+            <Route path="/lessons/:id" element={<LessonScreen />} />
             <Route path="/openings" element={<OpeningsHub />} />
             <Route path="/openings/explorer" element={<ExplorerScreen />} />
             <Route path="/openings/report" element={<OpeningReportScreen />} />
             <Route path="/openings/rep/:id" element={<RepertoireScreen />} />
             <Route path="/openings/rep/:id/train" element={<RepTrainScreen />} />
-            <Route path="/endgames" element={<ComingSoon section="nav.endgames" description="coming.endgames" phase={5} icon="endgames" />} />
+            <Route path="/endgames" element={<EndgamesHub />} />
+            <Route path="/endgames/:id" element={<EndgameScreen />} />
             <Route path="/insights" element={<ComingSoon section="nav.insights" description="coming.insights" phase={6} icon="insights" />} />
             <Route path="/tools" element={<ComingSoon section="nav.tools" description="coming.tools" phase={6} icon="tools" />} />
             <Route path="*" element={<Navigate to="/" replace />} />

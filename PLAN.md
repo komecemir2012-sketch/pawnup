@@ -101,7 +101,7 @@ Tüm seçilen bulmacaların hamleleri chess.js ile doğrulanır.
 
 ### 3.3 İçerik dosyaları (kod yazmadan genişletilebilir)
 
-- Ders: `content/lessons/<seviye>/<id>.json` → `{ id, level, topic, title, intro(md), steps:[{text, fen, arrows, highlights}], exercises:[{fen, solution:[uci], prompt}], quiz:[{fen|question, choices|solution}] }`
+- Ders (gerçekleşen: TypeScript verisi `src/shared/data/lessons/level<n>.ts`, biçim `src/shared/lessons.ts`). İlk tasarım: `content/lessons/<seviye>/<id>.json` → `{ id, level, topic, title, intro(md), steps:[{text, fen, arrows, highlights}], exercises:[{fen, solution:[uci], prompt}], quiz:[{fen|question, choices|solution}] }`
 - Repertuvar: `content/repertoires/<id>.json` (+ `.pgn`) → `{ id, color, name, ideas, plans, mistakes, lines: PGN, modelGames:[pgn] }`
 - Drill: `content/endgames/drills.json` → `{ id, title, fen, goal: "win"|"draw", text, hints[] }`
 - Tüm hamle dizileri bir testte `chess.js` ile doğrulanır (yasal olmayan hat = kırmızı test).
@@ -182,10 +182,17 @@ CLAUDE.md'deki "İlerleme" bölümü ve bu plan güncellenir.
 - [x] Vitest: paket satırlarının yasallığı ve çelişkisizliği, sapma bulma, birleştirme, ek depo (göç v4)
 - [x] Playwright: paket → ezber → tekrar → quiz → düzenleme → gezgin → botla oyna → rapor
 
-### Aşama 5 — Dersler + oyun sonu drill'leri
-- Özgün ders içeriği (Seviye 1-4), etkileşimli tahta, alıştırma, mini sınav, rozet
-- Kütüphane ve rehberli yol görünümleri
-- Oyun sonu drill'leri ("Kazan" / "Berabere tut" hedefi, Stockfish'e karşı)
+### Aşama 5 — Dersler + oyun sonu alıştırmaları (tamamlandı)
+- [x] 4 seviye × 5 = 20 özgün Türkçe ders (`src/shared/data/lessons/`): anlatım (ok/kare vurgulu), tahtada hamle
+  alıştırması, "n hamlede mat" (her doğru çözüm kabul), çoktan seçmeli soru, mini sınav (geçme %70)
+- [x] Rehberli yol (sıradaki ders, seviye ilerlemesi) ve kütüphane (arama + seviye filtresi), 4 seviye rozeti
+- [x] İpucu, çözümü göster, yanlışta tahtayı geri alma; ilerleme `kv` deposunda (`lesson:<id>`), etkinlik günlüğü
+- [x] 10 oyun sonu alıştırması (`src/shared/data/endgames.ts`): temel matlar, piyon sonları, Lucena, Philidor,
+  yanlış fil, dış geçer piyon; hedef "Kazan" (mat / güvenli terfi) ya da "Berabere tut" (beraberlik / N hamle dayan)
+- [x] Rakip tam güçte Stockfish; ipucu oku, baştan, en az hamle rekoru (`endgame:<id>`)
+- [x] Vitest: ders doğrulayıcı (FEN, hamle, mat arama), gerçek motorla "en iyi hamle" denetimi, alıştırmaların
+  motor–motor oynanışla hedefe ulaşması
+- [x] Playwright: ders baştan sona, ipucu/yanlış hamle, sınavdan kalma ve tekrar, rozet, üç oyun sonu senaryosu
 
 ### Aşama 6 — İstatistik + ek araçlar
 - Puan grafikleri, renk/açılış/evre/zaman istatistikleri, en zayıf 3 tema, otomatik günlük plan

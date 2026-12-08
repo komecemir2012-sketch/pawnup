@@ -32,6 +32,14 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   Hazır paketler `src/shared/data/repertoirePacks.ts`: her satır 1. hamleden tam yazılır (iç içe varyant yok), testte doğrulanır.
 - Göç v4: `repertoires`, genel `kv` (JSON deposu) ve `activity` (etkinlik günlüğü) tabloları; ana süreç kodu
   `src/main/extraStore.ts` (testli) + `src/main/extra.ts` (IPC). Renderer'dan yalnızca `rep:/lesson:/endgame:/tool:` desteleri yazılabilir.
+- Dersler: biçim ve doğrulayıcı `src/shared/lessons.ts`, içerik `src/shared/data/lessons/level1-4.ts`. Adım türleri
+  `info | play | mate | choice`. `play` adımında `free: true` = "en iyi hamle" iddiası yok; `free` olmayanlar
+  `tests/lessonsEngine.test.ts` içinde gerçek motorla denetlenir (en iyiden en çok %8 kazanma yüzdesi kaybı).
+  `mate` adımı kaba kuvvet aramayla (`canMateIn`) her doğru çözümü kabul eder (n ≤ 2). Sınav geçme eşiği %70.
+- Oyun sonu alıştırmaları: karar mantığı `src/shared/endgame.ts` (`judgePosition` tahtadan, `judgeEval` beraberlik
+  hedefinde motor skorundan). Her alıştırma `tests/endgame.test.ts` içinde motor–motor oynatılıp hedefe ulaştığı
+  doğrulanır. Rakip ve ipucu `getAnalysisEngine()` (tam güç) kullanır.
+- Ekran görüntüsü aracı: `SHOT_DIR=… SHOTS="ad=#/yol" npx playwright test e2e/screenshots.spec.ts` (SHOTS yoksa atlanır).
 - Açılıştan oyun: `GameConfig.preMoves` (UCI) — oyun bu hamleler oynanmış başlar, PGN standart kalır.
 - Kendi bulmacaların: `user_puzzles` tablosu + SRS destesi `mine`; ilk hamle rakibin hamlesidir (Lichess biçimi).
 - Bulmacalar: `resources/data/puzzles.db` (salt okunur, git'e girmez) `npm run build:puzzles` ile Lichess
@@ -90,6 +98,7 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
   grafik, kendini test et, hatalardan bulmaca, analiz tahtası (varyant ağacı), PGN kütüphanesi, açılış tespiti.
 - [x] **Aşama 4 — Açılış eğitmeni** (2026-12-08): ECO gezgini, 4 hazır paket, repertuvar düzenleyici,
   ezber/tekrar (SM-2)/quiz, açılıştan botla oynama, hata raporu.
-- [ ] Aşama 5 — Dersler + oyun sonu drill'leri
+- [x] **Aşama 5 — Dersler + oyun sonu** (2026-12-08): 20 özgün ders (4 seviye), mini sınav, rozetler,
+  rehberli yol + kütüphane; 10 oyun sonu alıştırması (Stockfish'e karşı kazan / berabere tut).
 - [ ] Aşama 6 — İstatistik + ek araçlar
 - [ ] Aşama 7 — Cila + paketleme

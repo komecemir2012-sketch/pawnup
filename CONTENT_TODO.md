@@ -41,10 +41,15 @@ Her satranç satırı chess.js ile test içinde doğrulanır.
 - [ ] Tipik açılış tuzakları için ayrı "tuzaklar" paketi.
 
 ### Aşama 5 — Dersler ve oyun sonları
-- [ ] 0 → 1500+ arası dört basamaklı özgün ders serisi:
-  `content/lessons/<seviye>/<id>.json` (adımlar, alıştırmalar, mini sınav).
-- [ ] Oyun sonu drill pozisyonları: `content/endgames/drills.json`
-  (temel matlar, piyon sonları, Lucena, Philidor, kale sonları …).
+- [x] 20 özgün ders (4 seviye × 5): `src/shared/data/lessons/level1.ts` … `level4.ts`.
+- [x] 10 oyun sonu alıştırması: `src/shared/data/endgames.ts`.
+- [ ] Daha fazla ders (hedef: seviye başına 8-10). Öneriler: geçerken alma tuzakları, çifte şah matları, kale
+  sonlarında aktif kale, azınlık saldırısı, fil çifti, değişim kararları, zaman yönetimi.
+  Yeni ders eklemek için ilgili `level<n>.ts` dizisine nesne ekle; `npm test` FEN/hamle/mat doğrulamasını ve
+  (`free` olmayan adımlarda) motor denetimini yapar.
+- [ ] Daha fazla oyun sonu: at + fil ile mat, vezir – 7. yataydaki piyon, kale – piyon (Vancura), karşıt renkli
+  filler, kısa taraf savunması. `ENDGAME_DRILLS` dizisine eklenen her pozisyon testte motor–motor oynatılır.
+- [ ] Derslerde konuyla ilgili bulmaca temasına doğrudan bağlantı ("bu konuda 10 bulmaca çöz").
 
 ### Aşama 6 — Ek araçlar
 - [ ] Model oyunlar: kamu malı klasik oyunlar (`content/games/*.pgn`), kaynak ve yıl başlıkta.

@@ -1,3 +1,4 @@
+import { trLessons } from './parts/lessons'
 import { trOpenings } from './parts/openings'
 import { trReview } from './parts/review'
 // Türkçe (varsayılan) sözlük. Yeni metin eklerken önce buraya, sonra en.ts'e ekleyin —
@@ -276,7 +277,8 @@ export const tr = {
   'coming.insights': 'Puan grafikleri, zayıf yönlerin, otomatik günlük antrenman planı, seri ve rozetler.',
   'coming.tools': 'Koordinat antrenörü, görüş alıştırmaları, model oyunlar, sözlük, tahta editörü ve odak modu.',
   ...trReview,
-  ...trOpenings
+  ...trOpenings,
+  ...trLessons
 } as const
 
 export type TKey = keyof typeof tr

@@ -48,11 +48,15 @@ test('uygulama çevrimdışı modda açılır', async () => {
 })
 
 test('tüm ekranlar internetsiz açılır', async () => {
-  const comingSoon = ['lessons', 'endgames', 'insights', 'tools']
+  const comingSoon = ['insights', 'tools']
   for (const id of comingSoon) {
     await page.getByTestId(`nav-${id}`).click()
     await expect(page.getByTestId('coming-soon')).toBeVisible()
   }
+  await page.getByTestId('nav-lessons').click()
+  await expect(page.getByTestId('lessons-hub')).toBeVisible()
+  await page.getByTestId('nav-endgames').click()
+  await expect(page.getByTestId('endgames-hub')).toBeVisible()
   await page.getByTestId('nav-openings').click()
   await expect(page.getByTestId('openings-hub')).toBeVisible()
   await page.getByTestId('op-explorer').click()
