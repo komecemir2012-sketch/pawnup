@@ -8,6 +8,11 @@ import { ComingSoon } from '@/features/placeholder/ComingSoon'
 import { PlayScreen } from '@/features/play/PlayScreen'
 import { AnalysisScreen } from '@/features/analysis/AnalysisScreen'
 import { LibraryScreen } from '@/features/library/LibraryScreen'
+import { ExplorerScreen } from '@/features/openings/ExplorerScreen'
+import { OpeningsHub } from '@/features/openings/OpeningsHub'
+import { RepertoireScreen } from '@/features/openings/RepertoireScreen'
+import { ReportScreen as OpeningReportScreen } from '@/features/openings/ReportScreen'
+import { TrainScreen as RepTrainScreen } from '@/features/openings/TrainScreen'
 import { DailyScreen } from '@/features/puzzles/DailyScreen'
 import { MyPuzzlesScreen } from '@/features/puzzles/MyPuzzlesScreen'
 import { PuzzlesHub } from '@/features/puzzles/PuzzlesHub'
@@ -77,7 +82,11 @@ export function App(): React.JSX.Element {
             <Route path="/analysis" element={<AnalysisScreen />} />
             <Route path="/library" element={<LibraryScreen />} />
             <Route path="/lessons" element={<ComingSoon section="nav.lessons" description="coming.lessons" phase={5} icon="lessons" />} />
-            <Route path="/openings" element={<ComingSoon section="nav.openings" description="coming.openings" phase={4} icon="openings" />} />
+            <Route path="/openings" element={<OpeningsHub />} />
+            <Route path="/openings/explorer" element={<ExplorerScreen />} />
+            <Route path="/openings/report" element={<OpeningReportScreen />} />
+            <Route path="/openings/rep/:id" element={<RepertoireScreen />} />
+            <Route path="/openings/rep/:id/train" element={<RepTrainScreen />} />
             <Route path="/endgames" element={<ComingSoon section="nav.endgames" description="coming.endgames" phase={5} icon="endgames" />} />
             <Route path="/insights" element={<ComingSoon section="nav.insights" description="coming.insights" phase={6} icon="insights" />} />
             <Route path="/tools" element={<ComingSoon section="nav.tools" description="coming.tools" phase={6} icon="tools" />} />

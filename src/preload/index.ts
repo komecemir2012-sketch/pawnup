@@ -3,6 +3,28 @@ import type { HamleApi } from '../shared/api'
 
 // Renderer'a yalnızca bu dar API açılır; Node/Electron nesneleri sızmaz.
 const api: HamleApi = {
+  repertoires: {
+    list: () => ipcRenderer.invoke('repertoires:list'),
+    get: (id) => ipcRenderer.invoke('repertoires:get', id),
+    create: (input) => ipcRenderer.invoke('repertoires:create', input),
+    update: (id, patch) => ipcRenderer.invoke('repertoires:update', id, patch),
+    remove: (id) => ipcRenderer.invoke('repertoires:remove', id)
+  },
+  srs: {
+    cards: (deck) => ipcRenderer.invoke('srs:cards', deck),
+    review: (deck, ref, quality) => ipcRenderer.invoke('srs:review', deck, ref, quality),
+    counts: (deck) => ipcRenderer.invoke('srs:counts', deck),
+    remove: (deck, ref) => ipcRenderer.invoke('srs:remove', deck, ref)
+  },
+  store: {
+    get: (key) => ipcRenderer.invoke('store:get', key),
+    set: (key, value) => ipcRenderer.invoke('store:set', key, value),
+    all: (prefix) => ipcRenderer.invoke('store:all', prefix)
+  },
+  activity: {
+    add: (kind, ref, value) => ipcRenderer.invoke('activity:add', kind, ref, value),
+    since: (ts) => ipcRenderer.invoke('activity:since', ts)
+  },
   settings: {
     getAll: () => ipcRenderer.invoke('settings:getAll'),
     set: (key, value) => ipcRenderer.invoke('settings:set', key, value)

@@ -41,6 +41,8 @@ export interface GameConfig {
   timeControl: TimeControl
   rated: boolean
   startFen: string | null
+  /** Açılış antrenmanı: oyun bu hamleler (UCI) oynanmış olarak başlar */
+  preMoves?: string[]
   whiteName: string
   blackName: string
   autoFlip: boolean
@@ -278,6 +280,25 @@ export const usePlay = create<PlayState>((set, get) => {
     start(config) {
       const startFen = config.startFen?.trim() || DEFAULT_POSITION
       chess = new Chess(startFen)
+      const pre: MoveRecord[] = []
+      for (const uci of config.preMoves ?? []) {
+        try {
+          const m = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
+          pre.push({
+            san: m.san,
+            uci: m.lan,
+            from: m.from,
+            to: m.to,
+            color: m.color,
+            fenAfter: m.after,
+            flags: m.flags,
+            captured: m.captured,
+            promotion: m.promotion
+          })
+        } catch {
+          break
+        }
+      }
       token++
       getPlayEngine().cancelAll()
       const userColor: Side =
@@ -300,7 +321,7 @@ export const usePlay = create<PlayState>((set, get) => {
         userColor,
         bot,
         startFen,
-        moves: [],
+        moves: pre,
         fen: chess.fen(),
         viewPly: null,
         clock,

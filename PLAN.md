@@ -172,10 +172,15 @@ CLAUDE.md'deki "İlerleme" bölümü ve bu plan güncellenir.
 - [x] Vitest: PGN ayrıştırıcı (varyant/yorum/NAG), varyant ağacı, sınıflandırma ve isabet, gerçek motorla inceleme, kütüphane sorguları
 - [x] Playwright: PGN yapıştır → inceleme → kendini test et → kendi bulmacam → analiz tahtası
 
-### Aşama 4 — Açılış eğitmeni
-- ECO gezgini (ağaç + arama), beyaz/siyah repertuvar paketleri, kullanıcı repertuvarı
-- Ezber, quiz, SRS (SM-2), açılış sonrası botla oynama, PGN içe/dışa aktarma
-- Hata raporu: oyunlarda repertuvardan çıkış noktası, açılışa göre puan kaybı
+### Aşama 4 — Açılış eğitmeni (tamamlandı)
+- [x] ECO gezgini: 3.865 adlandırılmış satırda hamle hamle gezinme, ad/ECO araması (Türkçe adlarla), repertuvara ekleme
+- [x] 4 hazır paket (Beyaz: İtalyan, Londra · Siyah: Caro-Kann, Vezir Gambiti Reddi), özgün Türkçe açıklamalı
+- [x] Kullanıcı repertuvarı: tahtada hamle ekleme/silme, hamle notları, ana varyant, PGN birleştirme ve dışa aktarma
+- [x] Ezber (oklarla), Tekrar (satır başına SM-2 kartı, ipucu/hata kaliteyi düşürür), Quiz (10 rastgele pozisyon)
+- [x] Açılıştan botla oynama (oyun standart başlangıç + hazır hamlelerle, puansız başlar)
+- [x] Hata raporu: oyunlarda repertuvardan çıkılan hamle (ben / rakip), açılışa göre +/=/−, başarı ve isabet
+- [x] Vitest: paket satırlarının yasallığı ve çelişkisizliği, sapma bulma, birleştirme, ek depo (göç v4)
+- [x] Playwright: paket → ezber → tekrar → quiz → düzenleme → gezgin → botla oyna → rapor
 
 ### Aşama 5 — Dersler + oyun sonu drill'leri
 - Özgün ders içeriği (Seviye 1-4), etkileşimli tahta, alıştırma, mini sınav, rozet

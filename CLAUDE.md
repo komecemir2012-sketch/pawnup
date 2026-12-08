@@ -28,6 +28,11 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   Eşikler `THRESHOLDS`; Parlak = SEE ile fedâ + en iyi hamle; Harika = tek iyi hamle (2. satırla fark ≥ 10).
   İnceleme ayrı motor örneğinde (`getReviewEngine`), sırayla (`features/review/reviewQueue.ts`).
 - Açılış verisi `src/shared/data/openings.json` (git'te, 645 KB) `npm run build:openings` ile üretilir.
+- Repertuvar mantığı `src/shared/repertoire.ts` (satır = kökten yaprağa yol; SRS kartı satır başına, deste `rep:<id>`).
+  Hazır paketler `src/shared/data/repertoirePacks.ts`: her satır 1. hamleden tam yazılır (iç içe varyant yok), testte doğrulanır.
+- Göç v4: `repertoires`, genel `kv` (JSON deposu) ve `activity` (etkinlik günlüğü) tabloları; ana süreç kodu
+  `src/main/extraStore.ts` (testli) + `src/main/extra.ts` (IPC). Renderer'dan yalnızca `rep:/lesson:/endgame:/tool:` desteleri yazılabilir.
+- Açılıştan oyun: `GameConfig.preMoves` (UCI) — oyun bu hamleler oynanmış başlar, PGN standart kalır.
 - Kendi bulmacaların: `user_puzzles` tablosu + SRS destesi `mine`; ilk hamle rakibin hamlesidir (Lichess biçimi).
 - Bulmacalar: `resources/data/puzzles.db` (salt okunur, git'e girmez) `npm run build:puzzles` ile Lichess
   CC0 dökümünden üretilir (ham dosya `resources/data/raw/`, ~311 MB). Ana süreç ayrı bir salt okunur
@@ -83,7 +88,8 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
   Rush 3/5, Survival, günlük, tekrar kutusu (SM-2), kademeli ipucu, açıklama.
 - [x] **Aşama 3 — Game Review + kütüphane** (2026-12-08): arka plan incelemesi, sınıflandırma + isabet,
   grafik, kendini test et, hatalardan bulmaca, analiz tahtası (varyant ağacı), PGN kütüphanesi, açılış tespiti.
-- [ ] Aşama 4 — Açılış eğitmeni
+- [x] **Aşama 4 — Açılış eğitmeni** (2026-12-08): ECO gezgini, 4 hazır paket, repertuvar düzenleyici,
+  ezber/tekrar (SM-2)/quiz, açılıştan botla oynama, hata raporu.
 - [ ] Aşama 5 — Dersler + oyun sonu drill'leri
 - [ ] Aşama 6 — İstatistik + ek araçlar
 - [ ] Aşama 7 — Cila + paketleme

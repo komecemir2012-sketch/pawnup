@@ -8,6 +8,7 @@ import { createRepo } from './repo'
 import { openPuzzleSource } from './puzzleDb'
 import { createPuzzleService } from './puzzleService'
 import { createMyPuzzleService } from './myPuzzles'
+import { createExtraStore, registerExtraIpc } from './extra'
 
 registerAppScheme()
 
@@ -85,6 +86,7 @@ if (!app.requestSingleInstanceLock()) {
     const repo = createRepo(db)
     const puzzleSource = openPuzzleSource(puzzleDbPath())
     registerIpc(repo, createPuzzleService(repo, puzzleSource), createMyPuzzleService(repo), () => mainWindow)
+    registerExtraIpc(createExtraStore(db))
     app.on('will-quit', () => {
       puzzleSource.close()
       db.close()

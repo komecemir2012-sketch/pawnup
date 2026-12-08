@@ -3,8 +3,8 @@
 İnternet, hesap veya API gerektirmeden çalışan satranç oyun ve eğitim uygulaması.
 Kurulduktan sonra tamamen çevrimdışı çalışır; motor (Stockfish) uygulamanın içindedir.
 
-> Durum: **Aşama 3 / 7 tamamlandı** — oyun, bulmaca, oyun incelemesi, analiz tahtası ve
-> kütüphane hazır. Açılış eğitmeni, dersler ve istatistikler sonraki aşamalarda (bkz. `PLAN.md`).
+> Durum: **Aşama 4 / 7 tamamlandı** — oyun, bulmaca, oyun incelemesi, analiz tahtası, kütüphane
+> ve açılış eğitmeni hazır. Dersler ve istatistikler sonraki aşamalarda (bkz. `PLAN.md`).
 
 ## Neler var
 
@@ -49,6 +49,17 @@ zorlukta ve her temada dengeli dağıtılmıştır.
 - **Analiz tahtası:** 1–3 motor satırı, varyantlı hamle ağacı, PGN/FEN yapıştırma, kütüphaneye kaydetme.
 - **Kütüphane:** Tüm oyunların; arama, filtre, etiket, çoklu PGN içe/dışa aktarma.
   Açılış adı ve ECO kodu otomatik bulunur.
+
+### Açılışlar
+- **Hazır paketler:** Beyaz için İtalyan Oyunu ve Londra Sistemi, Siyah için Caro-Kann ve Vezir
+  Gambiti Reddi; her hamlenin fikri Türkçe açıklanır. Tek tıkla kendi repertuvarına eklenir.
+- **Kendi repertuvarın:** Tahtada hamle oynayarak ya da PGN yapıştırarak kur; not ekle, dışa aktar.
+- **Ezberle / Tekrar et / Quiz:** Önce oklarla öğren, sonra ipucusuz tekrar et. Her satır aralıklı
+  tekrarla (1, 6, 15… gün) yeniden sorulur.
+- **ECO gezgini:** 3.800'den fazla adlandırılmış açılış satırında gezin, ada ya da koda göre ara,
+  beğendiğin pozisyondan bota karşı oyna.
+- **Hata raporu:** Oyunlarında repertuvarından hangi hamlede çıktığını ve açılışlara göre
+  sonuçlarını gösterir.
 
 ## Kurulum (Windows)
 

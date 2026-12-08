@@ -1,3 +1,4 @@
+import { trOpenings } from './parts/openings'
 import { trReview } from './parts/review'
 // Türkçe (varsayılan) sözlük. Yeni metin eklerken önce buraya, sonra en.ts'e ekleyin —
 // en.ts bu dosyanın tüm anahtarlarını içermek zorundadır (TypeScript denetler).
@@ -274,7 +275,8 @@ export const tr = {
   'coming.library': 'Oyunlarını kaydet, etiketle, ara; PGN içe/dışa aktar.',
   'coming.insights': 'Puan grafikleri, zayıf yönlerin, otomatik günlük antrenman planı, seri ve rozetler.',
   'coming.tools': 'Koordinat antrenörü, görüş alıştırmaları, model oyunlar, sözlük, tahta editörü ve odak modu.',
-  ...trReview
+  ...trReview,
+  ...trOpenings
 } as const
 
 export type TKey = keyof typeof tr

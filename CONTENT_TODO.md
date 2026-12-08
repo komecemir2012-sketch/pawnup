@@ -8,7 +8,7 @@ Kural: Yalnızca özgün veya açık lisanslı (CC0, kamu malı, GPL/CC-BY uyuml
 Kitaplardan, ücretli kurslardan veya başka sitelerden metin/diyagram kopyalanmaz.
 Her satranç satırı chess.js ile test içinde doğrulanır.
 
-## Mevcut durum (Aşama 3 sonu)
+## Mevcut durum (Aşama 4 sonu)
 
 | İçerik | Durum | Not |
 |---|---|---|
@@ -34,8 +34,11 @@ Her satranç satırı chess.js ile test içinde doğrulanır.
 
 ### Aşama 4 — Açılışlar
 - [x] lichess-org/chess-openings TSV dosyaları (CC0) → `src/shared/data/openings.json`.
-- [ ] Beyaz ve siyah için başlangıç repertuvarları: `content/repertoires/<id>.json` + `.pgn`
-  (fikirler, planlar, tipik hatalar özgün olarak yazılacak).
+- [x] Başlangıç repertuvarları: 4 paket, 28 satır (`src/shared/data/repertoirePacks.ts`).
+- [ ] Daha fazla paket (ör. Beyaz: Vezir Gambiti; Siyah: Sicilya, Şah Hint, 1...e5) ve var olan paketlere
+  daha derin satırlar. Biçim: paket nesnesine `lines` dizisine 1. hamleden başlayan PGN satırı eklemek yeterli;
+  `npm test` yasallığı ve "her pozisyonda tek cevap" kuralını denetler.
+- [ ] Tipik açılış tuzakları için ayrı "tuzaklar" paketi.
 
 ### Aşama 5 — Dersler ve oyun sonları
 - [ ] 0 → 1500+ arası dört basamaklı özgün ders serisi:

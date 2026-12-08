@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { DEFAULT_POSITION } from 'chess.js'
+import { Chess, DEFAULT_POSITION } from 'chess.js'
 import { BotAvatar } from '@/components/BotAvatar'
 import { Icon } from '@/components/Icon'
 import { isValidFen } from '@/chess/rules'
@@ -8,6 +8,7 @@ import { ELO_MAX, ELO_MIN, levelKey } from '@/engine/calibration'
 import { CUSTOM_BOT_ID, customBot, getPersonality, PERSONALITIES } from '@/engine/personalities'
 import { useLang, useT } from '@/i18n'
 import { useSettings } from '@/store/settings'
+import { useOpeningStart } from '@/features/openings/playFrom'
 import { usePlay } from './playStore'
 import { draftToConfig, useSetup } from './setupStore'
 
@@ -17,6 +18,17 @@ export function SetupPanel(): React.JSX.Element {
   const d = useSetup()
   const playerName = useSettings((s) => s.playerName)
   const start = usePlay((s) => s.start)
+  const opening = useOpeningStart((s) => s.pending)
+  const openingFen = useMemo(() => {
+    if (!opening) return null
+    const c = new Chess()
+    try {
+      for (const u of opening.moves) c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })
+    } catch {
+      return null
+    }
+    return c.fen()
+  }, [opening])
 
   const bot = d.botId === CUSTOM_BOT_ID ? customBot(d.customElo) : (getPersonality(d.botId) ?? PERSONALITIES[0])
   const fenCheck = useMemo(() => (d.fenEnabled && d.fen.trim() ? isValidFen(d.fen.trim()) : null), [d.fenEnabled, d.fen])
@@ -24,14 +36,21 @@ export function SetupPanel(): React.JSX.Element {
 
   // tahtada önizleme: seçilen FEN ve renk
   useEffect(() => {
-    const fen = fenCheck?.ok ? d.fen.trim() : DEFAULT_POSITION
+    const fen = openingFen ?? (fenCheck?.ok ? d.fen.trim() : DEFAULT_POSITION)
     const orientation = d.mode === 'bot' && d.colorChoice === 'b' ? 'black' : 'white'
     usePlay.setState({ fen, startFen: fen, orientation })
-  }, [fenCheck, d.fen, d.mode, d.colorChoice])
+  }, [fenCheck, d.fen, d.mode, d.colorChoice, openingFen])
 
   const onStart = (): void => {
     if (!canStart) return
-    start(draftToConfig(d, { white: t('play.defaultWhite'), black: t('play.defaultBlack') }))
+    const config = draftToConfig(d, { white: t('play.defaultWhite'), black: t('play.defaultBlack') })
+    if (opening && openingFen) {
+      // açılış antrenmanı: standart başlangıç + hazır hamleler, puansız
+      useOpeningStart.getState().set(null)
+      start({ ...config, startFen: null, preMoves: opening.moves, rated: false })
+      return
+    }
+    start(config)
   }
 
   return (
@@ -46,6 +65,17 @@ export function SetupPanel(): React.JSX.Element {
       </div>
 
       <div className="panel-scroll">
+        {opening && (
+          <div className="opening-start" data-testid="opening-start">
+            <Icon name="openings" size={18} />
+            <span className="grow">
+              {t('op.startFrom')}: <strong>{opening.name}</strong>
+            </span>
+            <button className="icon-btn" onClick={() => useOpeningStart.getState().set(null)} title={t('common.cancel')} data-testid="opening-start-clear">
+              ✕
+            </button>
+          </div>
+        )}
         {d.mode === 'bot' ? (
           <>
             <div className="bot-hero">

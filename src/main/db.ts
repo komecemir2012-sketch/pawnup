@@ -122,6 +122,32 @@ const MIGRATIONS: string[] = [
     created_at INTEGER NOT NULL,
     UNIQUE(game_id, ply)
   );
+  `,
+  // v4 — Aşama 4-6: repertuvarlar, genel anahtar-değer deposu (ders ilerlemesi, rozetler, hedefler), etkinlik günlüğü
+  `
+  CREATE TABLE repertoires (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT NOT NULL,
+    color      TEXT NOT NULL,
+    pgn        TEXT NOT NULL,
+    pack_id    TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE kv (
+    key        TEXT PRIMARY KEY,
+    value      TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE activity (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind       TEXT NOT NULL,
+    ref        TEXT NOT NULL DEFAULT '',
+    value      REAL NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX idx_activity_created ON activity(created_at);
+  CREATE INDEX idx_activity_kind ON activity(kind, created_at);
   `
 ]
 

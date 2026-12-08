@@ -147,7 +147,67 @@ export interface SaveTextOptions {
   filters?: { name: string; extensions: string[] }[]
 }
 
+export interface Repertoire {
+  id: number
+  name: string
+  color: 'w' | 'b'
+  pgn: string
+  /** Hazır paketten kopyalandıysa paket kimliği */
+  packId: string | null
+  createdAt: number
+  updatedAt: number
+}
+
+export interface RepertoireInput {
+  name: string
+  color: 'w' | 'b'
+  pgn: string
+  packId?: string | null
+}
+
+export interface SrsCardInfo {
+  ref: string
+  ease: number
+  intervalDays: number
+  reps: number
+  lapses: number
+  dueAt: number
+  lastAt: number | null
+}
+
+export interface ActivityEntry {
+  id: number
+  kind: string
+  ref: string
+  value: number
+  createdAt: number
+}
+
 export interface HamleApi {
+  repertoires: {
+    list(): Promise<Repertoire[]>
+    get(id: number): Promise<Repertoire | null>
+    create(input: RepertoireInput): Promise<number>
+    update(id: number, patch: { name?: string; pgn?: string }): Promise<void>
+    remove(id: number): Promise<void>
+  }
+  /** Genel aralıklı tekrar desteleri (deste adı "tür:kimlik" biçiminde, ör. "rep:3") */
+  srs: {
+    cards(deck: string): Promise<SrsCardInfo[]>
+    review(deck: string, ref: string, quality: number): Promise<SrsCardInfo>
+    counts(deck: string): Promise<{ due: number; total: number; learned: number }>
+    remove(deck: string, ref: string): Promise<void>
+  }
+  /** Genel JSON deposu (ders ilerlemesi, rozetler, hedefler …) */
+  store: {
+    get<T = unknown>(key: string): Promise<T | null>
+    set(key: string, value: unknown): Promise<void>
+    all(prefix: string): Promise<Record<string, unknown>>
+  }
+  activity: {
+    add(kind: string, ref?: string, value?: number): Promise<void>
+    since(ts: number): Promise<ActivityEntry[]>
+  }
   settings: {
     getAll(): Promise<Record<string, unknown>>
     set(key: string, value: unknown): Promise<void>
