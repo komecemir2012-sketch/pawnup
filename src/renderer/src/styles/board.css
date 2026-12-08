@@ -1,0 +1,174 @@
+/* Tahta renk temaları (açık kare / koyu kare) */
+.board-theme-green {
+  --sq-light: #ebecd0;
+  --sq-dark: #739552;
+}
+.board-theme-brown {
+  --sq-light: #f0d9b5;
+  --sq-dark: #b58863;
+}
+.board-theme-blue {
+  --sq-light: #dee3e6;
+  --sq-dark: #7d97a8;
+}
+.board-theme-gray {
+  --sq-light: #dcdcdc;
+  --sq-dark: #8b8f93;
+}
+
+.board-root {
+  position: relative;
+  flex-shrink: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+.board-cg {
+  width: 100%;
+  height: 100%;
+}
+
+/* 8×8 dama deseni: CSS ile çizilir, görsel dosya yok */
+.board-root cg-board {
+  background: repeating-conic-gradient(var(--sq-dark) 0% 25%, var(--sq-light) 0% 50%) 0 0 / 25% 25%;
+}
+
+.board-root cg-board square.last-move {
+  background-color: rgba(255, 255, 51, 0.42);
+}
+.board-root cg-board square.selected {
+  background-color: rgba(255, 255, 51, 0.5);
+}
+.board-root cg-board square.move-dest {
+  background: radial-gradient(rgba(0, 0, 0, 0.16) 19%, rgba(0, 0, 0, 0) 20%);
+}
+.board-root cg-board square.move-dest:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.board-root cg-board square.oc.move-dest {
+  background: radial-gradient(transparent 0%, transparent 79%, rgba(0, 0, 0, 0.16) 80%);
+}
+.board-root cg-board square.premove-dest {
+  background: radial-gradient(rgba(40, 80, 160, 0.35) 19%, rgba(0, 0, 0, 0) 20%);
+}
+.board-root cg-board square.oc.premove-dest {
+  background: radial-gradient(transparent 0%, transparent 79%, rgba(40, 80, 160, 0.35) 80%);
+}
+.board-root cg-board square.current-premove {
+  background-color: rgba(40, 80, 160, 0.45);
+}
+.board-root cg-board square.check {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 0, 0, 1) 0%,
+    rgba(231, 0, 0, 1) 25%,
+    rgba(169, 0, 0, 0) 89%,
+    rgba(158, 0, 0, 0) 100%
+  );
+}
+
+/* koordinatlar: kare rengine zıt renkte, kalın */
+.board-root .cg-wrap coords {
+  font-size: clamp(9px, 1.5vmin, 13px);
+  font-weight: 700;
+  opacity: 1;
+}
+.board-root .cg-wrap coords.ranks {
+  left: 3px;
+  top: 2px;
+}
+.board-root .cg-wrap coords.ranks coord {
+  transform: none;
+}
+.board-root .cg-wrap coords.files {
+  bottom: 1px;
+  left: 0;
+  text-align: right;
+}
+.board-root .cg-wrap coords.files coord {
+  padding-right: 4px;
+  text-transform: lowercase;
+}
+/*
+ * Etiket, üzerinde durduğu karenin zıt renginde yazılır.
+ * Beyaz yönde: a1 koyu kare → "1" ve "a" (tek sıralı çocuklar) açık renk.
+ * Siyah yönde: sol sütun h, alt sıra 8 → h1 ve a8 açık kare → tek çocuklar koyu renk.
+ */
+.board-root .cg-wrap.orientation-white coords.ranks coord:nth-child(odd),
+.board-root .cg-wrap.orientation-white coords.files coord:nth-child(odd),
+.board-root .cg-wrap.orientation-black coords.ranks coord:nth-child(even),
+.board-root .cg-wrap.orientation-black coords.files coord:nth-child(even) {
+  color: var(--sq-light);
+}
+.board-root .cg-wrap.orientation-white coords.ranks coord:nth-child(even),
+.board-root .cg-wrap.orientation-white coords.files coord:nth-child(even),
+.board-root .cg-wrap.orientation-black coords.ranks coord:nth-child(odd),
+.board-root .cg-wrap.orientation-black coords.files coord:nth-child(odd) {
+  color: var(--sq-dark);
+}
+
+/* terfi seçici */
+.promo-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 20;
+}
+.promo-column {
+  position: absolute;
+  width: 12.5%;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+.promo-column.from-bottom {
+  flex-direction: column-reverse;
+}
+.promo-choice {
+  aspect-ratio: 1;
+  border: none;
+  background: #fff;
+  cursor: pointer;
+  padding: 6%;
+}
+.promo-choice:hover {
+  background: #e6e6e6;
+}
+.promo-choice .pc {
+  width: 100%;
+  height: 100%;
+}
+
+/* değerlendirme çubuğu */
+.eval-bar {
+  width: 26px;
+  position: relative;
+  background: #403d39;
+  border-radius: 3px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.eval-white {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: #f2f1ef;
+  transition: height 0.4s ease;
+}
+.eval-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+}
+.eval-label.on-white {
+  color: #403d39;
+}
+.eval-label.on-black {
+  color: #f2f1ef;
+}

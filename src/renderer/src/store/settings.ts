@@ -1,0 +1,66 @@
+import { create } from 'zustand'
+import { api } from '@/lib/api'
+
+export type Lang = 'tr' | 'en'
+export type BoardTheme = 'green' | 'brown' | 'blue' | 'gray'
+export type PieceSetId = 'cburnett'
+
+export interface Settings {
+  playerName: string
+  language: Lang
+  theme: 'dark' | 'light'
+  boardTheme: BoardTheme
+  pieceSet: PieceSetId
+  showCoordinates: boolean
+  showLegalMoves: boolean
+  /** 0 = kapalı */
+  animationMs: number
+  autoQueen: boolean
+  premoves: boolean
+  sound: boolean
+  volume: number
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  playerName: 'Oyuncu',
+  language: 'tr',
+  theme: 'dark',
+  boardTheme: 'green',
+  pieceSet: 'cburnett',
+  showCoordinates: true,
+  showLegalMoves: true,
+  animationMs: 200,
+  autoQueen: false,
+  premoves: true,
+  sound: true,
+  volume: 0.7
+}
+
+export const BOARD_THEMES: readonly BoardTheme[] = ['green', 'brown', 'blue', 'gray']
+export const PIECE_SETS: readonly PieceSetId[] = ['cburnett']
+
+interface SettingsStore extends Settings {
+  loaded: boolean
+  load(): Promise<void>
+  set<K extends keyof Settings>(key: K, value: Settings[K]): void
+}
+
+export const useSettings = create<SettingsStore>((set) => ({
+  ...DEFAULT_SETTINGS,
+  loaded: false,
+  async load() {
+    const stored = await api().settings.getAll()
+    const merged: Settings = { ...DEFAULT_SETTINGS }
+    for (const key of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {
+      const v = stored[key]
+      if (v !== undefined && typeof v === typeof DEFAULT_SETTINGS[key]) {
+        ;(merged as unknown as Record<string, unknown>)[key] = v
+      }
+    }
+    set({ ...merged, loaded: true })
+  },
+  set(key, value) {
+    set({ [key]: value } as Partial<SettingsStore>)
+    void api().settings.set(key, value)
+  }
+}))

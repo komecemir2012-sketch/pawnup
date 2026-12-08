@@ -1,0 +1,71 @@
+# Hamle — proje notları (Claude için)
+
+Çevrimdışı satranç eğitim/oyun masaüstü uygulaması. Ayrıntılı plan: `PLAN.md`.
+Kullanıcı: Emir (Türk öğrenci, başlangıç–orta seviye). Arayüz dili varsayılan Türkçe.
+Başka bir satranç sitesinin adı, logosu, görselleri veya içeriği kullanılmaz; sadece açık
+lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
+
+## Kararlar (gerekçesiz değiştirme)
+- **Electron 44.12.1, sabit sürüm.** Electron 45.6.1 bu makinede (Windows 11 build 26300)
+  her renderer sürecini açılışta `0x80000003` ile çökertiyor; en basit test uygulamasında da.
+  44.12.1 ve 38.8.6 sorunsuz. 45'e geçmeden önce `scratchpad` benzeri en küçük bir
+  `BrowserWindow` testiyle doğrula.
+- electron-vite 6 + React 19 + TS 5.9, HashRouter, zustand.
+- Tahta: chessground 9 (GPL-3). Kurallar: chess.js 1.4.
+- Motor: npm `stockfish` 19 "lite-single" WASM, Web Worker içinde, UCI. Dosyalar
+  `scripts/copy-engine.mjs` ile `src/renderer/public/engine/` altına kopyalanır (git'e girmez).
+- Renderer `app://hamle` özel protokolünden yüklenir (Worker + WASM + CSP için). Ana süreç
+  tüm http(s)/ws(s) isteklerini iptal eder ve `getBlockedRequests()` ile sayar.
+- Veri: better-sqlite3 (N-API prebuild → Electron için yeniden derleme gerekmiyor),
+  `userData/hamle.db`, göçler `src/main/db.ts` içinde (`meta.schema_version`).
+- ELO < 1320: Skill Level + derinlik + süre + kontrollü hata (softmax) — tablo
+  `src/renderer/src/engine/calibration.ts` başındaki yorumda belgeli. ≥ 1320: `UCI_LimitStrength`.
+- Puan: Glicko-2 (`src/shared/rating/glicko2.ts`), bot RD = 60.
+- Sesler WebAudio ile kodda üretiliyor (dosya/lisans yok).
+
+## Komutlar
+| Ne | Komut |
+|---|---|
+| Geliştirme (sıcak yenileme) | `npm run dev` |
+| Derleme | `npm run build` |
+| Tip kontrolü | `npm run typecheck` |
+| Birim testler (Vitest, gerçek Stockfish dahil) | `npm test` |
+| Çevrimdışı uçtan uca (Playwright `_electron`) | `npm run test:e2e` |
+| Hepsi | `npm run test:all` |
+| Kurulum dosyası (`dist/Hamle-Kurulum-<sürüm>.exe`) | `npm run dist` |
+| Paketsiz klasör (hızlı deneme) | `npm run dist:dir` |
+| Paketlenmiş uygulamada e2e (PowerShell) | `$env:HAMLE_E2E_EXE='dist/win-unpacked/Hamle.exe'; npx playwright test` |
+
+Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olmalı.
+
+## Tuzaklar
+- npm 11 `allowScripts`: bağımlılık kurulum betikleri onaysız çalışmaz. Onaylılar
+  `package.json` → `allowScripts`. Electron ikilisi `scripts/postinstall.mjs` ile iner
+  (`node_modules/electron/path.txt` yoksa).
+- Windows Defender `node_modules/electron/dist/ffmpeg.dll` dosyasını karantinaya alabiliyor.
+  Eksikse: `node node_modules/electron/install.js` (önce `dist/` ve `path.txt`'yi sil).
+- Playwright seçicilerinde `+` içeren test kimlikleri tırnaklanmalı: `[data-testid="tc-5+0"]`.
+- Vitest yapılandırması `vitest.config.mts` (ESM); `.ts` uzantısı uyarı veriyor.
+- Kök klasördeki `C:\Users\emirk\Desktop\cladue\CLAUDE.md` başka bir projeye (GTA modu) ait;
+  bu projeyle ilgisi yok.
+
+## Kod stili
+- TypeScript `strict`; renderer'da `@/…`, ortak kodda `@shared/…` takma adları.
+- Ağır iş UI iş parçacığında yapılmaz: motor Worker'da, DB ana süreçte (IPC).
+- Kullanıcıya görünen her metin `src/renderer/src/i18n/tr.ts` anahtarıdır; `en.ts` aynı
+  anahtarları içermek zorunda (tip ve test bunu zorlar).
+- Yorumlar Türkçe; tanımlayıcılar İngilizce.
+- Test kimlikleri `data-testid`; e2e testleri bunlara dayanır.
+- Satranç bilgisi içeren her içerik (kitap satırları, repertuvar, drill) chess.js ile
+  test içinde doğrulanır.
+
+## İlerleme
+- [x] **Aşama 1 — İskelet + Oyna** (2026-12-08): kabuk, i18n, tahta, Stockfish worker,
+  15 kişilikli bot + ELO kalibrasyonu, süre kontrolleri, Glicko-2, PGN, arkadaşla oyun,
+  FEN'den başlatma, ayarlar. 65 birim testi + 6 çevrimdışı e2e testi geçiyor.
+- [ ] Aşama 2 — Bulmacalar (Lichess CC0 veritabanı, puzzles.db)
+- [ ] Aşama 3 — Game Review + PGN kütüphanesi
+- [ ] Aşama 4 — Açılış eğitmeni
+- [ ] Aşama 5 — Dersler + oyun sonu drill'leri
+- [ ] Aşama 6 — İstatistik + ek araçlar
+- [ ] Aşama 7 — Cila + paketleme

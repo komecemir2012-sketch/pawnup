@@ -1,0 +1,45 @@
+# Kurulum dosyası ayarları. `npm run dist` çalıştığı işletim sistemine uygun paketi üretir:
+#   Windows → NSIS kurulum .exe   |  macOS → .dmg   |  Linux → AppImage
+appId: app.hamle.chess
+productName: Hamle
+copyright: Hamle — GPL-3.0-or-later
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**
+  - package.json
+  - "!**/*.map"
+extraResources:
+  - from: resources/data
+    to: data
+  - from: LICENSES
+    to: LICENSES
+asarUnpack:
+  - "**/*.node"
+npmRebuild: false
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+  executableName: Hamle
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Hamle
+  artifactName: Hamle-Kurulum-${version}.${ext}
+  installerLanguages: [tr_TR, en_US]
+  language: "1055"
+mac:
+  target: dmg
+  category: public.app-category.education
+  icon: build/icon.png
+linux:
+  target: AppImage
+  category: Education
+  icon: build/icon.png
+  artifactName: Hamle-${version}.${ext}

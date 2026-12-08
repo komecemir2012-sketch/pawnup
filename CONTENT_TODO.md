@@ -1,0 +1,46 @@
+# İçerik yapılacaklar listesi
+
+Uygulamanın kodu hazır olsa bile bazı bölümler içerik ister. Bu dosya eksik içeriği ve
+hangi biçimde ekleneceğini listeler. İçerik **kod yazmadan** eklenebilir: JSON, Markdown
+ve PGN dosyalarını `content/` altına koymak yeterlidir (biçimler `PLAN.md` §3.3'te).
+
+Kural: Yalnızca özgün veya açık lisanslı (CC0, kamu malı, GPL/CC-BY uyumlu) içerik.
+Kitaplardan, ücretli kurslardan veya başka sitelerden metin/diyagram kopyalanmaz.
+Her satranç satırı chess.js ile test içinde doğrulanır.
+
+## Aşama 1 itibarıyla durum
+
+| İçerik | Durum | Not |
+|---|---|---|
+| Bot açılış kitabı (28 ana satır + 10 gambit) | ✅ var | `src/renderer/src/engine/book.ts`, test ile doğrulanıyor |
+| Bot kişilikleri (15 bot, TR/EN biyografi) | ✅ var | Kurgusal karakterler, `personalities.ts` |
+| Taş seti | ⚠️ 1 set (cburnett) | Ek setler Aşama 7; lisansı GPL/CC uyumlu olanlar seçilecek |
+| Sesler | ✅ kodla üretiliyor | İstenirse CC0 ses dosyalarıyla değiştirilebilir |
+
+## Sonraki aşamalarda gelecek içerik
+
+### Aşama 2 — Bulmacalar
+- [ ] Lichess bulmaca veritabanı (CC0) indirilecek ve `scripts/build-puzzles.mjs` ile
+  150–300 bin bulmacalık dengeli örneklem `resources/data/puzzles.db` olarak üretilecek.
+  Geliştirme sırasında bir kez internet gerekir; kurulu uygulama gerektirmez.
+- [ ] Tema adlarının Türkçe çevirileri (fork, pin, skewer, mateIn2 …) → `i18n/tr.ts`.
+
+### Aşama 4 — Açılışlar
+- [ ] lichess-org/chess-openings TSV dosyaları (CC0) → `openings` tablosu.
+- [ ] Beyaz ve siyah için başlangıç repertuvarları: `content/repertoires/<id>.json` + `.pgn`
+  (fikirler, planlar, tipik hatalar özgün olarak yazılacak).
+
+### Aşama 5 — Dersler ve oyun sonları
+- [ ] 0 → 1500+ arası dört basamaklı özgün ders serisi:
+  `content/lessons/<seviye>/<id>.json` (adımlar, alıştırmalar, mini sınav).
+- [ ] Oyun sonu drill pozisyonları: `content/endgames/drills.json`
+  (temel matlar, piyon sonları, Lucena, Philidor, kale sonları …).
+
+### Aşama 6 — Ek araçlar
+- [ ] Model oyunlar: kamu malı klasik oyunlar (`content/games/*.pgn`), kaynak ve yıl başlıkta.
+- [ ] Satranç terimleri sözlüğü (TR/EN), özgün tanımlar: `content/glossary.json`.
+
+## Ekleme kontrol listesi
+1. Dosyayı doğru klasöre, şemaya uygun koy.
+2. `npm test` çalıştır — FEN/hamle doğrulama testleri geçmeli.
+3. Kaynak ve lisansı dosyanın başlığına veya `LICENSES/README.md`'ye yaz.

@@ -1,0 +1,251 @@
+import { useEffect, useMemo } from 'react'
+import { DEFAULT_POSITION } from 'chess.js'
+import { BotAvatar } from '@/components/BotAvatar'
+import { Icon } from '@/components/Icon'
+import { isValidFen } from '@/chess/rules'
+import { TIME_CONTROLS, tcLabel } from '@/chess/timeControls'
+import { ELO_MAX, ELO_MIN, levelKey } from '@/engine/calibration'
+import { CUSTOM_BOT_ID, customBot, getPersonality, PERSONALITIES } from '@/engine/personalities'
+import { useLang, useT } from '@/i18n'
+import { useSettings } from '@/store/settings'
+import { usePlay } from './playStore'
+import { draftToConfig, useSetup } from './setupStore'
+
+export function SetupPanel(): React.JSX.Element {
+  const t = useT()
+  const lang = useLang()
+  const d = useSetup()
+  const playerName = useSettings((s) => s.playerName)
+  const start = usePlay((s) => s.start)
+
+  const bot = d.botId === CUSTOM_BOT_ID ? customBot(d.customElo) : (getPersonality(d.botId) ?? PERSONALITIES[0])
+  const fenCheck = useMemo(() => (d.fenEnabled && d.fen.trim() ? isValidFen(d.fen.trim()) : null), [d.fenEnabled, d.fen])
+  const canStart = !(d.fenEnabled && d.fen.trim() && fenCheck && !fenCheck.ok)
+
+  // tahtada önizleme: seçilen FEN ve renk
+  useEffect(() => {
+    const fen = fenCheck?.ok ? d.fen.trim() : DEFAULT_POSITION
+    const orientation = d.mode === 'bot' && d.colorChoice === 'b' ? 'black' : 'white'
+    usePlay.setState({ fen, startFen: fen, orientation })
+  }, [fenCheck, d.fen, d.mode, d.colorChoice])
+
+  const onStart = (): void => {
+    if (!canStart) return
+    start(draftToConfig(d, { white: t('play.defaultWhite'), black: t('play.defaultBlack') }))
+  }
+
+  return (
+    <div className="panel setup-panel">
+      <div className="segmented" role="tablist">
+        <button className={d.mode === 'bot' ? 'active' : ''} onClick={() => d.update({ mode: 'bot' })} data-testid="mode-bot">
+          <Icon name="bot" size={18} /> {t('play.vsBot')}
+        </button>
+        <button className={d.mode === 'friend' ? 'active' : ''} onClick={() => d.update({ mode: 'friend' })} data-testid="mode-friend">
+          <Icon name="users" size={18} /> {t('play.vsFriend')}
+        </button>
+      </div>
+
+      <div className="panel-scroll">
+        {d.mode === 'bot' ? (
+          <>
+            <div className="bot-hero">
+              <BotAvatar bot={bot} size={64} />
+              <div>
+                <div className="bot-hero-name">
+                  {bot.name} <span className="muted">({bot.elo})</span>
+                </div>
+                <div className="bot-hero-tag">{bot.tagline[lang]}</div>
+                <p className="bot-hero-bio">{bot.bio[lang]}</p>
+              </div>
+            </div>
+
+            <div className="section-label">{t('play.chooseBot')}</div>
+            <div className="bot-grid">
+              {PERSONALITIES.map((p) => (
+                <button
+                  key={p.id}
+                  className={`bot-tile ${d.botId === p.id ? 'selected' : ''}`}
+                  onClick={() => d.update({ botId: p.id })}
+                  title={`${p.name} (${p.elo})`}
+                  data-testid={`bot-${p.id}`}
+                >
+                  <BotAvatar bot={p} size={40} />
+                  <span className="bot-tile-elo">{p.elo}</span>
+                </button>
+              ))}
+              <button
+                className={`bot-tile custom ${d.botId === CUSTOM_BOT_ID ? 'selected' : ''}`}
+                onClick={() => d.update({ botId: CUSTOM_BOT_ID })}
+                title={t('play.customElo')}
+                data-testid="bot-custom"
+              >
+                <span className="avatar custom-avatar">
+                  <Icon name="settings" size={20} />
+                </span>
+                <span className="bot-tile-elo">ELO</span>
+              </button>
+            </div>
+
+            {d.botId === CUSTOM_BOT_ID && (
+              <div className="elo-slider">
+                <div className="row between">
+                  <span>{t('play.customElo')}</span>
+                  <strong data-testid="elo-value">
+                    {d.customElo} · {t(levelKey(d.customElo))}
+                  </strong>
+                </div>
+                <input
+                  type="range"
+                  min={ELO_MIN}
+                  max={ELO_MAX}
+                  step={50}
+                  value={d.customElo}
+                  onChange={(e) => d.update({ customElo: Number(e.target.value) })}
+                  data-testid="elo-slider"
+                />
+                <div className="row between muted small">
+                  <span>{ELO_MIN}</span>
+                  <span>{ELO_MAX}</span>
+                </div>
+              </div>
+            )}
+
+            <div className="section-label">{t('play.color')}</div>
+            <div className="color-choice">
+              {(['w', 'random', 'b'] as const).map((c) => (
+                <button
+                  key={c}
+                  className={`color-btn ${c} ${d.colorChoice === c ? 'selected' : ''}`}
+                  onClick={() => d.update({ colorChoice: c })}
+                  title={t(c === 'w' ? 'play.white' : c === 'b' ? 'play.black' : 'play.random')}
+                  data-testid={`color-${c}`}
+                >
+                  {c === 'random' ? (
+                    <span className="king-random">
+                      <span className="pc king white" />
+                      <span className="pc king black" />
+                    </span>
+                  ) : (
+                    <span className={`pc king ${c === 'w' ? 'white' : 'black'}`} />
+                  )}
+                  <span>{t(c === 'w' ? 'play.white' : c === 'b' ? 'play.black' : 'play.random')}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="section-label">{t('play.mode')}</div>
+            <div className="segmented small">
+              <button className={d.rated ? 'active' : ''} onClick={() => d.update({ rated: true })} data-testid="rated">
+                {t('play.rated')}
+              </button>
+              <button className={!d.rated ? 'active' : ''} onClick={() => d.update({ rated: false })} data-testid="training">
+                {t('play.training')}
+              </button>
+            </div>
+            <p className="hint-text">{d.rated ? t('play.ratedHelp') : t('play.trainingHelp')}</p>
+          </>
+        ) : (
+          <>
+            <label className="field">
+              <span>{t('play.whitePlayer')}</span>
+              <input
+                value={d.whiteName}
+                placeholder={playerName || t('play.defaultWhite')}
+                onChange={(e) => d.update({ whiteName: e.target.value })}
+                maxLength={40}
+              />
+            </label>
+            <label className="field">
+              <span>{t('play.blackPlayer')}</span>
+              <input
+                value={d.blackName}
+                placeholder={t('play.defaultBlack')}
+                onChange={(e) => d.update({ blackName: e.target.value })}
+                maxLength={40}
+              />
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={d.autoFlip} onChange={(e) => d.update({ autoFlip: e.target.checked })} />
+              <span>{t('play.autoFlip')}</span>
+            </label>
+          </>
+        )}
+
+        <div className="section-label">{t('play.timeControl')}</div>
+        <div className="tc-grid">
+          {TIME_CONTROLS.map((tc) => (
+            <button
+              key={tc.id}
+              className={`chip ${d.tcId === tc.id ? 'selected' : ''}`}
+              onClick={() => d.update({ tcId: tc.id })}
+              data-testid={`tc-${tc.id}`}
+            >
+              {tc.initialMs === null ? t('play.untimed') : tcLabel(tc)}
+            </button>
+          ))}
+          <button className={`chip ${d.tcId === 'custom' ? 'selected' : ''}`} onClick={() => d.update({ tcId: 'custom' })}>
+            {t('play.custom')}
+          </button>
+        </div>
+        {d.tcId === 'custom' && (
+          <div className="row gap">
+            <label className="field compact">
+              <span>{t('play.minutes')}</span>
+              <input
+                type="number"
+                min={0.25}
+                max={180}
+                step={0.25}
+                value={d.customMinutes}
+                onChange={(e) => d.update({ customMinutes: Number(e.target.value) || 1 })}
+              />
+            </label>
+            <label className="field compact">
+              <span>{t('play.increment')}</span>
+              <input
+                type="number"
+                min={0}
+                max={180}
+                value={d.customIncrement}
+                onChange={(e) => d.update({ customIncrement: Number(e.target.value) || 0 })}
+              />
+            </label>
+          </div>
+        )}
+
+        <details className="fen-box" open={d.fenEnabled}>
+          <summary
+            onClick={(e) => {
+              e.preventDefault()
+              d.update({ fenEnabled: !d.fenEnabled })
+            }}
+          >
+            {t('play.fromFen')}
+          </summary>
+          {d.fenEnabled && (
+            <>
+              <textarea
+                rows={2}
+                value={d.fen}
+                placeholder={t('play.fenPlaceholder')}
+                onChange={(e) => d.update({ fen: e.target.value })}
+                spellCheck={false}
+                data-testid="fen-input"
+              />
+              {fenCheck && (
+                <div className={`fen-status ${fenCheck.ok ? 'ok' : 'bad'}`}>
+                  {fenCheck.ok ? t('play.fenOk') : fenCheck.error === 'gameOver' ? t('play.fenGameOver') : t('play.fenInvalid')}
+                </div>
+              )}
+              {d.mode === 'bot' && <p className="hint-text">{t('play.fenNoBook')}</p>}
+            </>
+          )}
+        </details>
+      </div>
+
+      <button className="btn primary big" onClick={onStart} disabled={!canStart} data-testid="start-game">
+        {d.mode === 'bot' ? t('play.start') : t('play.startFriend')}
+      </button>
+    </div>
+  )
+}

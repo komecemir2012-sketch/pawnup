@@ -1,0 +1,13 @@
+node_modules/
+out/
+dist/
+test-results/
+playwright-report/
+# Stockfish WASM kurulumda node_modules'tan kopyalanır (scripts/copy-engine.mjs)
+src/renderer/public/engine/
+# Aşama 2'de betikle üretilecek büyük veri dosyaları
+resources/data/*.db
+resources/data/raw/
+*.log
+.DS_Store
+Thumbs.db

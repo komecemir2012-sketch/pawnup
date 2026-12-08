@@ -1,0 +1,195 @@
+# Hamle — Geliştirme Planı
+
+Hamle; kurulduktan sonra internet, hesap veya API gerektirmeden çalışan bir satranç
+eğitim ve oyun uygulamasıdır. Hedef kullanıcı: başlangıç-orta seviyede, hem beyaz hem
+siyahla gelişmek isteyen bir öğrenci. Arayüz koyu tema, yeşil tahta, sol menü ve kart
+düzeniyle tanıdık bir satranç sitesi hissi verir; ancak başka bir markanın adı, logosu,
+görseli veya içeriği kullanılmaz. Ad ve logo özgündür ("Hamle", piyon + ileri ok).
+
+## 1. Teknik kararlar
+
+| Konu | Karar | Not |
+|---|---|---|
+| Kabuk | Electron 44.12.1 (sabit) + electron-vite 6 (Vite 8) | main / preload / renderer tek yapılandırmada. Electron 45.6.1, Windows 11 build 26300 üzerinde her renderer sürecini başlangıçta çökertiyor (0x80000003); 44 ve 38 sorunsuz. 45.x düzelince yeniden denenecek. |
+| Arayüz | React 19 + TypeScript 5.9, react-router (HashRouter), zustand | |
+| Kurallar | chess.js 1.x | hamle üretimi, FEN/PGN, oyun sonu tespiti |
+| Tahta | chessground 9 (Lichess'in tahtası, GPL-3) | sürükle-bırak, tıkla-tıkla, animasyon, son hamle, yasal nokta, sağ tık ok/kare |
+| Motor | Stockfish 19 "lite-single" WASM, Web Worker, UCI | npm `stockfish` paketinden kurulumda kopyalanır, uygulamaya gömülür |
+| Veri | better-sqlite3 (main süreç) | kullanıcı verisi `userData/hamle.db`; bulmacalar ayrı, salt okunur `puzzles.db` |
+| Dil | Kendi küçük i18n katmanı (TR varsayılan, EN) | sözlükler tipli; EN, TR'nin tüm anahtarlarını içermek zorunda |
+| Ses | WebAudio ile kodla üretilen sesler | dosya/lisans gerekmez |
+| Test | Vitest (birim), Playwright `_electron` (çevrimdışı uçtan uca) | |
+| Paket | electron-builder: Windows → NSIS `.exe`, macOS → `.dmg`, Linux → AppImage | geliştirme makinesi Windows 11 → varsayılan çıktı `.exe` |
+
+Güvenlik/çevrimdışı: renderer `app://` özel protokolünden yüklenir (Worker + WASM için),
+`contextIsolation` açık, `nodeIntegration` kapalı, katı CSP. Main süreç tüm `http(s)/ws(s)`
+isteklerini engeller ve sayar (geliştirme sunucusu hariç); çevrimdışı test bu sayacın 0
+olduğunu ve ağ kapalıyken bütün ekranların açıldığını doğrular.
+
+## 2. Klasör yapısı
+
+```
+hamle/
+├─ PLAN.md, CLAUDE.md, README.md, CONTENT_TODO.md
+├─ LICENSES/                 üçüncü taraf lisans metinleri (Stockfish, chessground, taşlar, Lichess verisi…)
+├─ build/                    uygulama simgesi (icon.png / icon.ico)
+├─ scripts/                  geliştirme zamanı betikleri
+│  ├─ copy-engine.mjs        Stockfish WASM'ı node_modules'tan renderer/public/engine'e kopyalar
+│  ├─ build-puzzles.mjs      (Aşama 2) Lichess CSV → dengeli örneklem → puzzles.db
+│  └─ build-openings.mjs     (Aşama 4) chess-openings TSV → openings tablosu
+├─ content/                  kod gerektirmeyen içerik (JSON / Markdown / PGN)
+│  ├─ lessons/               dersler (seviye/konu)
+│  ├─ repertoires/           öğretici repertuvar paketleri (+ PGN)
+│  ├─ endgames/              drill pozisyonları
+│  ├─ games/                 kamu malı klasik oyunlar (PGN)
+│  └─ glossary.json          TR-EN terim sözlüğü
+├─ resources/data/           paketlenen veri (puzzles.db) — extraResources
+├─ src/
+│  ├─ main/                  Electron ana süreç: pencere, app:// protokolü, ağ bekçisi, DB, IPC
+│  ├─ preload/               contextBridge ile güvenli `window.hamle` API'si
+│  ├─ shared/                main ve renderer'ın ortak kullandığı saf TS (tipler, Glicko-2, SRS)
+│  └─ renderer/
+│     ├─ index.html
+│     ├─ public/engine/      stockfish.js + stockfish.wasm (kopyalanır, git'e girmez)
+│     └─ src/
+│        ├─ app/             yönlendirme, kabuk (sol menü), sayfa düzeni
+│        ├─ components/      Board, EvalBar, Clock, MoveList, PlayerBar, Modal…
+│        ├─ engine/          UCI sarmalayıcı, bot kalibrasyonu, kişilikler, açılış kitabı
+│        ├─ chess/           saat, süre kontrolleri, PGN yardımcıları, oyun sonu kuralları
+│        ├─ features/        play/, puzzles/, review/, openings/, lessons/, endgames/, insights/, tools/
+│        ├─ i18n/            tr.ts, en.ts, sağlayıcı
+│        ├─ lib/             ses, IPC istemcisi, yardımcılar
+│        ├─ store/           ayarlar ve oyun durumu (zustand)
+│        └─ styles/          tema değişkenleri, tahta renkleri
+├─ tests/                    Vitest birim testleri
+└─ e2e/                      Playwright Electron testleri (çevrimdışı kontrol)
+```
+
+## 3. Veri şeması
+
+### 3.1 Kullanıcı verisi — `userData/hamle.db` (yazılabilir)
+
+| Tablo | Alanlar | Aşama |
+|---|---|---|
+| `meta` | key PK, value | 1 (şema sürümü) |
+| `settings` | key PK, value (JSON) | 1 |
+| `ratings` | kind PK (`game`/`puzzle`), rating, rd, vol, count, updated_at | 1 |
+| `rating_history` | id, kind, rating, rd, delta, ref_id, created_at | 1 |
+| `games` | id, created_at, mode (`bot`/`friend`), rated, white, black, user_color, bot_id, bot_elo, time_control, start_fen, result, termination, plies, pgn, eco, opening, tags (JSON), review (JSON) | 1 (review: 3) |
+| `puzzle_attempts` | id, puzzle_id, mode, success, time_ms, hints, rating_before, rating_after, created_at | 2 |
+| `srs_cards` | id, deck (`puzzle`/`opening`/`mistake`), ref, payload JSON, ease, interval_days, reps, lapses, due_at, last_at — UNIQUE(deck, ref) | 2, 4 |
+| `repertoires` | id, name, color, source (`builtin`/`user`), pgn, notes, created_at, updated_at | 4 |
+| `lesson_progress` | lesson_id PK, status, score, completed_at, data JSON | 5 |
+| `drill_progress` | drill_id PK, attempts, successes, best, last_at | 5 |
+| `custom_puzzles` | id, game_id, fen, moves, themes, created_at ("ne yapardın" günlüğü) | 3 |
+| `badges` | id PK, earned_at | 6 |
+| `daily_log` | date PK, puzzles, games, lessons, drills, reviews, minutes, goal_met | 6 |
+
+Şema `meta.schema_version` ile sürümlenir; her aşama yeni tabloları sıralı göçlerle (migration) ekler.
+Yedekleme: tüm tablolar tek JSON dosyasına dökülür / geri yüklenir (Aşama 7).
+
+### 3.2 Bulmaca veritabanı — `resources/data/puzzles.db` (salt okunur, uygulamayla gelir)
+
+- `puzzles(id PK, fen, moves, rating, rd, popularity, plays, themes, opening_tags)`
+- `puzzle_themes(theme, rating, puzzle_id)` PK(theme, rating, puzzle_id) — tema + puan aralığı sorguları için
+- `openings(eco, name, pgn, uci, epd)` — chess-openings verisi (Aşama 4)
+
+Örneklem (Aşama 2): Lichess bulmaca CSV'sinden popülerlik ≥ 80 ve oynanma ≥ 100 olanlar;
+puan kovaları (400-3000, 100'lük) × ana temalar için kota ile ~200.000 bulmaca. Hedef boyut < 60 MB.
+
+### 3.3 İçerik dosyaları (kod yazmadan genişletilebilir)
+
+- Ders: `content/lessons/<seviye>/<id>.json` → `{ id, level, topic, title, intro(md), steps:[{text, fen, arrows, highlights}], exercises:[{fen, solution:[uci], prompt}], quiz:[{fen|question, choices|solution}] }`
+- Repertuvar: `content/repertoires/<id>.json` (+ `.pgn`) → `{ id, color, name, ideas, plans, mistakes, lines: PGN, modelGames:[pgn] }`
+- Drill: `content/endgames/drills.json` → `{ id, title, fen, goal: "win"|"draw", text, hints[] }`
+- Tüm hamle dizileri bir testte `chess.js` ile doğrulanır (yasal olmayan hat = kırmızı test).
+
+## 4. Ekranlar
+
+| Yol | Ekran | Aşama |
+|---|---|---|
+| `/` | Ana sayfa: puanlar, hızlı başlat kartları, günlük plan | 1 (plan: 6) |
+| `/play` | Oyun kurulumu: bot (ELO kaydırıcı / kişilikli botlar), arkadaş, FEN'den başlat | 1 |
+| `/play/game` | Oyun ekranı: tahta, saatler, hamle listesi, değerlendirme çubuğu, ipucu, geri al, teslim, beraberlik | 1 |
+| `/puzzles/*` | Dereceli, tema, Rush 3/5, Survival, günlük, tekrar kutusu | 2 |
+| `/review/:id`, `/analysis` | Game Review, serbest analiz tahtası | 3 |
+| `/library` | PGN kütüphanesi | 3 |
+| `/openings/*` | Gezgin, repertuvarlar, ezber/quiz/SRS, botla devam | 4 |
+| `/lessons/*` | Kütüphane + rehberli yol, ders oynatıcı, sınav | 5 |
+| `/endgames/*` | Drill listesi ve drill oyunu | 5 |
+| `/insights` | İstatistik, zayıf yönler, günlük plan, rozetler | 6 |
+| `/tools/*` | Koordinat, görüş/hesap, model oyun tahmini, sözlük, tahta editörü, odak modu | 6 |
+| `/settings` | Dil, tema, tahta/taş, ses, hamle tercihleri, yedekleme | 1 (temel), 7 (tam) |
+
+## 5. Motor mimarisi
+
+- `UciEngine` (renderer): her örnek ayrı bir Web Worker. Komut kuyruğu, `uciok/readyok` el sıkışması,
+  "son istek kazanır" arama iptali (stop → bestmove bekle → yeni arama), `info` satırı ayrıştırma (MultiPV, cp/mate).
+- İki örnek: **oyun motoru** (bot hamleleri) ve **analiz motoru** (değerlendirme çubuğu, ipucu; Aşama 3'te Game Review).
+- Bot gücü (`engine/calibration.ts`): ELO ≥ 1320 → `UCI_LimitStrength` + `UCI_Elo`;
+  altında `Skill Level` + derinlik sınırı + süre sınırı + kontrollü hata (MultiPV adayları arasından
+  sıcaklıklı softmax ve düşük ELO'da rastgele hamle). Tablo ve gerekçesi kod içinde açıklanır.
+- Kişilikler (`engine/personalities.ts`): ELO + tarz ağırlıkları (şah/yeme/şaha yakınlık/geri çekilme…),
+  evreye göre hata çarpanı, isteğe bağlı açılış kitabı.
+
+## 6. Aşamalar
+
+Her aşama çalışır durumda biter, testleri geçer ve git'e commit'lenir. Her aşama sonunda
+CLAUDE.md'deki "İlerleme" bölümü ve bu plan güncellenir.
+
+### Aşama 1 — İskelet + Oyna (tamamlandı)
+- [x] electron-vite iskeleti, `app://` protokolü, ağ bekçisi, CSP, SQLite + göçler, IPC
+- [x] Sol menülü kabuk, Türkçe/İngilizce i18n, koyu tema, özgün logo
+- [x] chessground tahtası (sürükle-bırak, tıkla-tıkla, animasyon, son hamle, yasal noktalar, oklar, terfi seçici)
+- [x] Stockfish WASM worker + UCI sarmalayıcı
+- [x] ELO kalibrasyonu (400-3000) + 15 kişilikli bot
+- [x] Süre kontrolleri (süresiz, 1+0 … 30+0, özel), saat, zaman aşımı kuralı
+- [x] Renk seçimi, dereceli / antrenman modu, geri al, ipucu oku, değerlendirme çubuğu, teslim, beraberlik teklifi
+- [x] Glicko-2 oyun puanı, oyun sonu penceresi, PGN kaydı (DB + dosyaya kaydet/kopyala)
+- [x] Arkadaşla aynı bilgisayarda, FEN'den başlatma
+- [x] Temel ayarlar (dil, tahta rengi, ses, koordinat, yasal nokta, animasyon, otomatik vezir)
+- [x] Vitest: Glicko-2, saat, kalibrasyon, UCI ayrıştırma, açılış kitabı yasallığı, oyun sonu kuralları
+- [x] Playwright: ağ kapalıyken uygulama açılıyor, bot hamle yapıyor, dış istek sayısı 0
+
+### Aşama 2 — Bulmacalar
+- Lichess CSV indirme + zstd açma + dengeli örneklem → `puzzles.db` (betik, tekrar üretilebilir)
+- Glicko-2 bulmaca puanı, puana uyarlanan seçim; tema + açılış filtresi
+- Puzzle Rush 3/5 dk, Survival (3 hata), günlük bulmaca (hafta içinde zorlaşan), tekrar kutusu (SM-2)
+- Kademeli ipucu (tema → taş → hamle), çözüm sonrası açıklama
+
+### Aşama 3 — Game Review + PGN kütüphanesi
+- Arka planda tüm oyun analizi (ilerleme çubuğu), win% tabanlı sınıflandırma (Brilliant … Miss), doğruluk
+- Değerlendirme grafiği, kritik anlar, "Kendini Test Et", Türkçe hata özeti
+- Serbest analiz tahtası (1-3 motor satırı, varyasyon ağacı, PGN/FEN yapıştır)
+- PGN kütüphanesi (etiket, arama, içe/dışa aktarma), oyunlardan otomatik bulmaca üretimi
+
+### Aşama 4 — Açılış eğitmeni
+- ECO gezgini (ağaç + arama), beyaz/siyah repertuvar paketleri, kullanıcı repertuvarı
+- Ezber, quiz, SRS (SM-2), açılış sonrası botla oynama, PGN içe/dışa aktarma
+- Hata raporu: oyunlarda repertuvardan çıkış noktası, açılışa göre puan kaybı
+
+### Aşama 5 — Dersler + oyun sonu drill'leri
+- Özgün ders içeriği (Seviye 1-4), etkileşimli tahta, alıştırma, mini sınav, rozet
+- Kütüphane ve rehberli yol görünümleri
+- Oyun sonu drill'leri ("Kazan" / "Berabere tut" hedefi, Stockfish'e karşı)
+
+### Aşama 6 — İstatistik + ek araçlar
+- Puan grafikleri, renk/açılış/evre/zaman istatistikleri, en zayıf 3 tema, otomatik günlük plan
+- Günlük hedef, seri, rozetler, haftalık özet
+- Koordinat antrenörü, görüş/hesap alıştırmaları, model oyun tahmini, sözlük, tahta editörü, odak modu
+
+### Aşama 7 — Cila + paketleme
+- Açık tema, tahta renkleri, 3-4 taş seti, animasyon hızı, hamle onayı
+- Yedekle / geri yükle / sıfırla, performans, kurulum dosyası, Türkçe README
+
+## 7. Lisanslar
+- Stockfish: GPL-3.0 → uygulama dağıtılırsa GPL-3.0 olmalı (kişisel kullanımda sorun yok). `package.json` lisansı GPL-3.0-or-later.
+- chessground: GPL-3.0. chess.js: BSD-2-Clause. cburnett taşları: GPL-2.0+ (Colin M.L. Burnett).
+- Lichess bulmaca veritabanı ve chess-openings: CC0.
+- Klasik oyunlar: yalnızca kamu malı oyunların hamle dizileri (hamle dizileri telife konu değildir; açıklamalar özgün yazılır).
+
+## 8. Riskler
+- **İçerik hacmi**: dersler/repertuvarlar çok büyük; çekirdek set yazılır, eksikler `CONTENT_TODO.md`'ye.
+- **Bot ELO doğruluğu**: 1320 altı kalibrasyon sezgiseldir, insan verisiyle doğrulanmamıştır; tablo kodda belgelenir ve ayarlanabilir.
+- **WASM hızı**: tek iş parçacıklı motor, masaüstü yerel ikiliden yavaştır; Game Review derinliği ayarlanabilir tutulur.
+- **better-sqlite3**: yerel modül Electron ABI'sine göre derlenir (`electron-builder install-app-deps`).
