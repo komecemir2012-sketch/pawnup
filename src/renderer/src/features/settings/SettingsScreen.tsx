@@ -112,6 +112,20 @@ export function SettingsScreen(): React.JSX.Element {
       </section>
 
       <section className="card">
+        <h2>{t('rev.title')}</h2>
+        <div className="setting-row">
+          <span>{t('settings.reviewDepth')}</span>
+          <div className="segmented small">
+            {(['fast', 'normal', 'deep'] as const).map((d) => (
+              <button key={d} className={s.reviewDepth === d ? 'active' : ''} onClick={() => s.set('reviewDepth', d)} data-testid={`review-depth-${d}`}>
+                {t(`rev.preset.${d}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="card">
         <h2>{t('settings.sound')}</h2>
         <Toggle label={t('settings.soundOn')} value={s.sound} onChange={(v) => s.set('sound', v)} />
         <div className="setting-row">

@@ -1,13 +1,14 @@
+import { useNavigate } from 'react-router-dom'
 import { Icon } from '@/components/Icon'
 import { Modal } from '@/components/Modal'
 import { useT } from '@/i18n'
-import { toast } from '@/store/toast'
 import { resultTitle } from './GamePanel'
 import { usePlay } from './playStore'
 
 export function GameOverModal({ onClose }: { onClose: () => void }): React.JSX.Element | null {
   const t = useT()
   const s = usePlay()
+  const nav = useNavigate()
   if (!s.outcome || !s.config) return null
   const title = resultTitle(t, s.outcome, s.config.mode, s.userColor)
   const won = s.config.mode === 'bot' && s.outcome.winner === s.userColor
@@ -31,7 +32,16 @@ export function GameOverModal({ onClose }: { onClose: () => void }): React.JSX.E
       )}
       {s.savedGameId !== null && <p className="muted small center">{t('result.savedToLibrary')}</p>}
       <div className="game-over-actions">
-        <button className="btn primary big" onClick={() => toast(t('play.reviewSoon'), 'info', 5000)} data-testid="game-over-review">
+        <button
+          className="btn primary big"
+          disabled={s.savedGameId === null}
+          onClick={() => {
+            if (s.savedGameId === null) return
+            onClose()
+            nav(`/review/${s.savedGameId}`)
+          }}
+          data-testid="game-over-review"
+        >
           <Icon name="analysis" size={18} /> {t('play.review')}
         </button>
         <div className="row gap">

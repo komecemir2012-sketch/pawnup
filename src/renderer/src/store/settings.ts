@@ -4,6 +4,7 @@ import { api } from '@/lib/api'
 export type Lang = 'tr' | 'en'
 export type BoardTheme = 'green' | 'brown' | 'blue' | 'gray'
 export type PieceSetId = 'cburnett'
+export type ReviewDepth = 'fast' | 'normal' | 'deep'
 
 export interface Settings {
   playerName: string
@@ -19,6 +20,8 @@ export interface Settings {
   premoves: boolean
   sound: boolean
   volume: number
+  /** Game Review analiz derinliği */
+  reviewDepth: ReviewDepth
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -33,7 +36,8 @@ export const DEFAULT_SETTINGS: Settings = {
   autoQueen: false,
   premoves: true,
   sound: true,
-  volume: 0.7
+  volume: 0.7,
+  reviewDepth: 'normal'
 }
 
 export const BOARD_THEMES: readonly BoardTheme[] = ['green', 'brown', 'blue', 'gray']

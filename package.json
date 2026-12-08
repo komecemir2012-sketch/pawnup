@@ -19,6 +19,7 @@
     "postinstall": "node scripts/postinstall.mjs",
     "copy-engine": "node scripts/copy-engine.mjs",
     "build:puzzles": "node scripts/build-puzzles.mjs",
+    "build:openings": "node scripts/build-openings.mjs",
     "dist": "electron-vite build && electron-builder",
     "dist:dir": "electron-vite build && electron-builder --dir"
   },

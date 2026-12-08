@@ -161,11 +161,16 @@ CLAUDE.md'deki "İlerleme" bölümü ve bu plan güncellenir.
 - [x] Vitest: SM-2, çözüm kontrolü (alternatif mat), servis (puan, kutu, günlük, rekor), veri kalitesi
 - [x] Playwright: tüm bulmaca modları çevrimdışı; çöz → puan, yanlış → kutu → tekrar, rush, günlük
 
-### Aşama 3 — Game Review + PGN kütüphanesi
-- Arka planda tüm oyun analizi (ilerleme çubuğu), win% tabanlı sınıflandırma (Brilliant … Miss), doğruluk
-- Değerlendirme grafiği, kritik anlar, "Kendini Test Et", Türkçe hata özeti
-- Serbest analiz tahtası (1-3 motor satırı, varyasyon ağacı, PGN/FEN yapıştır)
-- PGN kütüphanesi (etiket, arama, içe/dışa aktarma), oyunlardan otomatik bulmaca üretimi
+### Aşama 3 — Game Review + PGN kütüphanesi (tamamlandı)
+- [x] Arka planda tüm oyun analizi (sıra, ilerleme çubuğu, ekrandan çıkınca sürer; hızlı/normal/derin), ayrı motor örneği, MultiPV 2
+- [x] Kazanma yüzdesi tabanlı sınıflandırma (Parlak, Harika, En iyi, Mükemmel, İyi, Kitap, Kusurlu, Hata, Kaçırılan fırsat, Büyük hata), Lichess tipi isabet formülü
+- [x] Değerlendirme grafiği, kritik anlar, tahtada sınıf rozeti, en iyi devam oku, Türkçe hata nedeni (mat kaçtı, taş asıldı, malzeme kaybı…), evre özeti
+- [x] "Kendini test et" (oyundaki hatalar bulmaca olarak), hatalardan otomatik bulmaca destesi (SM-2)
+- [x] Serbest analiz tahtası (1-3 motor satırı, varyant ağacı, ana varyant yapma/silme, PGN/FEN yükleme, kaydetme)
+- [x] PGN kütüphanesi (arama, kaynak/sonuç/inceleme/etiket filtresi, etiketler, çoklu PGN içe/dışa aktarma, kopya ayıklama)
+- [x] Açılış adı/ECO tespiti (lichess-org/chess-openings, CC0, 3.865 satır; `npm run build:openings`)
+- [x] Vitest: PGN ayrıştırıcı (varyant/yorum/NAG), varyant ağacı, sınıflandırma ve isabet, gerçek motorla inceleme, kütüphane sorguları
+- [x] Playwright: PGN yapıştır → inceleme → kendini test et → kendi bulmacam → analiz tahtası
 
 ### Aşama 4 — Açılış eğitmeni
 - ECO gezgini (ağaç + arama), beyaz/siyah repertuvar paketleri, kullanıcı repertuvarı

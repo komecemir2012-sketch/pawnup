@@ -115,7 +115,7 @@ export function SolverStatus({ solver, rated }: { solver: Solver; rated: boolean
       </div>
       {s.hintLevel > 0 && s.phase !== 'done' && (
         <div className="hint-box" data-testid="hint-box">
-          <div>{t('puz.hintTheme', { themes: hintThemes.join(', ') })}</div>
+          <div>{hintThemes.length > 0 ? t('puz.hintTheme', { themes: hintThemes.join(', ') }) : t('puz.hintGeneric')}</div>
           {s.hintLevel >= 2 && <div>{t(s.hintLevel >= 3 ? 'puz.hintMove' : 'puz.hintPiece')}</div>}
         </div>
       )}

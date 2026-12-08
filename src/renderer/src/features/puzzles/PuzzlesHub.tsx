@@ -1,4 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import type { MyPuzzleCounts } from '@shared/api'
+import { api } from '@/lib/api'
 import { useNavigate } from 'react-router-dom'
 import { isProvisional } from '@shared/rating/glicko2'
 import { Icon, type IconName } from '@/components/Icon'
@@ -29,6 +31,13 @@ export function PuzzlesHub(): React.JSX.Element {
   if (status && !status.available) return <NoPuzzleData />
 
   const due = stats?.review.due ?? 0
+  const [mine, setMine] = useState<MyPuzzleCounts | null>(null)
+  useEffect(() => {
+    void api()
+      .myPuzzles.counts()
+      .then(setMine)
+      .catch(() => setMine(null))
+  }, [])
   const cards: ModeCard[] = [
     { to: '/puzzles/rated', icon: 'puzzle', title: 'puz.mode.rated', desc: 'puz.mode.ratedDesc', testId: 'pm-rated' },
     { to: '/puzzles/themes', icon: 'target', title: 'puz.mode.themes', desc: 'puz.mode.themesDesc', testId: 'pm-themes' },
@@ -71,6 +80,14 @@ export function PuzzlesHub(): React.JSX.Element {
       desc: 'puz.mode.reviewDesc',
       testId: 'pm-review',
       badge: stats ? (due > 0 ? t('puz.reviewDue', { n: due }) : t('puz.reviewEmpty')) : null
+    },
+    {
+      to: '/puzzles/mine',
+      icon: 'target',
+      title: 'puz.mode.mine',
+      desc: 'puz.mode.mineDesc',
+      testId: 'pm-mine',
+      badge: mine ? (mine.due > 0 ? t('puz.reviewDue', { n: mine.due }) : t('puz.mineCount', { n: mine.total })) : null
     }
   ]
 

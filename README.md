@@ -3,8 +3,8 @@
 İnternet, hesap veya API gerektirmeden çalışan satranç oyun ve eğitim uygulaması.
 Kurulduktan sonra tamamen çevrimdışı çalışır; motor (Stockfish) uygulamanın içindedir.
 
-> Durum: **Aşama 2 / 7 tamamlandı** — oyun ve bulmaca bölümleri hazır. Game Review,
-> açılış eğitmeni, dersler ve istatistikler sonraki aşamalarda geliyor (bkz. `PLAN.md`).
+> Durum: **Aşama 3 / 7 tamamlandı** — oyun, bulmaca, oyun incelemesi, analiz tahtası ve
+> kütüphane hazır. Açılış eğitmeni, dersler ve istatistikler sonraki aşamalarda (bkz. `PLAN.md`).
 
 ## Neler var
 
@@ -37,6 +37,18 @@ zorlukta ve her temada dengeli dağıtılmıştır.
   (SM-2: 1, 6, 15… gün) yeniden sorulur.
 - **Kademeli ipucu:** önce tema, sonra oynanacak taş, sonra hamle. Çözümden sonra çözüm
   satırı ve temaların kısa açıklaması gösterilir.
+
+### Oyun incelemesi ve analiz
+- **Oyun incelemesi:** Stockfish oyunun her hamlesini değerlendirir ve sınıflandırır
+  (Parlak, Harika, En iyi, Mükemmel, İyi, Kitap, Kusurlu, Hata, Kaçırılan fırsat, Büyük hata).
+  İki tarafın isabet oranı, değerlendirme grafiği, kritik anlar ve her hatanın Türkçe açıklaması
+  (ör. "mat kaçtı", "fil korumasız kaldı") gösterilir. İnceleme arka planda sürer.
+- **Kendini test et:** Oyundaki hatalı hamlelerin pozisyonu bulmaca olarak sorulur.
+- **Kendi hatalarım:** İncelenen oyunlardaki net hatalar otomatik bulmacaya dönüşür ve aralıklı
+  tekrarla yeniden sorulur (Bulmacalar → Kendi hatalarım).
+- **Analiz tahtası:** 1–3 motor satırı, varyantlı hamle ağacı, PGN/FEN yapıştırma, kütüphaneye kaydetme.
+- **Kütüphane:** Tüm oyunların; arama, filtre, etiket, çoklu PGN içe/dışa aktarma.
+  Açılış adı ve ECO kodu otomatik bulunur.
 
 ## Kurulum (Windows)
 
@@ -99,7 +111,7 @@ chessground tahtasını içerir.
   da aynı lisansla erişilebilir yapman gerekir.
 - Taş görselleri: cburnett seti (Colin M. L. Burnett, GPL-2.0-or-later).
 - Bulmacalar Lichess'in **CC0** (kamu malı) bulmaca veritabanından gelir; sonraki aşamalarda
-  eklenecek açılış verisi de CC0'dır, klasik oyunlar kamu malıdır.
+  kullanılan açılış verisi (lichess-org/chess-openings) de CC0'dır, klasik oyunlar kamu malıdır.
 - Uygulama adı ve logosu özgündür; başka bir satranç sitesinin adı, logosu veya
   içeriği kullanılmamıştır.
 

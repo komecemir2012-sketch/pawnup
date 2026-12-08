@@ -1,14 +1,21 @@
 import type { DB } from './db'
 import {
   DEFAULT_RATINGS,
+  type GameDetail,
+  type GamePage,
+  type GameQuery,
   type GameRecord,
   type GameRecordInput,
+  type ImportResult,
+  type MyPuzzle,
+  type MyPuzzleInput,
   type RatingHistoryEntry,
   type RatingKind,
   type RatingState,
   type RatingValue
 } from '../shared/api'
 import type { DailyStatus } from '../shared/puzzles'
+import type { GameReview } from '../shared/review'
 import { LEARNED_DAYS, type SrsState } from '../shared/srs'
 
 /** Veritabanı erişim katmanı: IPC işleyicileri yalnızca bu fonksiyonları çağırır. */
@@ -31,10 +38,21 @@ export function createRepo(db: DB) {
     ),
     gameInsert: db.prepare(`
       INSERT INTO games(created_at, mode, rated, white, black, user_color, bot_id, bot_elo, time_control, start_fen,
-        result, termination, plies, pgn, eco, opening, tags)
+        result, termination, plies, pgn, eco, opening, tags, event, site, game_date)
       VALUES(@createdAt, @mode, @rated, @white, @black, @userColor, @botId, @botElo, @timeControl, @startFen,
-        @result, @termination, @plies, @pgn, @eco, @opening, @tags)`),
-    gameList: db.prepare('SELECT * FROM games ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?'),
+        @result, @termination, @plies, @pgn, @eco, @opening, @tags, @event, @site, @date)`),
+    gameByPgn: db.prepare('SELECT id FROM games WHERE pgn = ? LIMIT 1'),
+    gameSetReview: db.prepare('UPDATE games SET review = ?, acc_white = ?, acc_black = ? WHERE id = ?'),
+    gameSetTags: db.prepare('UPDATE games SET tags = ? WHERE id = ?'),
+    gameTags: db.prepare("SELECT DISTINCT j.value AS tag FROM games, json_each(games.tags) AS j ORDER BY j.value"),
+    myInsert: db.prepare(`
+      INSERT OR IGNORE INTO user_puzzles(game_id, ply, color, fen, moves, alts, cls, created_at)
+      VALUES(@gameId, @ply, @color, @fen, @moves, @alts, @cls, @now)`),
+    myGet: db.prepare(`
+      SELECT u.*, g.white, g.black FROM user_puzzles u JOIN games g ON g.id = u.game_id WHERE u.id = ?`),
+    myIdsOfGame: db.prepare('SELECT id FROM user_puzzles WHERE game_id = ?'),
+    srsDelete: db.prepare('DELETE FROM srs_cards WHERE deck = ? AND ref = ?'),
+    gameList: db.prepare(`SELECT ${LIST_COLS} FROM games ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`),
     gameGet: db.prepare('SELECT * FROM games WHERE id = ?'),
     gameDelete: db.prepare('DELETE FROM games WHERE id = ?')
   }
@@ -58,7 +76,58 @@ export function createRepo(db: DB) {
     pgn: r.pgn as string,
     eco: (r.eco as string | null) ?? null,
     opening: (r.opening as string | null) ?? null,
-    tags: JSON.parse((r.tags as string) || '[]') as string[]
+    tags: JSON.parse((r.tags as string) || '[]') as string[],
+    event: (r.event as string | null) ?? null,
+    site: (r.site as string | null) ?? null,
+    date: (r.game_date as string | null) ?? null,
+    accuracy:
+      typeof r.acc_white === 'number' && typeof r.acc_black === 'number' ? { w: r.acc_white, b: r.acc_black } : null
+  })
+
+  const insertGame = (input: GameRecordInput, createdAt = Date.now()): number =>
+    Number(
+      stmts.gameInsert.run({
+        createdAt,
+        mode: input.mode,
+        rated: input.rated ? 1 : 0,
+        white: input.white,
+        black: input.black,
+        userColor: input.userColor,
+        botId: input.botId,
+        botElo: input.botElo,
+        timeControl: input.timeControl,
+        startFen: input.startFen,
+        result: input.result,
+        termination: input.termination,
+        plies: input.plies,
+        pgn: input.pgn,
+        eco: input.eco ?? null,
+        opening: input.opening ?? null,
+        tags: JSON.stringify(input.tags ?? []),
+        event: input.event ?? null,
+        site: input.site ?? null,
+        date: input.date ?? null
+      }).lastInsertRowid
+    )
+
+  const mapMyPuzzle = (r: Record<string, unknown>): MyPuzzle => ({
+    id: `m${r.id as number}`,
+    dbId: r.id as number,
+    gameId: r.game_id as number,
+    ply: r.ply as number,
+    color: r.color as 'w' | 'b',
+    cls: r.cls as string,
+    fen: r.fen as string,
+    moves: (r.moves as string).split(' '),
+    alts: (r.alts as string) ? (r.alts as string).split(' ') : [],
+    rating: 0,
+    rd: 0,
+    popularity: 0,
+    plays: 0,
+    themes: [],
+    openings: [],
+    white: r.white as string,
+    black: r.black as string
   })
 
   return {
@@ -103,36 +172,109 @@ export function createRepo(db: DB) {
       }))
     },
     gameSave(input: GameRecordInput): number {
-      const info = stmts.gameInsert.run({
-        createdAt: Date.now(),
-        mode: input.mode,
-        rated: input.rated ? 1 : 0,
-        white: input.white,
-        black: input.black,
-        userColor: input.userColor,
-        botId: input.botId,
-        botElo: input.botElo,
-        timeControl: input.timeControl,
-        startFen: input.startFen,
-        result: input.result,
-        termination: input.termination,
-        plies: input.plies,
-        pgn: input.pgn,
-        eco: input.eco ?? null,
-        opening: input.opening ?? null,
-        tags: JSON.stringify(input.tags ?? [])
-      })
-      return Number(info.lastInsertRowid)
+      return insertGame(input)
+    },
+    /** PGN içe aktarma: aynı PGN metni zaten varsa atlanır. Sıra korunur (ilk oyun en eski). */
+    gameImportMany(inputs: GameRecordInput[]): ImportResult {
+      const res: ImportResult = { added: 0, duplicates: 0, ids: [] }
+      const base = Date.now()
+      db.transaction(() => {
+        inputs.forEach((input, i) => {
+          if (stmts.gameByPgn.get(input.pgn)) {
+            res.duplicates++
+            return
+          }
+          res.ids.push(insertGame(input, base - (inputs.length - i)))
+          res.added++
+        })
+      })()
+      return res
+    },
+    gameQuery(q: GameQuery): GamePage {
+      const where: string[] = []
+      const args: Record<string, unknown> = {}
+      const search = q.search?.trim()
+      if (search) {
+        where.push(
+          "(white LIKE @s ESCAPE '\\' OR black LIKE @s ESCAPE '\\' OR opening LIKE @s ESCAPE '\\' OR eco LIKE @s ESCAPE '\\' OR event LIKE @s ESCAPE '\\' OR tags LIKE @s ESCAPE '\\')"
+        )
+        args.s = `%${search.replace(/[\\%_]/g, (c) => '\\' + c)}%`
+      }
+      if (q.mode) {
+        where.push('mode = @mode')
+        args.mode = q.mode
+      }
+      if (q.result) {
+        where.push('result = @result')
+        args.result = q.result
+      }
+      if (q.tag) {
+        where.push('EXISTS (SELECT 1 FROM json_each(games.tags) WHERE value = @tag)')
+        args.tag = q.tag
+      }
+      if (q.reviewed === true) where.push('review IS NOT NULL')
+      if (q.reviewed === false) where.push('review IS NULL')
+      const w = where.length ? `WHERE ${where.join(' AND ')}` : ''
+      const total = (db.prepare(`SELECT COUNT(*) AS n FROM games ${w}`).get(args) as { n: number }).n
+      const items = (
+        db
+          .prepare(`SELECT ${LIST_COLS} FROM games ${w} ORDER BY created_at DESC, id DESC LIMIT @limit OFFSET @offset`)
+          .all({ ...args, limit: Math.min(q.limit ?? 50, 1000), offset: q.offset ?? 0 }) as Record<string, unknown>[]
+      ).map(mapGame)
+      const tags = (stmts.gameTags.all() as { tag: string }[]).map((r) => r.tag)
+      return { items, total, tags }
+    },
+    gameSetReview(id: number, review: GameReview): void {
+      stmts.gameSetReview.run(JSON.stringify(review), review.white.accuracy, review.black.accuracy, id)
+    },
+    gameSetTags(id: number, tags: string[]): void {
+      stmts.gameSetTags.run(JSON.stringify(tags), id)
     },
     gameList(limit = 50, offset = 0): GameRecord[] {
       return (stmts.gameList.all(limit, offset) as Record<string, unknown>[]).map(mapGame)
     },
-    gameGet(id: number): GameRecord | null {
+    gameGet(id: number): GameDetail | null {
       const r = stmts.gameGet.get(id) as Record<string, unknown> | undefined
-      return r ? mapGame(r) : null
+      if (!r) return null
+      let review: GameReview | null = null
+      try {
+        review = r.review ? (JSON.parse(r.review as string) as GameReview) : null
+      } catch {
+        review = null
+      }
+      return { ...mapGame(r), review }
     },
     gameDelete(id: number): void {
-      stmts.gameDelete.run(id)
+      db.transaction(() => {
+        for (const { id: pid } of stmts.myIdsOfGame.all(id) as { id: number }[]) stmts.srsDelete.run(MY_DECK, String(pid))
+        stmts.gameDelete.run(id)
+      })()
+    },
+
+    // ---- oyunlardan bulmacalar ------------------------------------------
+    /** Yeni bulmacaları ekler; eklenen kimlikleri döndürür (aynı oyun+hamle tekrar eklenmez). */
+    myPuzzleAdd(gameId: number, items: MyPuzzleInput[]): number[] {
+      const ids: number[] = []
+      db.transaction(() => {
+        for (const it of items) {
+          const info = stmts.myInsert.run({
+            gameId,
+            ply: it.ply,
+            color: it.color,
+            fen: it.fen,
+            moves: it.moves.join(' '),
+            alts: it.alts.join(' '),
+            cls: it.cls,
+            now: Date.now()
+          })
+          if (info.changes > 0) ids.push(Number(info.lastInsertRowid))
+        }
+      })()
+      return ids
+    },
+    myPuzzleGet(id: number): MyPuzzle | null {
+      const r = stmts.myGet.get(id) as Record<string, unknown> | undefined
+      return r ? mapMyPuzzle(r) : null
     },
 
     // ---- bulmacalar -------------------------------------------------------
@@ -291,3 +433,10 @@ function preparePuzzleStatements(db: DB) {
 }
 
 export type Repo = ReturnType<typeof createRepo>
+
+/** Oyunlardan üretilen bulmacaların aralıklı tekrar destesi */
+export const MY_DECK = 'mine'
+
+/** Liste sorgularında büyük `review` sütunu okunmaz. */
+const LIST_COLS =
+  'id, created_at, mode, rated, white, black, user_color, bot_id, bot_elo, time_control, start_fen, result, termination, plies, pgn, eco, opening, tags, event, site, game_date, acc_white, acc_black'

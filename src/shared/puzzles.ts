@@ -15,6 +15,8 @@ export interface PuzzleRecord {
   plays: number
   themes: string[]
   openings: string[]
+  /** Kabul edilen başka ilk çözüm hamleleri (oyunlardan üretilen tek hamlelik bulmacalar) */
+  alts?: string[]
 }
 
 export type PuzzleMode = 'rated' | 'theme' | 'rush3' | 'rush5' | 'survival' | 'daily' | 'review'

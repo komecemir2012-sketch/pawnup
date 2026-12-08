@@ -112,7 +112,7 @@ export function HomeScreen(): React.JSX.Element {
               {games.map((g) => {
                 const r = resultFor(g)
                 return (
-                  <li key={g.id}>
+                  <li key={g.id} className="clickable" onClick={() => nav(`/review/${g.id}`)} data-testid={`recent-${g.id}`} title={t('home.reviewGame')}>
                     <span className={`result-dot ${r.cls}`}>{r.label}</span>
                     <span className="grow">
                       {g.white} – {g.black}

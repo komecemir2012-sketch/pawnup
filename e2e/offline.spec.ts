@@ -48,11 +48,15 @@ test('uygulama çevrimdışı modda açılır', async () => {
 })
 
 test('tüm ekranlar internetsiz açılır', async () => {
-  const comingSoon = ['lessons', 'openings', 'endgames', 'analysis', 'library', 'insights', 'tools']
+  const comingSoon = ['lessons', 'openings', 'endgames', 'insights', 'tools']
   for (const id of comingSoon) {
     await page.getByTestId(`nav-${id}`).click()
     await expect(page.getByTestId('coming-soon')).toBeVisible()
   }
+  await page.getByTestId('nav-analysis').click()
+  await expect(page.getByTestId('analysis-screen')).toBeVisible()
+  await page.getByTestId('nav-library').click()
+  await expect(page.getByTestId('library-screen')).toBeVisible()
   // bulmaca bölümü ve tüm modları
   const puzzleModes: [string, string][] = [
     ['pm-rated', 'puzzle-train'],
@@ -61,7 +65,8 @@ test('tüm ekranlar internetsiz açılır', async () => {
     ['pm-rush3', 'run-rush3'],
     ['pm-rush5', 'run-rush5'],
     ['pm-survival', 'run-survival'],
-    ['pm-review', 'puzzle-review']
+    ['pm-review', 'puzzle-review'],
+    ['pm-mine', 'puzzle-mine']
   ]
   for (const [card, screen] of puzzleModes) {
     await page.getByTestId('nav-puzzles').click()

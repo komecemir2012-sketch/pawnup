@@ -20,6 +20,7 @@ import { botAcceptsDraw, DRAW_OFFER_COOLDOWN_PLIES } from '@/engine/drawOffer'
 import { getAnalysisEngine, getPlayEngine } from '@/engine/engines'
 import { customBot, getPersonality, type BotPersonality } from '@/engine/personalities'
 import { getT } from '@/i18n'
+import { detectOpening } from '@shared/openings'
 import { api } from '@/lib/api'
 import { playSound, soundForMove } from '@/lib/sound'
 import { useProfile } from '@/store/profile'
@@ -192,6 +193,8 @@ export const usePlay = create<PlayState>((set, get) => {
     const black = cfg.mode === 'bot' ? (s.userColor === 'b' ? userName : bot!.name) : cfg.blackName
     const before = useProfile.getState().ratings.game
     const userElo = Math.round(before.rating)
+    const startFen = s.startFen === DEFAULT_POSITION ? null : s.startFen
+    const opening = detectOpening(startFen, s.moves.map((m) => m.uci))
     const pgn = buildPgn(chess, {
       Event: cfg.mode === 'bot' ? (cfg.rated ? 'Hamle — Dereceli' : 'Hamle — Antrenman') : 'Hamle — Arkadaş maçı',
       Site: 'Hamle (çevrimdışı)',
@@ -203,7 +206,9 @@ export const usePlay = create<PlayState>((set, get) => {
       WhiteElo: cfg.mode === 'bot' ? (s.userColor === 'w' ? userElo : bot!.elo) : null,
       BlackElo: cfg.mode === 'bot' ? (s.userColor === 'b' ? userElo : bot!.elo) : null,
       TimeControl: pgnTimeControl(cfg.timeControl),
-      Termination: t(`term.${outcome.termination}`)
+      Termination: t(`term.${outcome.termination}`),
+      ECO: opening?.eco,
+      Opening: opening?.name
     })
     set({ pgn })
     if (outcome.termination === 'aborted' || s.moves.length === 0) return
@@ -219,11 +224,15 @@ export const usePlay = create<PlayState>((set, get) => {
         botId: bot?.id ?? null,
         botElo: bot?.elo ?? null,
         timeControl: pgnTimeControl(cfg.timeControl),
-        startFen: s.startFen === DEFAULT_POSITION ? null : s.startFen,
+        startFen,
         result: outcome.result,
         termination: outcome.termination,
         plies: s.moves.length,
-        pgn
+        pgn,
+        eco: opening?.eco ?? null,
+        opening: opening?.name ?? null,
+        event: cfg.mode === 'bot' ? (cfg.rated ? 'Hamle — Dereceli' : 'Hamle — Antrenman') : 'Hamle — Arkadaş maçı',
+        date: pgnDate()
       })
     } catch (e) {
       console.error('[oyun] kaydedilemedi', e)

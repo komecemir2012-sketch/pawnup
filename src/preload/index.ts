@@ -15,12 +15,23 @@ const api: HamleApi = {
   games: {
     save: (input) => ipcRenderer.invoke('games:save', input),
     list: (opts) => ipcRenderer.invoke('games:list', opts),
+    query: (q) => ipcRenderer.invoke('games:query', q),
     get: (id) => ipcRenderer.invoke('games:get', id),
-    remove: (id) => ipcRenderer.invoke('games:remove', id)
+    remove: (id) => ipcRenderer.invoke('games:remove', id),
+    setReview: (id, review) => ipcRenderer.invoke('games:setReview', id, review),
+    setTags: (id, tags) => ipcRenderer.invoke('games:setTags', id, tags),
+    importMany: (inputs) => ipcRenderer.invoke('games:importMany', inputs)
+  },
+  myPuzzles: {
+    add: (gameId, items) => ipcRenderer.invoke('myPuzzles:add', gameId, items),
+    next: (exclude) => ipcRenderer.invoke('myPuzzles:next', exclude),
+    attempt: (id, success, timeMs, hints) => ipcRenderer.invoke('myPuzzles:attempt', id, success, timeMs, hints),
+    counts: () => ipcRenderer.invoke('myPuzzles:counts')
   },
   files: {
     saveText: (opts) => ipcRenderer.invoke('files:saveText', opts),
-    copyText: (text) => ipcRenderer.invoke('files:copyText', text)
+    copyText: (text) => ipcRenderer.invoke('files:copyText', text),
+    openText: (filters) => ipcRenderer.invoke('files:openText', filters)
   },
   puzzles: {
     status: () => ipcRenderer.invoke('puzzles:status'),

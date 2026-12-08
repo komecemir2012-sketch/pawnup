@@ -8,7 +8,7 @@ Kural: Yalnızca özgün veya açık lisanslı (CC0, kamu malı, GPL/CC-BY uyuml
 Kitaplardan, ücretli kurslardan veya başka sitelerden metin/diyagram kopyalanmaz.
 Her satranç satırı chess.js ile test içinde doğrulanır.
 
-## Mevcut durum (Aşama 2 sonu)
+## Mevcut durum (Aşama 3 sonu)
 
 | İçerik | Durum | Not |
 |---|---|---|
@@ -18,6 +18,8 @@ Her satranç satırı chess.js ile test içinde doğrulanır.
 | Sesler | ✅ kodla üretiliyor | İstenirse CC0 ses dosyalarıyla değiştirilebilir |
 | Bulmacalar | ✅ ~220 bin (Lichess CC0) | `npm run build:puzzles`; ölçütler betiğin başında |
 | Tema adları/açıklamaları | ✅ ~60 tema TR/EN | `features/puzzles/themes.ts`; listede olmayan tema adı otomatik üretilir |
+| Açılış adları + ECO | ✅ 3.865 satır (CC0) | `npm run build:openings`; Türkçe adlar kelime sözlüğüyle kısmen çevriliyor (`src/shared/openings.ts`) |
+| Hata açıklamaları (inceleme) | ✅ şablon metinler | `i18n/parts/review.ts`; daha zengin açıklamalar (plan, yapı) eklenebilir |
 
 ## Sonraki aşamalarda gelecek içerik
 
@@ -27,8 +29,11 @@ Her satranç satırı chess.js ile test içinde doğrulanır.
 - [ ] İsteğe bağlı: nadir mat kalıpları (Balestra, Opera, Morphy …) için Türkçe açıklama;
   şu an yalnızca adları otomatik gösteriliyor.
 
+### Aşama 3 — İnceleme (tamam)
+- [ ] İsteğe bağlı: açılış adlarının tam Türkçe çevirisi (şu an sık kelimeler çevriliyor, gerisi İngilizce kalıyor).
+
 ### Aşama 4 — Açılışlar
-- [ ] lichess-org/chess-openings TSV dosyaları (CC0) → `openings` tablosu.
+- [x] lichess-org/chess-openings TSV dosyaları (CC0) → `src/shared/data/openings.json`.
 - [ ] Beyaz ve siyah için başlangıç repertuvarları: `content/repertoires/<id>.json` + `.pgn`
   (fikirler, planlar, tipik hatalar özgün olarak yazılacak).
 

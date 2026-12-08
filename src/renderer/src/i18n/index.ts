@@ -7,7 +7,7 @@ export type { TKey }
 export type TParams = Record<string, string | number>
 export type TFunction = (key: TKey, params?: TParams) => string
 
-const DICTS: Record<Lang, Record<TKey, string>> = { tr, en }
+const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { tr, en }
 
 export function translate(lang: Lang, key: TKey, params?: TParams): string {
   let s: string = DICTS[lang]?.[key] ?? tr[key] ?? key

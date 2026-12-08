@@ -7,6 +7,7 @@ import { APP_ORIGIN, registerAppProtocol, registerAppScheme } from './protocol'
 import { createRepo } from './repo'
 import { openPuzzleSource } from './puzzleDb'
 import { createPuzzleService } from './puzzleService'
+import { createMyPuzzleService } from './myPuzzles'
 
 registerAppScheme()
 
@@ -83,7 +84,7 @@ if (!app.requestSingleInstanceLock()) {
     const db = openDatabase(join(app.getPath('userData'), 'hamle.db'))
     const repo = createRepo(db)
     const puzzleSource = openPuzzleSource(puzzleDbPath())
-    registerIpc(repo, createPuzzleService(repo, puzzleSource), () => mainWindow)
+    registerIpc(repo, createPuzzleService(repo, puzzleSource), createMyPuzzleService(repo), () => mainWindow)
     app.on('will-quit', () => {
       puzzleSource.close()
       db.close()

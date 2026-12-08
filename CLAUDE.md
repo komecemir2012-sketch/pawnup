@@ -22,6 +22,13 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   `src/renderer/src/engine/calibration.ts` başındaki yorumda belgeli. ≥ 1320: `UCI_LimitStrength`.
 - Puan: Glicko-2 (`src/shared/rating/glicko2.ts`), bot RD = 60.
 - Sesler WebAudio ile kodda üretiliyor (dosya/lisans yok).
+- **Dil:** Kullanıcı kararı (2026-12-08): yeni metinler yalnızca Türkçe yazılır. `en.ts` isteğe bağlıdır
+  (`Partial`), eksik anahtar Türkçeye düşer. Eski İngilizce metinler duruyor.
+- Game Review (`src/shared/review.ts`): beyaz bakış açısı değerlendirmeler → oynayanın kazanma yüzdesi kaybı.
+  Eşikler `THRESHOLDS`; Parlak = SEE ile fedâ + en iyi hamle; Harika = tek iyi hamle (2. satırla fark ≥ 10).
+  İnceleme ayrı motor örneğinde (`getReviewEngine`), sırayla (`features/review/reviewQueue.ts`).
+- Açılış verisi `src/shared/data/openings.json` (git'te, 645 KB) `npm run build:openings` ile üretilir.
+- Kendi bulmacaların: `user_puzzles` tablosu + SRS destesi `mine`; ilk hamle rakibin hamlesidir (Lichess biçimi).
 - Bulmacalar: `resources/data/puzzles.db` (salt okunur, git'e girmez) `npm run build:puzzles` ile Lichess
   CC0 dökümünden üretilir (ham dosya `resources/data/raw/`, ~311 MB). Ana süreç ayrı bir salt okunur
   bağlantıyla açar; kullanıcı verisi (denemeler, SRS kartları, rekorlar, günlük) `hamle.db` göç v2'de.
@@ -39,6 +46,7 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
 | Çevrimdışı uçtan uca (Playwright `_electron`) | `npm run test:e2e` |
 | Hepsi | `npm run test:all` |
 | Bulmaca veritabanını üret (bir kez, ~6 dk) | `npm run build:puzzles` |
+| Açılış verisini yeniden üret | `npm run build:openings` |
 | Kurulum dosyası (`dist/Hamle-Kurulum-<sürüm>.exe`) | `npm run dist` (önce `build:puzzles`) |
 | Paketsiz klasör (hızlı deneme) | `npm run dist:dir` |
 | Paketlenmiş uygulamada e2e (PowerShell) | `$env:HAMLE_E2E_EXE='dist/win-unpacked/Hamle.exe'; npx playwright test` |
@@ -73,7 +81,8 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
   FEN'den başlatma, ayarlar. 65 birim testi + 6 çevrimdışı e2e testi geçiyor.
 - [x] **Aşama 2 — Bulmacalar** (2026-12-08): ~220 bin Lichess bulmacası, dereceli (Glicko-2), tema/açılış,
   Rush 3/5, Survival, günlük, tekrar kutusu (SM-2), kademeli ipucu, açıklama.
-- [ ] Aşama 3 — Game Review + PGN kütüphanesi
+- [x] **Aşama 3 — Game Review + kütüphane** (2026-12-08): arka plan incelemesi, sınıflandırma + isabet,
+  grafik, kendini test et, hatalardan bulmaca, analiz tahtası (varyant ağacı), PGN kütüphanesi, açılış tespiti.
 - [ ] Aşama 4 — Açılış eğitmeni
 - [ ] Aşama 5 — Dersler + oyun sonu drill'leri
 - [ ] Aşama 6 — İstatistik + ek araçlar

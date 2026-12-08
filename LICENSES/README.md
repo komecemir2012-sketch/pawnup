@@ -21,5 +21,5 @@ Veriler:
 |---|---|---|
 | Bulmacalar (`resources/data/puzzles.db`) | Lichess puzzle veritabanı — https://database.lichess.org/#puzzles | CC0 1.0 (kamu malı) |
 | Bulmaca temalarının Türkçe/İngilizce açıklamaları | Bu proje için özgün yazıldı | GPL-3.0-or-later |
-| Açılış adları / ECO (Aşama 4) | lichess-org/chess-openings | CC0 |
+| Açılış adları / ECO (`src/shared/data/openings.json`) | lichess-org/chess-openings — https://github.com/lichess-org/chess-openings | CC0 1.0 (kamu malı) |
 | Klasik oyunlar (Aşama 6) | 1900 öncesi ve benzeri kamu malı oyunlar | Kamu malı |

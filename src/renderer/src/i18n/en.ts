@@ -1,6 +1,8 @@
+import { enReview } from './parts/review'
 import type { TKey } from './tr'
 
-export const en: Record<TKey, string> = {
+// İngilizce çeviri isteğe bağlı: eksik anahtarlar Türkçeye düşer (kullanıcı kararı: yeni metinler yalnızca Türkçe).
+export const en: Partial<Record<TKey, string>> = {
   'app.tagline': 'Offline chess training',
   'app.offlineShort': 'offline',
   'common.close': 'Close',
@@ -272,5 +274,6 @@ export const en: Record<TKey, string> = {
   'coming.analysis': 'Game Review: move classification, accuracy, evaluation graph and a free analysis board.',
   'coming.library': 'Save, tag and search your games; import/export PGN.',
   'coming.insights': 'Rating graphs, your weaknesses, an automatic daily plan, streaks and badges.',
-  'coming.tools': 'Coordinate trainer, vision drills, model games, glossary, board editor and focus mode.'
+  'coming.tools': 'Coordinate trainer, vision drills, model games, glossary, board editor and focus mode.',
+  ...enReview
 }

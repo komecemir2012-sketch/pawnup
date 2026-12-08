@@ -101,6 +101,27 @@ const MIGRATIONS: string[] = [
     status     TEXT NOT NULL DEFAULT 'pending',
     created_at INTEGER NOT NULL
   );
+  `,
+  // v3 — Aşama 3: kütüphane alanları, inceleme doğrulukları, oyunlardan üretilen bulmacalar
+  `
+  ALTER TABLE games ADD COLUMN event TEXT;
+  ALTER TABLE games ADD COLUMN site TEXT;
+  ALTER TABLE games ADD COLUMN game_date TEXT;
+  ALTER TABLE games ADD COLUMN acc_white REAL;
+  ALTER TABLE games ADD COLUMN acc_black REAL;
+  CREATE INDEX idx_games_mode ON games(mode, created_at DESC);
+  CREATE TABLE user_puzzles (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    game_id    INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+    ply        INTEGER NOT NULL,
+    color      TEXT NOT NULL,
+    fen        TEXT NOT NULL,
+    moves      TEXT NOT NULL,
+    alts       TEXT NOT NULL DEFAULT '',
+    cls        TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    UNIQUE(game_id, ply)
+  );
   `
 ]
 

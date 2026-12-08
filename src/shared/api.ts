@@ -12,6 +12,7 @@ import type {
   RunMode,
   RunSaveResult
 } from './puzzles'
+import type { GameReview } from './review'
 
 export type RatingKind = 'game' | 'puzzle'
 
@@ -42,7 +43,8 @@ export const DEFAULT_RATINGS: Record<RatingKind, RatingValue> = {
   puzzle: { rating: 1000, rd: 350, vol: 0.06 }
 }
 
-export type GameMode = 'bot' | 'friend'
+/** bot/friend: uygulamada oynanan; import: PGN'den içe aktarılan; analysis: analiz tahtasından kaydedilen */
+export type GameMode = 'bot' | 'friend' | 'import' | 'analysis'
 export type GameResult = '1-0' | '0-1' | '1/2-1/2' | '*'
 
 export interface GameRecordInput {
@@ -62,11 +64,70 @@ export interface GameRecordInput {
   eco?: string | null
   opening?: string | null
   tags?: string[]
+  event?: string | null
+  site?: string | null
+  /** PGN tarihi ("2024.05.01") */
+  date?: string | null
 }
 
 export interface GameRecord extends GameRecordInput {
   id: number
   createdAt: number
+  /** İncelendiyse iki tarafın doğruluğu */
+  accuracy: { w: number; b: number } | null
+}
+
+export interface GameDetail extends GameRecord {
+  review: GameReview | null
+}
+
+export interface GameQuery {
+  search?: string
+  mode?: GameMode | null
+  result?: GameResult | null
+  tag?: string | null
+  reviewed?: boolean | null
+  limit?: number
+  offset?: number
+}
+
+export interface GamePage {
+  items: GameRecord[]
+  total: number
+  /** Kütüphanedeki tüm etiketler (filtre için) */
+  tags: string[]
+}
+
+export interface ImportResult {
+  added: number
+  duplicates: number
+  ids: number[]
+}
+
+/** Oyunlardaki hatalardan üretilen bulmaca (Lichess biçimi: ilk hamle rakibin). */
+export interface MyPuzzleInput {
+  ply: number
+  color: 'w' | 'b'
+  fen: string
+  moves: string[]
+  alts: string[]
+  cls: string
+}
+
+export interface MyPuzzle extends PuzzleRecord {
+  dbId: number
+  gameId: number
+  ply: number
+  color: 'w' | 'b'
+  cls: string
+  white: string
+  black: string
+}
+
+export interface MyPuzzleCounts {
+  total: number
+  due: number
+  learned: number
 }
 
 export interface AppInfo {
@@ -99,14 +160,26 @@ export interface HamleApi {
   games: {
     save(input: GameRecordInput): Promise<number>
     list(opts?: { limit?: number; offset?: number }): Promise<GameRecord[]>
-    get(id: number): Promise<GameRecord | null>
+    query(q: GameQuery): Promise<GamePage>
+    get(id: number): Promise<GameDetail | null>
     remove(id: number): Promise<void>
+    setReview(id: number, review: GameReview): Promise<void>
+    setTags(id: number, tags: string[]): Promise<void>
+    importMany(inputs: GameRecordInput[]): Promise<ImportResult>
+  }
+  myPuzzles: {
+    add(gameId: number, items: MyPuzzleInput[]): Promise<number>
+    next(exclude: number[]): Promise<MyPuzzle | null>
+    attempt(id: number, success: boolean, timeMs: number, hints: number): Promise<{ dueAt: number; intervalDays: number }>
+    counts(): Promise<MyPuzzleCounts>
   }
   files: {
     /** Kaydet penceresini açar; seçilen yolu ya da iptal edilirse null döner. */
     saveText(opts: SaveTextOptions): Promise<string | null>
     /** Metni sistem panosuna kopyalar. */
     copyText(text: string): Promise<void>
+    /** Aç penceresi; seçilen metin dosyasının adı ve içeriği ya da iptalde null. */
+    openText(filters?: { name: string; extensions: string[] }[]): Promise<{ name: string; content: string } | null>
   }
   puzzles: {
     status(): Promise<PuzzleDbStatus>

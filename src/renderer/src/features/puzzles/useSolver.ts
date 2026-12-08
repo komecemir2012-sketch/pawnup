@@ -184,7 +184,11 @@ export function useSolver(puzzle: PuzzleRecord | null, opts: SolverOptions): Sol
       if (!setup || phase !== 'play') return
       const played = `${from}${to}${promotion ?? ''}`
       const expected = setup.solution[ply.current]
-      const verdict = checkMove(fen, expected, played)
+      let verdict = checkMove(fen, expected, played)
+      // oyunlardan üretilen tek hamlelik sorularda motorun eşdeğer ikinci hamlesi de kabul
+      if (verdict === 'wrong' && ply.current === 0 && setup.solution.length === 1 && puzzle?.alts?.includes(played)) {
+        verdict = 'alt-mate'
+      }
       const chess = new Chess(fen)
       let mv: ReturnType<typeof applyUci>
       try {
@@ -227,7 +231,7 @@ export function useSolver(puzzle: PuzzleRecord | null, opts: SolverOptions): Sol
       const after = chess.fen()
       later(REPLY_MS, () => playOpponent(after))
     },
-    [setup, phase, fen, markFailed, finish, playOpponent]
+    [setup, phase, fen, markFailed, finish, playOpponent, puzzle]
   )
 
   const hint = useCallback((): void => {

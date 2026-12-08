@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Chess } from 'chess.js'
 import { BotAvatar } from '@/components/BotAvatar'
 import { Icon } from '@/components/Icon'
@@ -35,6 +36,7 @@ export async function copyPgn(pgn: string, t: TFunction): Promise<void> {
 
 export function GamePanel(): React.JSX.Element {
   const t = useT()
+  const nav = useNavigate()
   const lang = useLang()
   const s = usePlay()
   const [confirm, setConfirm] = useState<'resign' | 'draw' | null>(null)
@@ -174,7 +176,7 @@ export function GamePanel(): React.JSX.Element {
           <button className="btn" onClick={() => s.reset()} data-testid="new-game">
             <Icon name="plus" size={18} /> {t('play.newGame')}
           </button>
-          <button className="btn" onClick={() => toast(t('play.reviewSoon'), 'info', 5000)}>
+          <button className="btn" disabled={s.savedGameId === null} onClick={() => s.savedGameId !== null && nav(`/review/${s.savedGameId}`)} data-testid="panel-review">
             <Icon name="analysis" size={18} /> {t('play.review')}
           </button>
           <button className={`btn ${s.evalBar ? 'on' : ''}`} onClick={() => s.toggleEvalBar()}>
