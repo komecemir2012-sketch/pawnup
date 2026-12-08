@@ -52,8 +52,13 @@ Her satranç satırı chess.js ile test içinde doğrulanır.
 - [ ] Derslerde konuyla ilgili bulmaca temasına doğrudan bağlantı ("bu konuda 10 bulmaca çöz").
 
 ### Aşama 6 — Ek araçlar
-- [ ] Model oyunlar: kamu malı klasik oyunlar (`content/games/*.pgn`), kaynak ve yıl başlıkta.
-- [ ] Satranç terimleri sözlüğü (TR/EN), özgün tanımlar: `content/glossary.json`.
+- [x] 8 kamu malı klasik oyun (1620–1925): `src/shared/data/modelGames.ts` (tanıtım metinleri özgün).
+- [x] 61 terimlik sözlük (TR/EN, özgün tanımlar): `src/shared/data/glossary.ts`.
+- [ ] Daha fazla model oyun (hedef 25-30): Capablanca, Rubinstein, Alekhine'in 1930 öncesi oyunları, konuya göre
+  gruplanmış (saldırı, oyun sonu, konumsal). `MODEL_GAMES` dizisine eklenen her PGN testte chess.js ile doğrulanır.
+- [ ] Model oyunlarda hamle hamle özgün açıklama (şu an yalnızca giriş metni var).
+- [ ] Sözlükte terimden ilgili derse/bulmaca temasına bağlantı.
+- [ ] Görüş alıştırmalarına "at kaç hamlede gider?" ve "hangi taşlar saldırı altında?" türleri.
 
 ## Ekleme kontrol listesi
 1. Dosyayı doğru klasöre, şemaya uygun koy.

@@ -12,6 +12,7 @@ import type {
   RunMode,
   RunSaveResult
 } from './puzzles'
+import type { StatsRaw } from './insights'
 import type { GameReview } from './review'
 
 export type RatingKind = 'game' | 'puzzle'
@@ -207,6 +208,10 @@ export interface HamleApi {
   activity: {
     add(kind: string, ref?: string, value?: number): Promise<void>
     since(ts: number): Promise<ActivityEntry[]>
+  }
+  /** İstatistik ekranı için ham özet */
+  stats: {
+    raw(): Promise<StatsRaw>
   }
   settings: {
     getAll(): Promise<Record<string, unknown>>

@@ -3,8 +3,9 @@
 İnternet, hesap veya API gerektirmeden çalışan satranç oyun ve eğitim uygulaması.
 Kurulduktan sonra tamamen çevrimdışı çalışır; motor (Stockfish) uygulamanın içindedir.
 
-> Durum: **Aşama 5 / 7 tamamlandı** — oyun, bulmaca, oyun incelemesi, analiz tahtası, kütüphane,
-> açılış eğitmeni, dersler ve oyun sonu alıştırmaları hazır. İstatistikler ve ek araçlar sırada (bkz. `PLAN.md`).
+> Durum: **Aşama 6 / 7 tamamlandı** — oyun, bulmaca, oyun incelemesi, analiz tahtası, kütüphane,
+> açılış eğitmeni, dersler, oyun sonu alıştırmaları, istatistikler ve ek araçlar hazır.
+> Son aşama (görünüm seçenekleri, yedekleme, son cila) sırada (bkz. `PLAN.md`).
 
 ## Neler var
 
@@ -77,6 +78,25 @@ Temel oyun sonlarını tam güçteki Stockfish'e karşı oynayarak öğren.
 - 10 alıştırma: iki kale, vezir, kale ve iki fil ile mat; şah + piyon (kazanç ve savunma); Lucena ve Philidor;
   yanlış renkli fil; dış geçer piyon.
 - Her alıştırmada yöntem ipuçları, motor ipucu oku ve en az hamle rekoru.
+
+### İstatistik
+
+- **Puan grafiği:** oyun ve bulmaca puanının zaman içindeki değişimi.
+- **Sonuçlar:** beyaz/siyah, açılış, süre kontrolü ve oyun evresine (açılış / oyun ortası / oyun sonu
+  isabeti) göre nasıl oynadığın.
+- **En zayıf 3 tema:** en çok yanlış yaptığın bulmaca temaları; tek tıkla o temayı çalış.
+- **Bugünkü plan:** vadesi gelen tekrarlara ve zayıf yönlerine göre otomatik hazırlanır; ana sayfada da görünür.
+- **Günlük hedef, seri, haftalık özet ve 22 rozet.**
+
+### Araçlar
+
+- **Koordinat antrenörü:** adı söylenen kareyi 30 saniyede olabildiğince çok bul (beyaz ya da siyah tarafından).
+- **Görüş ve hesap:** "bu kare açık mı koyu mu?" ve "hamleleri kafanda oyna, taş nereye gitti?" alıştırmaları.
+- **Hamleyi tahmin et:** 8 klasik oyunda (Morphy, Anderssen, Réti, Lasker, Steinitz…) ustanın hamlesini bul;
+  farklı bir hamle oynarsan motor ne kadar iyi olduğunu söyler.
+- **Sözlük:** 61 satranç terimi, Türkçe ve İngilizce karşılığıyla, aranabilir.
+- **Tahta editörü:** istediğin pozisyonu kur, FEN yükle/kopyala, analiz et ya da bota karşı oyna.
+- **Odak modu:** menüyü gizler, yalnızca tahta kalır (çıkmak için Esc).
 
 ## Kurulum (Windows)
 

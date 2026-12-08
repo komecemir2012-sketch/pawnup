@@ -2,25 +2,15 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
 import { isProvisional } from '@shared/rating/glicko2'
-import { CURRENT_PHASE, NAV_ITEMS } from '@/app/Sidebar'
 import { Icon } from '@/components/Icon'
 import { useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
 import { useProfile } from '@/store/profile'
 import { useSettings } from '@/store/settings'
+import { DailyPlanCard } from '@/features/insights/DailyPlanCard'
+import { useStats } from '@/features/insights/statsData'
 import { useSetup } from '@/features/play/setupStore'
 import { usePlay } from '@/features/play/playStore'
-
-const COMING_DESC: Record<string, TKey> = {
-  '/puzzles': 'coming.puzzles',
-  '/lessons': 'coming.lessons',
-  '/openings': 'coming.openings',
-  '/endgames': 'coming.endgames',
-  '/analysis': 'coming.analysis',
-  '/library': 'coming.library',
-  '/insights': 'coming.insights',
-  '/tools': 'coming.tools'
-}
 
 export function HomeScreen(): React.JSX.Element {
   const t = useT()
@@ -28,6 +18,7 @@ export function HomeScreen(): React.JSX.Element {
   const name = useSettings((s) => s.playerName)
   const ratings = useProfile((s) => s.ratings)
   const [games, setGames] = useState<GameRecord[]>([])
+  const stats = useStats()
 
   useEffect(() => {
     void api()
@@ -127,21 +118,16 @@ export function HomeScreen(): React.JSX.Element {
             </ul>
           )}
         </section>
-        <section className="card">
-          <h2>{t('home.roadmap')}</h2>
-          <ul className="roadmap">
-            {NAV_ITEMS.filter((n) => n.phase > CURRENT_PHASE).map((n) => (
-              <li key={n.to}>
-                <Icon name={n.icon} size={18} />
-                <div className="grow">
-                  <strong>{t(n.label)}</strong>
-                  <div className="muted small">{t(COMING_DESC[n.to])}</div>
-                </div>
-                <span className="badge">{t('coming.phase', { n: n.phase })}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        {stats.data ? (
+          <div className="home-plan">
+            <DailyPlanCard data={stats.data} compact />
+            <button className="btn ghost small" onClick={() => nav('/insights')} data-testid="home-insights">
+              <Icon name="insights" size={16} /> {t('home.allStats')}
+            </button>
+          </div>
+        ) : (
+          <section className="card" />
+        )}
       </div>
     </div>
   )

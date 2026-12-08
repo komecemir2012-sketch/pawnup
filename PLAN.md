@@ -194,10 +194,18 @@ CLAUDE.md'deki "İlerleme" bölümü ve bu plan güncellenir.
   motor–motor oynanışla hedefe ulaşması
 - [x] Playwright: ders baştan sona, ipucu/yanlış hamle, sınavdan kalma ve tekrar, rozet, üç oyun sonu senaryosu
 
-### Aşama 6 — İstatistik + ek araçlar
-- Puan grafikleri, renk/açılış/evre/zaman istatistikleri, en zayıf 3 tema, otomatik günlük plan
-- Günlük hedef, seri, rozetler, haftalık özet
-- Koordinat antrenörü, görüş/hesap alıştırmaları, model oyun tahmini, sözlük, tahta editörü, odak modu
+### Aşama 6 — İstatistik + ek araçlar (tamamlandı)
+- [x] İstatistik ekranı: oyun/bulmaca puan grafiği (SVG), renge, açılışa, oyun evresine (inceleme isabeti) ve
+  süre kontrolüne göre sonuçlar; en zayıf 3 bulmaca teması (en az 5 deneme) ve doğrudan çalışma bağlantısı
+- [x] Otomatik günlük plan (günün bulmacası, vadesi gelen tekrarlar, zayıf tema, dereceli bulmaca, kendi
+  hataların, açılış tekrarı, sıradaki ders, bot oyunu) — ana sayfada ve istatistikte
+- [x] Ayarlanabilir günlük hedef (`kv: goal.daily`), seri (güncel / en iyi), 22 rozet, haftalık özet (önceki haftayla)
+- [x] Tek sorguyla ham veri: `src/main/statsStore.ts` → `stats.raw()`; tüm hesap `src/shared/insights.ts` (saf, testli)
+- [x] Araçlar: koordinat antrenörü (30 sn, iki yön), görüş/hesap (kare rengi, hamleleri kafanda oyna 2/4/6 yarım
+  hamle), hamleyi tahmin et (8 kamu malı klasik oyun, farklı hamle motorla puanlanır), 61 terimlik sözlük (TR/EN),
+  tahta editörü (FEN, rok hakları, geçerlilik denetimi → analiz / botla oyna), odak modu (Esc ile çıkış)
+- [x] Vitest: istatistik hesapları, plan, seri, rozet, araç mantığı, model oyunların ve sözlüğün doğrulaması
+- [x] Playwright: boş ve verili istatistik, hedef düzenleme, plan, tüm araçlar uçtan uca
 
 ### Aşama 7 — Cila + paketleme
 - Açık tema, tahta renkleri, 3-4 taş seti, animasyon hızı, hamle onayı

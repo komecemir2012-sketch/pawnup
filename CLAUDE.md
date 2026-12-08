@@ -39,6 +39,13 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
 - Oyun sonu alıştırmaları: karar mantığı `src/shared/endgame.ts` (`judgePosition` tahtadan, `judgeEval` beraberlik
   hedefinde motor skorundan). Her alıştırma `tests/endgame.test.ts` içinde motor–motor oynatılıp hedefe ulaştığı
   doğrulanır. Rakip ve ipucu `getAnalysisEngine()` (tam güç) kullanır.
+- İstatistik: ana süreç yalnızca ham veri verir (`src/main/statsStore.ts` → `stats.raw()`); bütün hesap
+  `src/shared/insights.ts` içinde saf fonksiyonlardır (renk/açılış/evre/süre, zayıf tema, seri, hedef, günlük plan,
+  haftalık özet, rozetler). Yalnızca `mode='bot'` ve bitmiş oyunlar sayılır. Günlük hedef `kv: goal.daily`.
+- Araçlar: mantık `src/shared/tools.ts`, veri `src/shared/data/modelGames.ts` ve `glossary.ts`, ekranlar
+  `features/tools/`. Rekorlar `kv: tool:<id>`. Hamle tahmini: ustanın hamlesi 3 puan, motora göre kaybı
+  ≤ %6 kazanma yüzdesi olan farklı hamle 1 puan. Odak modu `useFocus` (App kabuğu menüyü gizler).
+- Bulmacada `theme` modu derecelidir (puan geçmişine yazar); testte buna dikkat.
 - Ekran görüntüsü aracı: `SHOT_DIR=… SHOTS="ad=#/yol" npx playwright test e2e/screenshots.spec.ts` (SHOTS yoksa atlanır).
 - Açılıştan oyun: `GameConfig.preMoves` (UCI) — oyun bu hamleler oynanmış başlar, PGN standart kalır.
 - Kendi bulmacaların: `user_puzzles` tablosu + SRS destesi `mine`; ilk hamle rakibin hamlesidir (Lichess biçimi).
@@ -100,5 +107,7 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
   ezber/tekrar (SM-2)/quiz, açılıştan botla oynama, hata raporu.
 - [x] **Aşama 5 — Dersler + oyun sonu** (2026-12-08): 20 özgün ders (4 seviye), mini sınav, rozetler,
   rehberli yol + kütüphane; 10 oyun sonu alıştırması (Stockfish'e karşı kazan / berabere tut).
-- [ ] Aşama 6 — İstatistik + ek araçlar
+- [x] **Aşama 6 — İstatistik + ek araçlar** (2026-12-08): istatistik ekranı, günlük plan/hedef/seri, 22 rozet,
+  haftalık özet; koordinat, görüş/hesap, hamle tahmini (8 klasik oyun), sözlük, tahta editörü, odak modu.
+  208 birim + 44 e2e testi geçiyor.
 - [ ] Aşama 7 — Cila + paketleme

@@ -25,6 +25,9 @@ const api: HamleApi = {
     add: (kind, ref, value) => ipcRenderer.invoke('activity:add', kind, ref, value),
     since: (ts) => ipcRenderer.invoke('activity:since', ts)
   },
+  stats: {
+    raw: () => ipcRenderer.invoke('stats:raw')
+  },
   settings: {
     getAll: () => ipcRenderer.invoke('settings:getAll'),
     set: (key, value) => ipcRenderer.invoke('settings:set', key, value)

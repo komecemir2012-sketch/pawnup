@@ -1,3 +1,4 @@
+import { trInsights } from './parts/insights'
 import { trLessons } from './parts/lessons'
 import { trOpenings } from './parts/openings'
 import { trReview } from './parts/review'
@@ -278,7 +279,8 @@ export const tr = {
   'coming.tools': 'Koordinat antrenörü, görüş alıştırmaları, model oyunlar, sözlük, tahta editörü ve odak modu.',
   ...trReview,
   ...trOpenings,
-  ...trLessons
+  ...trLessons,
+  ...trInsights
 } as const
 
 export type TKey = keyof typeof tr

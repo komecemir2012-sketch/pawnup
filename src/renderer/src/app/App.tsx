@@ -6,9 +6,9 @@ import { disposeEngines } from '@/engine/engines'
 import { EndgameScreen } from '@/features/endgames/EndgameScreen'
 import { EndgamesHub } from '@/features/endgames/EndgamesHub'
 import { HomeScreen } from '@/features/home/HomeScreen'
-import { ComingSoon } from '@/features/placeholder/ComingSoon'
 import { PlayScreen } from '@/features/play/PlayScreen'
 import { AnalysisScreen } from '@/features/analysis/AnalysisScreen'
+import { InsightsScreen } from '@/features/insights/InsightsScreen'
 import { LessonScreen } from '@/features/lessons/LessonScreen'
 import { LessonsHub } from '@/features/lessons/LessonsHub'
 import { LibraryScreen } from '@/features/library/LibraryScreen'
@@ -27,6 +27,14 @@ import { TrainScreen } from '@/features/puzzles/TrainScreen'
 import { ReviewScreen as GameReviewScreen } from '@/features/review/ReviewScreen'
 import { SelfTestScreen } from '@/features/review/SelfTestScreen'
 import { SettingsScreen } from '@/features/settings/SettingsScreen'
+import { CoordsScreen } from '@/features/tools/CoordsScreen'
+import { EditorScreen } from '@/features/tools/EditorScreen'
+import { GlossaryScreen } from '@/features/tools/GlossaryScreen'
+import { GuessHub, GuessScreen } from '@/features/tools/GuessScreen'
+import { ToolsHub } from '@/features/tools/ToolsHub'
+import { useFocus } from '@/features/tools/toolStore'
+import { VisionScreen } from '@/features/tools/VisionScreen'
+import { useT } from '@/i18n'
 import { applyPieceSet } from '@/lib/pieceSets'
 import { useProfile } from '@/store/profile'
 import { useSettings } from '@/store/settings'
@@ -37,6 +45,8 @@ export function App(): React.JSX.Element {
   const theme = useSettings((s) => s.theme)
   const pieceSet = useSettings((s) => s.pieceSet)
   const lang = useSettings((s) => s.language)
+  const focus = useFocus()
+  const t = useT()
 
   useEffect(() => {
     void useSettings.getState().load()
@@ -53,6 +63,15 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     document.documentElement.lang = lang
   }, [lang])
+  // odak modu: Esc ile çıkılır
+  useEffect(() => {
+    if (!focus.on) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') useFocus.getState().set(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [focus.on])
 
   if (!loaded) {
     return (
@@ -64,8 +83,13 @@ export function App(): React.JSX.Element {
 
   return (
     <HashRouter>
-      <div className="app">
-        <Sidebar />
+      <div className={`app ${focus.on ? 'focus' : ''}`} data-focus={focus.on ? '1' : '0'}>
+        {!focus.on && <Sidebar />}
+        {focus.on && (
+          <button className="btn small focus-exit" onClick={() => focus.set(false)} data-testid="focus-exit">
+            {t('tool.focusExit')}
+          </button>
+        )}
         <main className="main">
           <Routes>
             <Route path="/" element={<HomeScreen />} />
@@ -94,8 +118,14 @@ export function App(): React.JSX.Element {
             <Route path="/openings/rep/:id/train" element={<RepTrainScreen />} />
             <Route path="/endgames" element={<EndgamesHub />} />
             <Route path="/endgames/:id" element={<EndgameScreen />} />
-            <Route path="/insights" element={<ComingSoon section="nav.insights" description="coming.insights" phase={6} icon="insights" />} />
-            <Route path="/tools" element={<ComingSoon section="nav.tools" description="coming.tools" phase={6} icon="tools" />} />
+            <Route path="/insights" element={<InsightsScreen />} />
+            <Route path="/tools" element={<ToolsHub />} />
+            <Route path="/tools/coords" element={<CoordsScreen />} />
+            <Route path="/tools/vision" element={<VisionScreen />} />
+            <Route path="/tools/guess" element={<GuessHub />} />
+            <Route path="/tools/guess/:id" element={<GuessScreen />} />
+            <Route path="/tools/glossary" element={<GlossaryScreen />} />
+            <Route path="/tools/editor" element={<EditorScreen />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

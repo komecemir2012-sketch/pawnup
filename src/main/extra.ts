@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import type { RepertoireInput } from '../shared/api'
 import type { Quality } from '../shared/srs'
 import { isOpenDeck, type ExtraStore } from './extraStore'
+import type { StatsStore } from './statsStore'
 
 export { createExtraStore } from './extraStore'
 
@@ -11,7 +12,8 @@ const isStr = (v: unknown, max: number): v is string => typeof v === 'string' &&
 const isKey = (v: unknown): v is string => typeof v === 'string' && /^[\w.:-]{1,120}$/.test(v)
 
 /** Aşama 4-6 IPC uçları. Tüm girdiler doğrulanır. */
-export function registerExtraIpc(store: ExtraStore): void {
+export function registerExtraIpc(store: ExtraStore, stats: StatsStore): void {
+  ipcMain.handle('stats:raw', () => stats.raw())
   ipcMain.handle('repertoires:list', () => store.repList())
   ipcMain.handle('repertoires:get', (_e, id: unknown) => (isNum(id) ? store.repGet(id) : null))
   ipcMain.handle('repertoires:create', (_e, input: RepertoireInput) => {
