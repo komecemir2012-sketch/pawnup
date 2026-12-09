@@ -54,7 +54,7 @@ linux:
 # ─────────────────────────────────────────────────────────────────────────────
 # Microsoft Store paketi (MSIX/AppX). Üret: `npm run dist:store` → dist/PawnUp-Store-<sürüm>.appx
 # Değerler Partner Center → PawnUp → Ürün yönetimi → Ürün kimliği (Product identity) sayfasından (2026-12-09)
-# (Product identity) sayfasından birebir kopyala. Ayrıntı: store/PARTNER_CENTER.md
+# Ayrıntı: store/PARTNER_CENTER.md
 # Store paketi imzasız üretilir; Store yükleme sırasında Microsoft sertifikasıyla imzalar.
 # ─────────────────────────────────────────────────────────────────────────────
 appx:
