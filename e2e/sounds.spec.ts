@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 /**
  * Ses efektleri: her tür, gerçek Chromium WebAudio'sunda (OfflineAudioContext) çizilir.
- * Kırpılma yok, duyulabilir, taş sesleri kısa; mat sesi diğerlerinden belirgin uzun.
+ * Kırpılma yok, duyulabilir, taş sesleri kısa; mat sesi diğerlerinden belirgin uzun (üç vuruş).
  */
 import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
@@ -51,5 +51,5 @@ test('ses efektleri kırpılmadan ve ayırt edilebilir çiziliyor', async () => 
   }
   expect(stats.move.durMs).toBeLessThan(150)
   expect(stats.capture.peak).toBeGreaterThan(stats.move.peak)
-  expect(stats.mate.durMs).toBeGreaterThan(stats.check.durMs + 400)
+  expect(stats.mate.durMs).toBeGreaterThan(stats.check.durMs + 150)
 })

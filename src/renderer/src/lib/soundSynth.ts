@@ -5,6 +5,7 @@
  * Taş sesi "modal" sentezle yapılır: çok kısa, yumuşatılmış bir gürültü darbesi (taşın tahtaya değmesi)
  * birkaç dar bant geçiren rezonatörü uyarır (tahta ve taşın gövde tınıları). Sonuç tiz bir "cıt" değil,
  * tok ve kısa bir ahşap "tak" sesidir. Her çalışta perde ±%4 oynar; aynı ses tekrar tekrar çalınca yormaz.
+ * Emir'in isteği (2026-12-09): zil/çan/nota yok; bütün sesler tok vuruşların sayısı, sertliği ve perdesiyle ayrılır.
  */
 export type SoundKind =
   | 'move'
@@ -67,26 +68,6 @@ function knock(ac: BaseAudioContext, out: AudioNode, t: number, gain: number, pi
   src.start(t)
 }
 
-/** Yumuşak, çan benzeri nota (temel + hafif üst harmonik, üstel sönüm). */
-function bell(ac: BaseAudioContext, out: AudioNode, t: number, freq: number, gain: number, dur: number): void {
-  for (const [mult, g] of [
-    [1, 1],
-    [2.01, 0.25],
-    [3.02, 0.08]
-  ] as const) {
-    const osc = ac.createOscillator()
-    osc.type = 'sine'
-    osc.frequency.value = freq * mult
-    const env = ac.createGain()
-    env.gain.setValueAtTime(0.0001, t)
-    env.gain.exponentialRampToValueAtTime(gain * g * 1.6, t + 0.012)
-    env.gain.exponentialRampToValueAtTime(0.0001, t + dur / mult)
-    osc.connect(env).connect(out)
-    osc.start(t)
-    osc.stop(t + dur + 0.05)
-  }
-}
-
 /** Alçak, yumuşak "dum" (hata). */
 function thud(ac: BaseAudioContext, out: AudioNode, t: number, gain: number): void {
   const osc = ac.createOscillator()
@@ -125,29 +106,27 @@ export function renderSound(ac: BaseAudioContext, out: AudioNode, t: number, kin
       knock(ac, lp, t + 0.11, 0.5, p * 0.9, 0.25, rand)
       break
     case 'check':
-      knock(ac, lp, t, 0.55, p, 0.35, rand)
-      bell(ac, lp, t + 0.015, 880, 0.08, 0.35)
+      // daha sert, biraz tiz vuruş + kısa yankı
+      knock(ac, lp, t, 0.7, p * 1.18, 0.75, rand)
+      knock(ac, lp, t + 0.05, 0.25, p * 1.18, 0.4, rand)
       break
     case 'promote':
-      knock(ac, lp, t, 0.55, p, 0.25, rand)
-      bell(ac, lp, t + 0.03, 784, 0.07, 0.3)
-      bell(ac, lp, t + 0.13, 1175, 0.07, 0.45)
+      knock(ac, lp, t, 0.5, p, 0.25, rand)
+      knock(ac, lp, t + 0.08, 0.55, p * 1.25, 0.5, rand)
       break
     case 'mate':
-      // belirgin farklı: sert vuruş + alçalan ve oturan üç nota (Do minör'den Do'ya)
-      knock(ac, lp, t, 0.75, p * 0.92, 0.8, rand)
-      bell(ac, lp, t + 0.06, 622, 0.09, 0.6)
-      bell(ac, lp, t + 0.24, 523, 0.09, 0.6)
-      bell(ac, lp, t + 0.42, 392, 0.1, 0.8)
-      bell(ac, lp, t + 0.42, 262, 0.08, 1.2)
+      // belirgin farklı: alçalan, giderek ağırlaşan üç tok vuruş
+      knock(ac, lp, t, 0.7, p * 1.1, 0.8, rand)
+      knock(ac, lp, t + 0.14, 0.75, p * 0.9, 0.8, rand)
+      knock(ac, lp, t + 0.3, 0.9, p * 0.72, 0.9, rand)
       break
     case 'gameStart':
-      bell(ac, lp, t, 523, 0.07, 0.35)
-      bell(ac, lp, t + 0.11, 784, 0.07, 0.5)
+      knock(ac, lp, t, 0.45, p * 1.1, 0.2, rand)
+      knock(ac, lp, t + 0.1, 0.45, p * 1.1, 0.2, rand)
       break
     case 'gameEnd':
-      bell(ac, lp, t, 659, 0.07, 0.5)
-      bell(ac, lp, t + 0.14, 523, 0.07, 0.8)
+      knock(ac, lp, t, 0.55, p * 0.85, 0.4, rand)
+      knock(ac, lp, t + 0.16, 0.6, p * 0.75, 0.4, rand)
       break
     case 'lowTime':
       knock(ac, lp, t, 0.4, 1.6, 0.6, rand)
