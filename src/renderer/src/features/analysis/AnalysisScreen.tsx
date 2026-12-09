@@ -148,11 +148,11 @@ export function AnalysisScreen(): React.JSX.Element {
   }, [currentId])
 
   const shapes = useMemo<DrawShape[]>(() => {
-    const best = engine.lines[0]
-    if (!engineOn || !best) return []
-    const [orig, dest] = uciKeys(best.uci)
+    // Ok yalnızca kararlı en iyi hamleyi gösterir; motor derinleşirken zıplamaz.
+    if (!engineOn || !engine.arrow) return []
+    const [orig, dest] = uciKeys(engine.arrow)
     return [{ orig, dest, brush: 'paleBlue' }]
-  }, [engine.lines, engineOn])
+  }, [engine.arrow, engineOn])
 
   const opening = useMemo(() => {
     const path = pathTo(tree, node.id)
@@ -224,7 +224,7 @@ export function AnalysisScreen(): React.JSX.Element {
   const isRoot = node.parent === null
 
   return (
-    <div className="play-screen analysis-screen" data-testid="analysis-screen" data-fen={fen} data-node={node.id}>
+    <div className="play-screen analysis-screen" data-testid="analysis-screen" data-fen={fen} data-node={node.id} data-arrow={engineOn ? (engine.arrow ?? '') : ''} data-depth={engine.depth}>
       <div className="board-column" ref={colRef}>
         <div className="board-stack" style={{ width: size + EVAL_W + 6 }}>
           <div className="board-row">
