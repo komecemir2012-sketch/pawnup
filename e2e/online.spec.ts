@@ -490,6 +490,15 @@ test('dereceli eşleşme, puan değişimi, profil ve maç izleme', async () => {
     await expect(page.getByTestId('live-seek')).toHaveAttribute('data-state', 'idle')
     await expect.poll(() => queue.has('izleyen-id')).toBe(false)
 
+    // rakip yoksa bot: "Hemen botla oyna" kuyruktan çıkarır, puana yakın botla puansız yerel oyun başlar
+    await page.getByTestId('seek-3+0').click()
+    await expect(page.getByTestId('live-seek')).toContainText('botla oynarsın')
+    await page.getByTestId('seek-bot-now').click()
+    await expect(page.getByTestId('bar-top')).toContainText('Bot 1500', { timeout: 10_000 })
+    await expect.poll(() => queue.has('izleyen-id')).toBe(false)
+    await page.getByTestId('nav-online').click()
+    await expect(page.getByTestId('online-username')).toHaveText('izleyen')
+
     // rakip kuyrukta bekliyor → eşleşme, dereceli oyun açılır (önceki testlerden kalan oyunlar kapanır)
     for (const x of games) if (x.status === 'active' || x.status === 'waiting') x.status = 'aborted'
     expect(liveFn('rakip-id', { op: 'seek', tc: '5+3' })[1]).toMatchObject({ value: { gameId: null } })

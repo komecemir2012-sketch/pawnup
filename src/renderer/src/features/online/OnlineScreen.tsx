@@ -7,6 +7,9 @@ import { api } from '@/lib/api'
 import { ConfirmDialog } from '@/components/Modal'
 import { toast } from '@/store/toast'
 import { RatingsRow } from './parts'
+import { CUSTOM_BOT_ID } from '@/engine/personalities'
+import { usePlay } from '@/features/play/playStore'
+import { categoryOf } from '@shared/liveGame'
 
 /** Çevrimiçi hesap ekranı: giriş, kayıt (e-postaya gelen 6 haneli kodla doğrulama), şifre sıfırlama. */
 export function OnlineScreen(): React.JSX.Element {
@@ -103,7 +106,7 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
         />
       )}
       <MyGames />
-      <Seek />
+      <Seek profile={profile} username={status.user.username} />
       <FriendPlay />
     </>
   )
@@ -142,9 +145,17 @@ function MyGames(): React.JSX.Element | null {
 }
 
 const SEEK_EVERY_MS = 2_000
+/** Bu sürede insan rakip çıkmazsa oyuncu puanına yakın bir botla oynar (Emir'in isteği, 2026-12-09) */
+export const BOT_FALLBACK_MS = 30_000
 
-/** Dereceli eşleşme: süre seç, uygulama kuyrukta 2 sn'de bir "buradayım" der, eşleşince oyuna geçer. */
-function Seek(): React.JSX.Element {
+/** Bot gücü: çevrimiçi puana en yakın 50'lik, 400–3000 arası */
+export const botEloFor = (rating: number): number => Math.min(3000, Math.max(400, Math.round(rating / 50) * 50))
+
+/**
+ * Dereceli eşleşme: süre seç, uygulama kuyrukta 2 sn'de bir "buradayım" der, eşleşince oyuna geçer.
+ * 30 sn içinde rakip çıkmazsa kuyruktan çıkar ve puana yakın bir botla yerel (puansız) oyun başlatır.
+ */
+function Seek({ profile, username }: { profile: OnlineProfile | null; username: string }): React.JSX.Element {
   const t = useT()
   const nav = useNavigate()
   const [seeking, setSeeking] = useState<string | null>(null)
@@ -184,14 +195,39 @@ function Seek(): React.JSX.Element {
       setSeeking(null)
       return nav(`/online/game/${r.value.gameId}`)
     }
+    if (Date.now() - startedAt.current >= BOT_FALLBACK_MS) return playBot(tc)
     setTick((x) => x + 1)
     timer.current = setTimeout(() => void poll(tc), SEEK_EVERY_MS)
+  }
+
+  const startedAt = useRef(0)
+  const playBot = (tc: string): void => {
+    stop(true)
+    const x = LIVE_TIME_CONTROLS.find((c) => c.id === tc) ?? LIVE_TIME_CONTROLS[0]
+    const rating = profile?.ratings[categoryOf(x.initialMs, x.incrementMs)].rating ?? 1500
+    const elo = botEloFor(rating)
+    usePlay.getState().start({
+      mode: 'bot',
+      botId: CUSTOM_BOT_ID,
+      botElo: elo,
+      colorChoice: 'random',
+      timeControl: { id: x.id, initialMs: x.initialMs, incrementMs: x.incrementMs },
+      // çevrimiçi puanı etkilemez (sunucu yerel bot oyununu doğrulayamaz); yerel bot puanına da yazılmaz
+      rated: false,
+      startFen: null,
+      whiteName: username,
+      blackName: username,
+      autoFlip: false
+    })
+    toast(t('seek.botFallback', { elo }))
+    nav('/play')
   }
 
   const start = (tc: string): void => {
     setError(null)
     setSeeking(tc)
     setSince(Date.now())
+    startedAt.current = Date.now()
     timer.current = setTimeout(() => undefined, 0)
     void poll(tc)
   }
@@ -205,9 +241,13 @@ function Seek(): React.JSX.Element {
           <p className="notice" data-testid="seek-status">
             {t('seek.searching', { tc: seeking, s: Math.floor((Date.now() - since) / 1000) })}
           </p>
+          <p className="muted small">{t('seek.botHint', { s: Math.max(0, Math.ceil((BOT_FALLBACK_MS - (Date.now() - since)) / 1000)) })}</p>
           <div className="form-actions">
             <button className="btn" onClick={() => stop(true)} data-testid="seek-cancel">
               {t('seek.cancel')}
+            </button>
+            <button className="btn" onClick={() => playBot(seeking)} data-testid="seek-bot-now">
+              {t('seek.botNow')}
             </button>
           </div>
         </div>

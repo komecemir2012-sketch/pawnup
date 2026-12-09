@@ -74,6 +74,9 @@ Bkz. `supabase/README.md`.
   Dereceli oyun bitince (`act` başarılı ve `status = finished`) fonksiyon iki tarafın `ratings` satırını ve oyunun
   `white/black_rating`, `white/black_delta` alanlarını yazar. Oyun yalnızca bir kez bittiği için tek sefer çalışır.
   İptal (`abort`, ilk iki yarım hamle) puanı etkilemez. Davet oyunları puansız.
+- **Bot yedeği (Emir, 2026-12-09):** 30 sn içinde rakip çıkmazsa (ya da "Hemen botla oyna") uygulama kuyruktan çıkar ve
+  çevrimiçi puana en yakın 50'lik güçte (`botEloFor`, 400–3000) özel botla **yerel, puansız** oyun başlatır (`/play`).
+  Rakibin bot olduğu adında görünür ("Bot 1500"); çevrimiçi puanı etkilemez çünkü sunucu yerel oyunu doğrulayamaz.
 - **Profil:** `/online/player/:id` — üç kategoride puan (RD > 110 ise "?"), son 20 biten oyun.
 
 ## Maç izleme (aşama 4)
