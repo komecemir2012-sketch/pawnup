@@ -24,3 +24,15 @@ export const HAS_PROFILES = !WEB_LOCKED
 
 /** Bu bölüm o anki sürümde kilitli mi */
 export const isLocked = (pathname: string): boolean => WEB_LOCKED && pathname !== '/' && !webAllows(pathname)
+
+/**
+ * Telefon / tablet mi (Emir, 2026-12-09: telefonda Microsoft Store "indir" düğmeleri görünmesin;
+ * telefon uygulaması gelince buraya mağaza bağlantısı konur). iPadOS masaüstü gibi görünür: dokunmatik Mac = iPad.
+ */
+export function isPhoneUA(ua: string, touchPoints = 0): boolean {
+  return /Android|iPhone|iPad|iPod|Mobile|Windows Phone|Opera Mini|IEMobile/i.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1)
+}
+export const IS_PHONE = typeof navigator !== 'undefined' && isPhoneUA(navigator.userAgent, navigator.maxTouchPoints ?? 0)
+
+/** Windows uygulamasını indirme düğmeleri: yalnızca web'de ve telefon dışında */
+export const SHOW_STORE = WEB_LOCKED && !IS_PHONE

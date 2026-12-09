@@ -7,6 +7,7 @@ import { api } from '@/lib/api'
 import { useSettings } from '@/store/settings'
 import { AUTH_VIEW_KEY, AuthForms } from '@/features/online/OnlineScreen'
 import { StoreButton } from './AppOnly'
+import { IS_PHONE } from '@/lib/platform'
 
 /** Web sürümünün tarayıcıdaki oturum değişikliği olayı (`src/web/cloud.ts` yayınlar) */
 export const CLOUD_CHANGED = 'pawnup:cloud-changed'
@@ -96,9 +97,11 @@ function WebSignIn({ onDone }: { onDone: () => Promise<void> }): React.JSX.Eleme
             </p>
           )}
         </section>
-        <div className="web-signin-store">
-          <StoreButton className="btn ghost" />
-        </div>
+        {!IS_PHONE && (
+          <div className="web-signin-store">
+            <StoreButton className="btn ghost" />
+          </div>
+        )}
       </main>
     </div>
   )

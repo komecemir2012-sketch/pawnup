@@ -5,7 +5,7 @@ import { Logo } from '@/components/Logo'
 import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { useT, type TKey } from '@/i18n'
 import { useAccount } from '@/store/account'
-import { HAS_PROFILES, IS_WEB, isLocked, WEB_LOCKED } from '@/lib/platform'
+import { HAS_PROFILES, IS_WEB, isLocked, WEB_LOCKED, IS_PHONE, SHOW_STORE } from '@/lib/platform'
 import { StoreButton } from '@/features/web/AppOnly'
 import { STORE_URL } from '@shared/appMeta'
 
@@ -144,7 +144,13 @@ function TabBar({ open, onMore }: { open: boolean; onMore: () => void }): React.
           <span>{t(tab.label)}</span>
         </NavLink>
       ))}
-      {WEB_LOCKED && (
+      {WEB_LOCKED && IS_PHONE && (
+        <NavLink to="/online/watch" className={({ isActive }) => `tab ${isActive && !open ? 'active' : ''}`} data-testid="tab-watch">
+          <Icon name="eye" size={24} />
+          <span>{t('web.watchShort')}</span>
+        </NavLink>
+      )}
+      {SHOW_STORE && (
         <a className="tab tab-store" href={STORE_URL} target="_blank" rel="noopener noreferrer" data-testid="tab-store">
           <Icon name="download" size={24} />
           <span>{t('web.getAppShort')}</span>

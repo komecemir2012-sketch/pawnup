@@ -205,7 +205,7 @@ export function PlayScreen(): React.JSX.Element {
   }
 
   return (
-    <div className="play-screen">
+    <div className="play-screen" data-phase={s.status}>
       <div className="board-column" ref={colRef}>
         <div className="board-stack" style={{ width: size + (evalOn ? EVAL_W + 6 : 0) }}>
           {bar(topSide, 'bar-top')}
