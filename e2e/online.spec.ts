@@ -16,6 +16,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { appInfo, clickSquare, launchApp, ROOT } from './helpers'
 import { applyAction, categoryOf, makeInviteCode, normalizeInviteCode, START_FEN, type GameRow } from '../supabase/functions/_shared/liveGame'
+import { rateGame } from '../supabase/functions/_shared/glicko2'
 
 // ---- sahte Supabase -------------------------------------------------------------
 interface FakeUser {
@@ -28,23 +29,70 @@ interface FakeUser {
 const users: FakeUser[] = []
 const requests: string[] = []
 const CODE = '123456'
-type FakeGame = GameRow & { invite_code: string | null; category: string; created_at: string }
+type FakeGame = GameRow & {
+  invite_code: string | null
+  category: string
+  created_at: string
+  rated: boolean
+  white_rating: number | null
+  black_rating: number | null
+  white_delta: number | null
+  black_delta: number | null
+}
+type FakeRating = { rating: number; rd: number; vol: number; games: number }
+const ratings = new Map<string, FakeRating>()
+const ratingOf = (uid: string, cat: string): FakeRating => {
+  const k = `${uid}|${cat}`
+  if (!ratings.has(k)) ratings.set(k, { rating: 1500, rd: 350, vol: 0.06, games: 0 })
+  return ratings.get(k)!
+}
+const queue = new Map<string, { tc: string; at: number }>()
+const TCS: Record<string, [number, number]> = { '5+3': [300_000, 3_000], '3+0': [180_000, 0] }
+function newGame(white: string | null, black: string | null, tc: string, extra: Partial<FakeGame> = {}): FakeGame {
+  const [ini, inc] = TCS[tc] ?? TCS['5+3']
+  const g: FakeGame = {
+    id: `g${games.length + 1}`, white_id: white, black_id: black, status: 'waiting',
+    initial_ms: ini, increment_ms: inc, fen: START_FEN, moves: [], ply: 0, white_ms: ini, black_ms: ini, last_move_at: null,
+    draw_offer: null, result: null, termination: null, ended_at: null, invite_code: null, category: categoryOf(ini, inc),
+    created_at: new Date().toISOString(), rated: false, white_rating: null, black_rating: null, white_delta: null, black_delta: null,
+    ...extra
+  }
+  games.push(g)
+  return g
+}
 const games: FakeGame[] = []
 
 /** Sahte live-game fonksiyonu: gerçek kurallar (_shared/liveGame.ts) ile. */
 function liveFn(userId: string, body: Record<string, any>): [number, Record<string, unknown>] {
-  const now = Date.now()
   if (body.op === 'create') {
-    const tc = { '5+3': [300_000, 3_000], '3+0': [180_000, 0] }[body.tc as string] ?? [300_000, 3_000]
     const color = body.color === 'b' ? 'b' : 'w'
-    const g: FakeGame = {
-      id: `g${games.length + 1}`, white_id: color === 'w' ? userId : null, black_id: color === 'b' ? userId : null, status: 'waiting',
-      initial_ms: tc[0], increment_ms: tc[1], fen: START_FEN, moves: [], ply: 0, white_ms: tc[0], black_ms: tc[0], last_move_at: null,
-      draw_offer: null, result: null, termination: null, ended_at: null, invite_code: makeInviteCode(), category: categoryOf(tc[0], tc[1]),
-      created_at: new Date(now).toISOString()
-    }
-    games.push(g)
+    const g = newGame(color === 'w' ? userId : null, color === 'b' ? userId : null, body.tc, { invite_code: makeInviteCode() })
     return [200, { ok: true, value: { gameId: g.id, code: g.invite_code } }]
+  }
+  if (body.op === 'seek') {
+    const mine = games.find((g) => g.status === 'active' && (g.white_id === userId || g.black_id === userId))
+    if (mine) {
+      queue.delete(userId)
+      return [200, { ok: true, value: { gameId: mine.id } }]
+    }
+    const opp = [...queue.entries()].find(([u, q]) => u !== userId && q.tc === body.tc)
+    if (!opp) {
+      queue.set(userId, { tc: body.tc, at: Date.now() })
+      return [200, { ok: true, value: { gameId: null } }]
+    }
+    queue.delete(opp[0])
+    queue.delete(userId)
+    const cat = categoryOf(...(TCS[body.tc] ?? TCS['5+3']))
+    // sahte sunucuda renk sabit: kuyrukta bekleyen beyaz
+    const g = newGame(opp[0], userId, body.tc, {
+      status: 'active', rated: true, last_move_at: new Date().toISOString(),
+      white_rating: ratingOf(opp[0], cat).rating, black_rating: ratingOf(userId, cat).rating
+    })
+    return [200, { ok: true, value: { gameId: g.id } }]
+  }
+  if (body.op === 'unseek') {
+    queue.delete(userId)
+    return [200, { ok: true }]
   }
   if (body.op === 'join') return joinGame(normalizeInviteCode(body.code), userId)
   if (body.op === 'cancel') {
@@ -69,6 +117,14 @@ function actOn(gameId: string, userId: string, action: any): [number, Record<str
   const r = applyAction(g, action, userId, Date.now())
   if (!r.ok) return [400, { ok: false, error: r.error }]
   Object.assign(g, r.patch)
+  if (g.rated && g.status === 'finished' && g.result && g.white_id && g.black_id) {
+    const w = ratingOf(g.white_id, g.category)
+    const b = ratingOf(g.black_id, g.category)
+    const res = rateGame(w, b, g.result)
+    Object.assign(g, { white_rating: w.rating, black_rating: b.rating, white_delta: res.whiteDelta, black_delta: res.blackDelta })
+    Object.assign(w, res.white, { games: w.games + 1 })
+    Object.assign(b, res.black, { games: b.games + 1 })
+  }
   return [200, { ok: true, value: g }]
 }
 const uidFrom = (auth: string | undefined): string | null => {
@@ -120,16 +176,29 @@ function startFake(): Promise<Server> {
         return json(st, { ...out, server_now: Date.now() })
       }
       if (req.method === 'GET' && url.pathname === '/rest/v1/games') {
-        const id = url.searchParams.get('id')?.replace(/^eq\./, '')
-        let rows = games.filter((g) => (id ? g.id === id : g.white_id === uid || g.black_id === uid))
-        if (url.searchParams.get('status')) rows = rows.filter((g) => g.status === 'waiting' || g.status === 'active')
+        const q = url.searchParams
+        const eq = (k: string): string | null => q.get(k)?.replace(/^eq\./, '') ?? null
+        let rows = [...games]
+        const id = eq('id')
+        if (id) rows = rows.filter((g) => g.id === id)
+        const st = q.get('status')
+        if (st?.startsWith('eq.')) rows = rows.filter((g) => g.status === st.slice(3))
+        else if (st?.startsWith('in.')) rows = rows.filter((g) => st.slice(4, -1).split(',').includes(g.status))
+        const or = q.get('or')?.match(/white_id\.eq\.([^,)]+)/)
+        if (or) rows = rows.filter((g) => g.white_id === or[1] || g.black_id === or[1])
         // RLS taklidi: bekleyen oyunu yalnızca oyuncular görür
         rows = rows.filter((g) => g.status !== 'waiting' || g.white_id === uid || g.black_id === uid)
+        rows.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : b.id.localeCompare(a.id)))
         return json(200, rows)
       }
       if (req.method === 'GET' && url.pathname === '/rest/v1/profiles') {
-        const ids = (url.searchParams.get('id') ?? '').replace(/^in\.\(|\)$/g, '').split(',')
-        return json(200, users.filter((u) => ids.includes(u.id)).map((u) => ({ id: u.id, username: u.username })))
+        const raw = url.searchParams.get('id') ?? ''
+        const ids = raw.startsWith('eq.') ? [raw.slice(3)] : raw.replace(/^in\.\(|\)$/g, '').split(',')
+        return json(200, users.filter((u) => ids.includes(u.id)).map((u) => ({ id: u.id, username: u.username, created_at: '2026-12-09T10:00:00Z' })))
+      }
+      if (req.method === 'GET' && url.pathname === '/rest/v1/ratings') {
+        const u = url.searchParams.get('user_id')?.replace(/^eq\./, '') ?? ''
+        return json(200, ['blitz', 'rapid', 'classical'].map((c) => ({ category: c, ...ratingOf(u, c) })))
       }
       switch (`${req.method} ${url.pathname}`) {
         case 'POST /rest/v1/rpc/username_available':
@@ -377,6 +446,69 @@ test('koda katılma arayüzden: geçersiz kod hata gösterir, küçük harf/boş
     await page.getByTestId('live-join-btn').click()
     await expect(page.getByTestId('live-game')).toHaveAttribute('data-status', 'active', { timeout: 10_000 })
     await expect(page.getByTestId('live-bar-top')).toContainText('rakip')
+    expect(errors).toEqual([])
+    await app.close()
+  } finally {
+    rmSync(userData, { recursive: true, force: true })
+  }
+})
+
+test('dereceli eşleşme, puan değişimi, profil ve maç izleme', async () => {
+  for (const u of [
+    { id: 'rakip-id', email: 'rakip@ornek.com', password: 'guclusifre1', username: 'rakip', confirmed: true },
+    { id: 'izleyen-id', email: 'izleyen@ornek.com', password: 'guclusifre1', username: 'izleyen', confirmed: true },
+    { id: 'x-id', email: 'x@ornek.com', password: 'guclusifre1', username: 'oyuncu_x', confirmed: true },
+    { id: 'y-id', email: 'y@ornek.com', password: 'guclusifre1', username: 'oyuncu_y', confirmed: true }
+  ]) {
+    if (!users.some((x) => x.id === u.id)) users.push(u)
+  }
+  const userData = mkdtempSync(join(tmpdir(), 'pawnup-match-'))
+  try {
+    const { app, page, errors } = await launchOnline(userData)
+    await page.getByTestId('nav-online').click()
+    await page.getByTestId('online-email').fill('izleyen@ornek.com')
+    await page.getByTestId('online-password').fill('guclusifre1')
+    await page.getByTestId('online-submit').click()
+    await expect(page.getByTestId('online-username')).toHaveText('izleyen')
+    await expect(page.getByTestId('online-ratings-blitz')).toContainText('1500?')
+
+    // kuyrukta kimse yok → aranıyor; iptal edilebilir
+    await page.getByTestId('seek-3+0').click()
+    await expect(page.getByTestId('live-seek')).toHaveAttribute('data-state', 'seeking')
+    await page.getByTestId('seek-cancel').click()
+    await expect(page.getByTestId('live-seek')).toHaveAttribute('data-state', 'idle')
+    await expect.poll(() => queue.has('izleyen-id')).toBe(false)
+
+    // rakip kuyrukta bekliyor → eşleşme, dereceli oyun açılır (önceki testlerden kalan oyunlar kapanır)
+    for (const x of games) if (x.status === 'active' || x.status === 'waiting') x.status = 'aborted'
+    expect(liveFn('rakip-id', { op: 'seek', tc: '5+3' })[1]).toMatchObject({ value: { gameId: null } })
+    await page.getByTestId('seek-5+3').click()
+    await expect(page.getByTestId('live-game')).toHaveAttribute('data-status', 'active', { timeout: 10_000 })
+    await expect(page.getByTestId('live-bar-top')).toContainText('rakip (1500)')
+    await expect(page.getByTestId('live-game')).toContainText('Dereceli')
+    await page.getByTestId('live-resign').click()
+    await page.getByTestId('confirm-yes').click()
+    await expect(page.getByTestId('live-rating-change')).toContainText('−')
+
+    // profil: puan düştü, oyun listede
+    await page.getByTestId('live-back').click()
+    await page.getByTestId('online-my-profile').click()
+    await expect(page.getByTestId('player-name')).toHaveText('izleyen')
+    await expect(page.getByTestId('player-ratings-blitz')).not.toContainText('1500')
+    await expect(page.getByTestId('player-games')).toContainText('Yenilgi')
+
+    // maç izleme: başka iki oyuncunun süren oyunu
+    const g = newGame('x-id', 'y-id', '5+3', { status: 'active', rated: true, last_move_at: new Date().toISOString(), white_rating: 1500, black_rating: 1500 })
+    await page.getByTestId('nav-online').click()
+    await page.getByTestId('online-watch-link').click()
+    await expect(page.getByTestId('watch-item').first()).toContainText('oyuncu_x')
+    await page.getByTestId('watch-open').first().click()
+    await expect(page.getByTestId('live-spectating')).toBeVisible()
+    await expect(page.getByTestId('live-resign')).toHaveCount(0)
+    expect(actOn(g.id, 'x-id', { type: 'move', uci: 'e2e4', ply: 0 })[0]).toBe(200)
+    await expect(page.getByTestId('live-game')).toHaveAttribute('data-ply', '1', { timeout: 10_000 })
+    expect(actOn(g.id, 'y-id', { type: 'resign' })[0]).toBe(200)
+    await expect(page.getByTestId('live-result')).toContainText('Beyaz kazandı', { timeout: 10_000 })
     expect(errors).toEqual([])
     await app.close()
   } finally {

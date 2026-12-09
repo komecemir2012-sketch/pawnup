@@ -61,9 +61,18 @@ export interface LivePlayer {
 }
 
 /** Uygulamanın gördüğü canlı oyun: `games` satırı + oyuncu adları + sunucu saatine göre düzeltme. */
+export type RatingCategory = 'blitz' | 'rapid' | 'classical'
+
 export interface LiveGame extends GameRow {
   invite_code: string | null
-  category: 'blitz' | 'rapid' | 'classical'
+  category: RatingCategory
+  /** dereceli mi (eşleşmeyle açılan oyunlar dereceli, davetler değil) */
+  rated: boolean
+  /** oyun başındaki puanlar ve bitince değişim (yalnızca dereceli) */
+  white_rating: number | null
+  black_rating: number | null
+  white_delta: number | null
+  black_delta: number | null
   white: LivePlayer | null
   black: LivePlayer | null
   /** yerel saat − sunucu saati (ms, yaklaşık); saat gösteriminde kullanılır */
@@ -71,6 +80,21 @@ export interface LiveGame extends GameRow {
 }
 
 export type LiveColorChoice = 'w' | 'b' | 'random'
+
+export interface OnlineRating {
+  rating: number
+  rd: number
+  games: number
+}
+
+/** Çevrimiçi oyuncu profili: puanlar ve son biten oyunlar */
+export interface OnlineProfile {
+  id: string
+  username: string
+  createdAt: string
+  ratings: Record<RatingCategory, OnlineRating>
+  recent: LiveGame[]
+}
 
 export interface LiveApi {
   /** Davet oluşturur: arkadaşına verilecek 6 karakterlik kod */
@@ -86,6 +110,15 @@ export interface LiveApi {
   unwatch(gameId: string): Promise<void>
   /** Ana süreçten gelen güncellemeler; dönen fonksiyon aboneliği kaldırır */
   onGame(cb: (game: LiveGame) => void): () => void
+  /** Dereceli eşleşme: kuyruğa girer / kuyrukta "buradayım" der. Eşleşince oyun kimliği döner. Uygulama 2 sn'de bir çağırır. */
+  seek(tc: string): Promise<CloudResult<{ gameId: string | null }>>
+  unseek(): Promise<void>
+  /** Oyuncu profili (kimlik verilmezse kendi profilim) */
+  profile(userId?: string): Promise<CloudResult<OnlineProfile>>
+  /** İzlenebilir canlı maçlar (en yeni önce) */
+  liveGames(): Promise<CloudResult<LiveGame[]>>
+  /** İzlenen oyundaki izleyici sayısı (oyuncular hariç) */
+  onViewers(cb: (e: { gameId: string; count: number }) => void): () => void
 }
 
 export interface CloudApi {

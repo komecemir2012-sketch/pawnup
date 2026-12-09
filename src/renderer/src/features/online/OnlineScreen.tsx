@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CLOUD_PASSWORD_MIN, OTP_RE, USERNAME_RE, type CloudError, type CloudStatus, type LiveColorChoice, type LiveGame } from '@shared/cloud'
+import { CLOUD_PASSWORD_MIN, OTP_RE, USERNAME_RE, type CloudError, type CloudStatus, type LiveColorChoice, type LiveGame, type OnlineProfile } from '@shared/cloud'
 import { LIVE_TIME_CONTROLS, normalizeInviteCode } from '@shared/liveGame'
 import { useLang, useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/store/toast'
+import { RatingsRow } from './parts'
 
 /** Çevrimiçi hesap ekranı: giriş, kayıt (e-postaya gelen 6 haneli kodla doğrulama), şifre sıfırlama. */
 export function OnlineScreen(): React.JSX.Element {
@@ -53,25 +54,35 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
     toast(t('online.signedOut'))
     await onChange()
   }
+  const [profile, setProfile] = useState<OnlineProfile | null>(null)
+  useEffect(() => {
+    void api()
+      .cloud.live.profile()
+      .then((r) => r.ok && setProfile(r.value))
+  }, [])
   return (
     <>
       <section className="card" data-testid="online-account">
         <p className="muted small">{t('online.signedInAs')}</p>
         <h2 data-testid="online-username">{status.user.username}</h2>
         <p className="muted">{status.user.email}</p>
+        {profile && <RatingsRow ratings={profile.ratings} testId="online-ratings" />}
         <p className="muted small">{t('online.profileNote')}</p>
         <div className="form-actions">
+          <Link className="btn" to={`/online/player/${status.user.id}`} data-testid="online-my-profile">
+            {t('online.myProfile')}
+          </Link>
+          <Link className="btn" to="/online/watch" data-testid="online-watch-link">
+            {t('watch.title')}
+          </Link>
           <button className="btn" onClick={() => void signOut()} data-testid="online-signout">
             {t('online.signOut')}
           </button>
         </div>
       </section>
       <MyGames />
+      <Seek />
       <FriendPlay />
-      <section className="card">
-        <h2>{t('online.soonTitle')}</h2>
-        <p className="muted">{t('online.soonBody')}</p>
-      </section>
     </>
   )
 }
@@ -104,6 +115,94 @@ function MyGames(): React.JSX.Element | null {
           </li>
         ))}
       </ul>
+    </section>
+  )
+}
+
+const SEEK_EVERY_MS = 2_000
+
+/** Dereceli eşleşme: süre seç, uygulama kuyrukta 2 sn'de bir "buradayım" der, eşleşince oyuna geçer. */
+function Seek(): React.JSX.Element {
+  const t = useT()
+  const nav = useNavigate()
+  const [seeking, setSeeking] = useState<string | null>(null)
+  const [since, setSince] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const [, setTick] = useState(0)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const alive = useRef(true)
+
+  const stop = useCallback((tellServer: boolean) => {
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = null
+    setSeeking(null)
+    if (tellServer) void api().cloud.live.unseek()
+  }, [])
+
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+      if (timer.current) {
+        clearTimeout(timer.current)
+        void api().cloud.live.unseek()
+      }
+    }
+  }, [])
+
+  const poll = async (tc: string): Promise<void> => {
+    const r = await api().cloud.live.seek(tc)
+    if (!alive.current || timer.current === null) return
+    if (!r.ok) {
+      setError(t(errKey(r.error)))
+      return stop(true)
+    }
+    if (r.value.gameId) {
+      timer.current = null
+      setSeeking(null)
+      return nav(`/online/game/${r.value.gameId}`)
+    }
+    setTick((x) => x + 1)
+    timer.current = setTimeout(() => void poll(tc), SEEK_EVERY_MS)
+  }
+
+  const start = (tc: string): void => {
+    setError(null)
+    setSeeking(tc)
+    setSince(Date.now())
+    timer.current = setTimeout(() => undefined, 0)
+    void poll(tc)
+  }
+
+  return (
+    <section className="card" data-testid="live-seek" data-state={seeking ? 'seeking' : 'idle'}>
+      <h2>{t('seek.title')}</h2>
+      <p className="muted">{t('seek.intro')}</p>
+      {seeking ? (
+        <div>
+          <p className="notice" data-testid="seek-status">
+            {t('seek.searching', { tc: seeking, s: Math.floor((Date.now() - since) / 1000) })}
+          </p>
+          <div className="form-actions">
+            <button className="btn" onClick={() => stop(true)} data-testid="seek-cancel">
+              {t('seek.cancel')}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="tc-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+          {LIVE_TIME_CONTROLS.map((x) => (
+            <button key={x.id} className="btn" onClick={() => start(x.id)} data-testid={`seek-${x.id}`}>
+              {x.id}
+            </button>
+          ))}
+        </div>
+      )}
+      {error && (
+        <p className="form-error" role="alert" data-testid="seek-error">
+          {error}
+        </p>
+      )}
     </section>
   )
 }

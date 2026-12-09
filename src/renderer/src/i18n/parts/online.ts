@@ -32,8 +32,6 @@ export const trOnline = {
   'online.signOut': 'Çıkış yap',
   'online.signedOut': 'Çevrimiçi hesaptan çıkış yapıldı.',
   'online.welcome': 'Hoş geldin, {name}!',
-  'online.soonTitle': 'Yakında',
-  'online.soonBody': 'Rastgele rakiple eşleşme, çevrimiçi puan ve maç izleme bölümleri sıradaki güncellemelerde gelecek.',
   'online.profileNote': 'Çevrimiçi hesap bu yerel profile bağlanır. Başka bir profilde ayrı bir hesapla giriş yapabilirsin.',
   'online.guestTitle': 'Önce bir profil seç',
   'online.guestBody': 'Misafir oturumunda çevrimiçi hesap kullanılamaz. Misafir ilerlemeni profil olarak kaydedip tekrar dene.',
@@ -117,5 +115,38 @@ export const trOnline = {
   'live.term.timeoutVsInsufficient': 'Süre bitti, ama rakip mat edemez',
   'live.term.abort': 'İptal',
   'live.term.cancel': 'İptal',
-  'live.analyze': 'Analiz tahtasında aç'
+  'live.analyze': 'Analiz tahtasında aç',
+  'live.rated': 'Dereceli',
+  'live.result.whiteWins': 'Beyaz kazandı.',
+  'live.result.blackWins': 'Siyah kazandı.',
+  'live.ratingChange': 'Puanın: {rating} ({delta})',
+  'live.viewers': '{n} izleyici',
+  'live.spectating': 'İzliyorsun',
+  'live.toPlayer': 'Oyuncunun profili',
+
+  'online.myProfile': 'Profilim',
+  'online.gamesCount': '{n} oyun',
+  'online.cat.blitz': 'Blitz',
+  'online.cat.rapid': 'Rapid',
+  'online.cat.classical': 'Klasik',
+
+  'seek.title': 'Oyun bul',
+  'seek.intro': 'Bir süre seç, sana yakın puanlı bir rakiple dereceli oyun başlasın.',
+  'seek.searching': '{tc} için rakip aranıyor… {s} sn',
+  'seek.cancel': 'Aramayı durdur',
+
+  'watch.title': 'Maç izle',
+  'watch.intro': 'Şu an oynanan maçlar. Birine tıklayıp canlı izleyebilirsin.',
+  'watch.empty': 'Şu an oynanan bir maç yok. Biraz sonra tekrar bak.',
+  'watch.refresh': 'Yenile',
+  'watch.open': 'İzle',
+
+  'player.title': 'Oyuncu profili',
+  'player.joined': 'Katılma: {date}',
+  'player.recent': 'Son oyunlar',
+  'player.noGames': 'Henüz biten çevrimiçi oyun yok.',
+  'player.win': 'Galibiyet',
+  'player.loss': 'Yenilgi',
+  'player.draw': 'Beraberlik',
+  'player.friendly': 'arkadaş oyunu'
 } as const

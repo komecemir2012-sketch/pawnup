@@ -1,11 +1,12 @@
 import type { SupabaseClient, RealtimeChannel } from '@supabase/supabase-js'
-import type { CloudError, CloudResult, LiveColorChoice, LiveGame, LivePlayer } from '../../shared/cloud'
-import type { GameAction, GameRow } from '../../shared/liveGame'
+import type { CloudError, CloudResult, LiveColorChoice, LiveGame, LivePlayer, OnlineProfile, OnlineRating, RatingCategory } from '../../shared/cloud'
+import type { GameAction } from '../../shared/liveGame'
 
 export const LIVE_FUNCTION = 'live-game'
 
 const GAME_COLS =
-  'id, white_id, black_id, status, category, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at'
+  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta'
+const CATEGORIES: readonly RatingCategory[] = ['blitz', 'rapid', 'classical']
 
 /** Edge Function'ın döndürdüğü hata kodları → arayüz hataları */
 const FN_ERRORS: Record<string, CloudError> = {
@@ -16,12 +17,13 @@ const FN_ERRORS: Record<string, CloudError> = {
   illegal: 'illegal',
   notYourTurn: 'notYourTurn',
   notActive: 'notActive',
-  unauthorized: 'notSignedIn'
+  unauthorized: 'notSignedIn',
+  badTimeControl: 'gameError'
 }
 export const mapFunctionError = (code: unknown): CloudError =>
   typeof code === 'string' ? (FN_ERRORS[code] ?? 'gameError') : 'gameError'
 
-type Row = GameRow & { invite_code: string | null; category: LiveGame['category'] }
+type Row = Omit<LiveGame, 'white' | 'black' | 'clockSkewMs'>
 
 /** Dinlenen oyun: güncel olmadığı anda (Realtime kopuk) daha sık sorulur. */
 const POLL_FAST_MS = 3_000
@@ -31,10 +33,22 @@ const POLL_SLOW_MS = 15_000
  * Canlı oyun servisi (ana süreç). Yazmalar Edge Function üzerinden, okumalar RLS'li tablodan.
  * Dinlenen oyunlar Realtime ile anında, ayrıca seyrek yoklamayla (kaçan ileti / kopukluk için) güncellenir.
  */
-export function createLiveService(client: SupabaseClient, emit: (g: LiveGame) => void) {
+export function createLiveService(
+  client: SupabaseClient,
+  emit: (g: LiveGame) => void,
+  emitViewers: (v: { gameId: string; count: number }) => void = () => undefined
+) {
   const names = new Map<string, LivePlayer>()
   let skew = 0
-  const watched = new Map<string, { channel: RealtimeChannel | null; timer: ReturnType<typeof setTimeout> | null; live: boolean; lastKey: string }>()
+  const watched = new Map<string, { channel: RealtimeChannel | null; timer: ReturnType<typeof setTimeout> | null; live: boolean; lastKey: string; players: string[] }>()
+  const myId = async (): Promise<string | null> => {
+    try {
+      const { data } = await client.auth.getSession()
+      return data.session?.user.id ?? null
+    } catch {
+      return null
+    }
+  }
 
   const noteServerTime = (serverNow: unknown): void => {
     if (typeof serverNow === 'number' && Number.isFinite(serverNow)) skew = Date.now() - serverNow
@@ -156,25 +170,89 @@ export function createLiveService(client: SupabaseClient, emit: (g: LiveGame) =>
       }
     },
 
+    seek: (tc: unknown) => call<{ gameId: string | null }>({ op: 'seek', tc: String(tc) }),
+
+    async unseek(): Promise<void> {
+      await call<void>({ op: 'unseek' })
+    },
+
+    async profile(userId?: unknown): Promise<CloudResult<OnlineProfile>> {
+      try {
+        const uid = typeof userId === 'string' && userId ? userId : await myId()
+        if (!uid) return { ok: false, error: 'notSignedIn' }
+        const [p, r, g] = await Promise.all([
+          client.from('profiles').select('id, username, created_at').eq('id', uid).maybeSingle(),
+          client.from('ratings').select('category, rating, rd, games').eq('user_id', uid),
+          client
+            .from('games')
+            .select(GAME_COLS)
+            .eq('status', 'finished')
+            .or(`white_id.eq.${uid},black_id.eq.${uid}`)
+            .order('ended_at', { ascending: false })
+            .limit(20)
+        ])
+        if (p.error || r.error || g.error) return { ok: false, error: 'network' }
+        if (!p.data) return { ok: false, error: 'notFound' }
+        const ratings = {} as Record<RatingCategory, OnlineRating>
+        for (const c of CATEGORIES) ratings[c] = { rating: 1500, rd: 350, games: 0 }
+        for (const x of (r.data ?? []) as ({ category: RatingCategory } & OnlineRating)[]) {
+          ratings[x.category] = { rating: x.rating, rd: x.rd, games: x.games }
+        }
+        const prof = p.data as { id: string; username: string; created_at: string }
+        names.set(prof.id, { id: prof.id, username: prof.username })
+        return {
+          ok: true,
+          value: { id: prof.id, username: prof.username, createdAt: prof.created_at, ratings, recent: await Promise.all((g.data as Row[]).map(decorate)) }
+        }
+      } catch {
+        return { ok: false, error: 'network' }
+      }
+    },
+
+    async liveGames(): Promise<CloudResult<LiveGame[]>> {
+      try {
+        const { data, error } = await client
+          .from('games')
+          .select(GAME_COLS)
+          .eq('status', 'active')
+          .order('created_at', { ascending: false })
+          .limit(40)
+        if (error) return { ok: false, error: 'network' }
+        return { ok: true, value: await Promise.all((data as Row[]).map(decorate)) }
+      } catch {
+        return { ok: false, error: 'network' }
+      }
+    },
+
     async watch(gameId: unknown): Promise<void> {
       const id = String(gameId)
       if (watched.has(id)) return
-      const w = { channel: null as RealtimeChannel | null, timer: null as ReturnType<typeof setTimeout> | null, live: false, lastKey: '' }
+      const w = { channel: null as RealtimeChannel | null, timer: null as ReturnType<typeof setTimeout> | null, live: false, lastKey: '', players: [] as string[] }
       watched.set(id, w)
+      // İzleyici sayısı Realtime Presence ile: herkes kendi kimliğiyle (yoksa rastgele) görünür, oyuncular sayılmaz
+      const presenceKey = (await myId()) ?? `anon-${Math.random().toString(36).slice(2)}`
       try {
-        w.channel = client
-          .channel(`game:${id}`)
+        const ch = client.channel(`game:${id}`, { config: { presence: { key: presenceKey } } })
+        w.channel = ch
           .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${id}` }, (payload) => {
             void decorate(payload.new as Row).then(deliver)
           })
+          .on('presence', { event: 'sync' }, () => {
+            const keys = Object.keys(ch.presenceState())
+            emitViewers({ gameId: id, count: keys.filter((k) => !w.players.includes(k)).length })
+          })
           .subscribe((status) => {
             w.live = status === 'SUBSCRIBED'
+            if (w.live) void ch.track({ at: Date.now() }).catch(() => undefined)
           })
       } catch {
         w.channel = null
       }
       const r = await fetchGame(id)
-      if (r.ok) deliver(r.value)
+      if (r.ok) {
+        w.players = [r.value.white_id, r.value.black_id].filter((x): x is string => !!x)
+        deliver(r.value)
+      }
       schedulePoll(id)
     },
 

@@ -35,7 +35,7 @@ interface CloudSession {
   live: LiveService
 }
 
-function createSessionFor(dir: string, emit: (g: LiveGame) => void): CloudSession {
+function createSessionFor(dir: string, emit: (g: LiveGame) => void, emitViewers: (v: { gameId: string; count: number }) => void): CloudSession {
   const storage = createEncryptedFileStorage(join(dir, CLOUD_SESSION_FILE), {
     available: () => safeStorage.isEncryptionAvailable(),
     encrypt: (s) => safeStorage.encryptString(s),
@@ -45,7 +45,7 @@ function createSessionFor(dir: string, emit: (g: LiveGame) => void): CloudSessio
     auth: { storage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
     global: { fetch: guardedFetch }
   })
-  return { auth: createCloudAuth(client as unknown as AuthClientLike), live: createLiveService(client, emit) }
+  return { auth: createCloudAuth(client as unknown as AuthClientLike), live: createLiveService(client, emit, emitViewers) }
 }
 
 /**
@@ -55,13 +55,14 @@ function createSessionFor(dir: string, emit: (g: LiveGame) => void): CloudSessio
 export function registerCloudIpc(getProfile: () => ProfileRef | null, offline: boolean, getWindow: () => BrowserWindow | null): void {
   let cached: { id: string; s: CloudSession } | null = null
   const emit = (g: LiveGame): void => getWindow()?.webContents.send('cloud:game', g)
+  const emitViewers = (v: { gameId: string; count: number }): void => getWindow()?.webContents.send('cloud:viewers', v)
 
   const session = (): CloudSession | null => {
     const p = getProfile()
     if (!p || p.guest) return null
     if (cached?.id !== p.id) {
       void cached?.s.live.stopAll()
-      cached = { id: p.id, s: createSessionFor(p.dir, emit) }
+      cached = { id: p.id, s: createSessionFor(p.dir, emit, emitViewers) }
     }
     return cached.s
   }
@@ -104,6 +105,12 @@ export function registerCloudIpc(getProfile: () => ProfileRef | null, offline: b
   ipcMain.handle('cloud:live:act', (_e, id: unknown, action: unknown) => liveCall((l) => l.act(id, action)))
   ipcMain.handle('cloud:live:get', (_e, id: unknown) => liveCall((l) => l.get(id)))
   ipcMain.handle('cloud:live:mine', () => liveCall((l) => l.mine()))
+  ipcMain.handle('cloud:live:seek', (_e, tc: unknown) => liveCall((l) => l.seek(tc)))
+  ipcMain.handle('cloud:live:unseek', async () => {
+    if (!offline) await session()?.live.unseek()
+  })
+  ipcMain.handle('cloud:live:profile', (_e, userId: unknown) => liveCall((l) => l.profile(userId)))
+  ipcMain.handle('cloud:live:liveGames', () => liveCall((l) => l.liveGames()))
   ipcMain.handle('cloud:live:watch', async (_e, id: unknown) => {
     if (!offline) await session()?.live.watch(id)
   })

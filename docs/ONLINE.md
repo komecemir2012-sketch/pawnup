@@ -64,8 +64,24 @@ Bkz. `supabase/README.md`.
 - Süre kontrolleri `LIVE_TIME_CONTROLS` (3+0 … 30+0). Fonksiyon gecikmesi (~0,1–0,3 sn) yüzünden 3 dakikanın altı yok.
 - E2E (`e2e/online.spec.ts`) gerçek kural dosyasını kullanan sahte bir Supabase ile çalışır (auth, rest, functions).
 
+## Eşleşme ve puan (aşama 3)
+
+- **Kuyruk:** "Oyun bul" → uygulama 2 sn'de bir `seek` der (`live-game`, `op: seek`). Fonksiyon kullanıcının o kategorideki
+  puanıyla `match_seek` SQL fonksiyonunu çağırır (migration 3). Aynı süre kontrolü için `pg_advisory_xact_lock` ile sıraya
+  girilir, böylece iki kişi aynı anda birbirini bulup iki oyun açamaz. Puan aralığı beklendikçe genişler (150 + 20/sn, en çok 1000).
+  `seen_at` 10 sn'den eski kayıt eşleşmez (uygulamayı kapatan "hayalet" oyuncu). Süren oyunu olan kullanıcıya o oyun döner.
+- **Puan:** Glicko-2 tek dosya `supabase/functions/_shared/glicko2.ts` (`src/shared/rating/glicko2.ts` yeniden dışa aktarır).
+  Dereceli oyun bitince (`act` başarılı ve `status = finished`) fonksiyon iki tarafın `ratings` satırını ve oyunun
+  `white/black_rating`, `white/black_delta` alanlarını yazar. Oyun yalnızca bir kez bittiği için tek sefer çalışır.
+  İptal (`abort`, ilk iki yarım hamle) puanı etkilemez. Davet oyunları puansız.
+- **Profil:** `/online/player/:id` — üç kategoride puan (RD > 110 ise "?"), son 20 biten oyun.
+
+## Maç izleme (aşama 4)
+
+- `/online/watch`: `status = active` oyunlar (RLS: bekleyen davetler hariç herkes okuyabilir), 15 sn'de bir yenilenir.
+- `/online/game/:id` oyuncu değilsen izleyici kipinde açılır: tahta salt okunur, düğme yok, kütüphaneye kaydedilmez.
+- İzleyici sayısı Realtime Presence (`game:<id>` kanalı, anahtar = kullanıcı kimliği); oyuncular sayılmaz.
+
 ## Sıradaki aşamalar
 
-3. Eşleşme + çevrimiçi puan + profil/oyun geçmişi
-4. İzle bölümü (canlı liste, Presence ile izleyici sayısı, tekrar)
 5. Yayın: Store paketine `internetClient`, gizlilik metni güncellemesi

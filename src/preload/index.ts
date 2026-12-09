@@ -128,6 +128,15 @@ const api: HamleApi = {
       mine: () => ipcRenderer.invoke('cloud:live:mine'),
       watch: (gameId) => ipcRenderer.invoke('cloud:live:watch', gameId),
       unwatch: (gameId) => ipcRenderer.invoke('cloud:live:unwatch', gameId),
+      seek: (tc) => ipcRenderer.invoke('cloud:live:seek', tc),
+      unseek: () => ipcRenderer.invoke('cloud:live:unseek'),
+      profile: (userId) => ipcRenderer.invoke('cloud:live:profile', userId),
+      liveGames: () => ipcRenderer.invoke('cloud:live:liveGames'),
+      onViewers: (cb) => {
+        const h = (_e: unknown, v: { gameId: string; count: number }): void => cb(v)
+        ipcRenderer.on('cloud:viewers', h)
+        return () => ipcRenderer.removeListener('cloud:viewers', h)
+      },
       onGame: (cb) => {
         const h = (_e: Electron.IpcRendererEvent, g: Parameters<typeof cb>[0]): void => cb(g)
         ipcRenderer.on('cloud:game', h)

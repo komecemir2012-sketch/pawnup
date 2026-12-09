@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useNavigate, useParams } from 'react-router-dom'
 import type { Key } from 'chessground/types'
 import type { CloudError, LiveGame } from '@shared/cloud'
@@ -15,6 +16,7 @@ import { api } from '@/lib/api'
 import { playSound, soundForMove } from '@/lib/sound'
 import { toast } from '@/store/toast'
 import { useBoardSize, useNow } from '@/features/play/hooks'
+import { deltaText, tcLabel } from './parts'
 
 const errKey = (e: CloudError): TKey => `online.err.${e}` as TKey
 
@@ -33,6 +35,7 @@ export function LiveGameScreen(): React.JSX.Element {
   const claimed = useRef(-1)
   const savedLocal = useRef(false)
   const [localId, setLocalId] = useState<number | null>(null)
+  const [viewers, setViewers] = useState(0)
 
   // yükle + canlı dinle
   useEffect(() => {
@@ -40,6 +43,9 @@ export function LiveGameScreen(): React.JSX.Element {
     const cloud = api().cloud
     const off = cloud.live.onGame((g) => {
       if (g.id === id && alive) setGame((prev) => (prev && prev.ply > g.ply && g.status === prev.status ? prev : g))
+    })
+    const offViewers = cloud.live.onViewers((v) => {
+      if (v.gameId === id && alive) setViewers(v.count)
     })
     void cloud.status().then((s) => alive && setMe(s.state === 'signedIn' ? s.user.id : null))
     void cloud.live.get(id).then((r) => {
@@ -51,6 +57,7 @@ export function LiveGameScreen(): React.JSX.Element {
     return () => {
       alive = false
       off()
+      offViewers()
       void cloud.live.unwatch(id)
     }
   }, [id, t])
@@ -74,6 +81,7 @@ export function LiveGameScreen(): React.JSX.Element {
     if (!game || game.status !== 'finished' || savedLocal.current) return
     savedLocal.current = true
     playSound('gameEnd')
+    if (!myColor) return // izleyici: kütüphaneye kaydedilmez
     void saveToLibrary(game, myColor).then((localId) => {
       if (localId) setLocalId(localId)
     })
@@ -89,7 +97,7 @@ export function LiveGameScreen(): React.JSX.Element {
 
   // süre bitti: sunucuya bildir (sunucu kendi saatine göre karar verir)
   useEffect(() => {
-    if (!game || !active || claimed.current === game.ply) return
+    if (!game || !active || !myColor || claimed.current === game.ply) return
     if (clock(serverTurn) <= 0) {
       claimed.current = game.ply
       void api().cloud.live.act(game.id, { type: 'claimTimeout' }).then((r) => r.ok && setGame(r.value))
@@ -144,7 +152,8 @@ export function LiveGameScreen(): React.JSX.Element {
 
   const bar = (side: Color, testId: string): React.JSX.Element => {
     const p = side === 'w' ? game.white : game.black
-    const name = p?.username ?? '?'
+    const r = side === 'w' ? game.white_rating : game.black_rating
+    const name = `${p?.username ?? '?'}${game.rated && r !== null ? ` (${Math.round(r)})` : ''}`
     return (
       <PlayerBar
         testId={testId}
@@ -190,11 +199,13 @@ export function LiveGameScreen(): React.JSX.Element {
                 {t('live.vs', { white: game.white?.username ?? '?', black: game.black?.username ?? '?' })}
               </div>
               <div className="muted small">
-                {Math.round(game.initial_ms / 60000)}+{Math.round(game.increment_ms / 1000)} · {t('live.unrated')}
+                {tcLabel(game)} · {game.rated ? t('live.rated') : t('live.unrated')}
+                {!myColor && <span data-testid="live-spectating"> · {t('live.spectating')}</span>}
+                {viewers > 0 && <span data-testid="live-viewers"> · {t('live.viewers', { n: viewers })}</span>}
               </div>
             </div>
           </div>
-          {active && (
+          {active && myColor && (
             <p className="notice" data-testid="live-turn">
               {myColor === turn ? t('live.yourTurn') : t('live.theirTurn')}
             </p>
@@ -246,6 +257,11 @@ export function LiveGameScreen(): React.JSX.Element {
                   {t('live.analyze')}
                 </button>
               )}
+              {!myColor && game.white && (
+                <Link className="btn" to="/online/watch">
+                  {t('watch.title')}
+                </Link>
+              )}
               <button className="btn primary" onClick={() => nav('/online')} data-testid="live-back">
                 {t('live.back')}
               </button>
@@ -276,12 +292,16 @@ function Result({ game, myColor }: { game: LiveGame; myColor: Color | null }): R
   if (game.status === 'finished') {
     if (game.result === '1/2-1/2') key = 'live.result.draw'
     else if (myColor) key = (game.result === '1-0') === (myColor === 'w') ? 'live.result.win' : 'live.result.loss'
-    else key = 'live.result.draw'
+    else key = game.result === '1-0' ? 'live.result.whiteWins' : 'live.result.blackWins'
   }
+  const mine = myColor === 'w' ? { r: game.white_rating, d: game.white_delta } : myColor === 'b' ? { r: game.black_rating, d: game.black_delta } : null
   return (
     <div className="notice" data-testid="live-result" data-result={game.result ?? ''}>
       <strong>{t(key)}</strong>
       {game.termination && <span className="muted"> · {t(`live.term.${game.termination}` as TKey)}</span>}
+      {game.rated && mine && mine.r !== null && mine.d !== null && (
+        <div data-testid="live-rating-change">{t('live.ratingChange', { rating: Math.round(mine.r + mine.d), delta: deltaText(mine.d) })}</div>
+      )}
     </div>
   )
 }

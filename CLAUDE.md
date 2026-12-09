@@ -162,3 +162,6 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
 - Canlı oyun: kurallar `supabase/functions/_shared/liveGame.ts` (uygulama `@shared/liveGame` ile aynı dosyayı kullanır),
   tek yazar `supabase/functions/live-game` Edge Function; koşullu yazım `ply` ile. Ekran `/online/game/:id`.
   Deno denetimi: `deno check --config supabase/functions/live-game/deno.json supabase/functions/live-game/index.ts`.
+- Eşleşme: `match_seek` SQL fonksiyonu (migration 3, danışma kilidi) + `live-game` `op: seek/unseek`; uygulama 2 sn'de bir sorar.
+  Dereceli puan fonksiyonda (`settleRatings`), Glicko-2 tek dosya `supabase/functions/_shared/glicko2.ts`.
+  Ekranlar: `/online/watch` (izleme), `/online/player/:id` (profil); oyuncu olmayan `/online/game/:id`'yi izleyici kipinde görür.

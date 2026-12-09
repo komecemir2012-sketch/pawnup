@@ -2,7 +2,8 @@
  * live-game Edge Function: canlı oyunun tek yazarı. İstemci (PawnUp uygulaması) oturum belirteciyle çağırır;
  * kullanıcı belirteçten doğrulanır, oyun satırı service_role ile okunup yazılır. Kurallar `_shared/liveGame.ts`.
  *
- * İstek gövdesi: { op: 'create' | 'join' | 'cancel' | 'act', ... }
+ * İstek gövdesi: { op: 'create' | 'join' | 'cancel' | 'act' | 'seek' | 'unseek', ... }
+ * Dereceli oyun bitince iki oyuncunun puanı (Glicko-2, `_shared/glicko2.ts`) burada güncellenir.
  */
 import { createClient } from '@supabase/supabase-js'
 import {
@@ -14,6 +15,7 @@ import {
   type GameAction,
   type GameRow
 } from '../_shared/liveGame.ts'
+import { rateGame } from '../_shared/glicko2.ts'
 
 const URL_ = Deno.env.get('SUPABASE_URL')!
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -25,7 +27,28 @@ const json = (status: number, body: Record<string, unknown>): Response =>
 const fail = (error: string, status = 400): Response => json(status, { ok: false, error })
 
 const GAME_COLS =
-  'id, white_id, black_id, status, category, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at'
+  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta'
+
+type Rating = { rating: number; rd: number; vol: number; games: number }
+async function ratingOf(userId: string, category: string): Promise<Rating> {
+  const { data } = await admin.from('ratings').select('rating, rd, vol, games').eq('user_id', userId).eq('category', category).maybeSingle()
+  return (data as Rating | null) ?? { rating: 1500, rd: 350, vol: 0.06, games: 0 }
+}
+
+/** Biten dereceli oyunun puanlarını işler; oyun satırına farkları yazar. Oyun bir kez bittiği için tek sefer çalışır. */
+async function settleRatings(g: Record<string, any>): Promise<Record<string, any>> {
+  if (!g.rated || g.status !== 'finished' || !g.result || !g.white_id || !g.black_id) return g
+  const [w, b] = await Promise.all([ratingOf(g.white_id, g.category), ratingOf(g.black_id, g.category)])
+  const r = rateGame(w, b, g.result)
+  const stamp = new Date().toISOString()
+  await Promise.all([
+    admin.from('ratings').update({ ...r.white, games: w.games + 1, updated_at: stamp }).eq('user_id', g.white_id).eq('category', g.category),
+    admin.from('ratings').update({ ...r.black, games: b.games + 1, updated_at: stamp }).eq('user_id', g.black_id).eq('category', g.category)
+  ])
+  const patch = { white_rating: w.rating, black_rating: b.rating, white_delta: r.whiteDelta, black_delta: r.blackDelta }
+  await admin.from('games').update(patch).eq('id', g.id)
+  return { ...g, ...patch }
+}
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return fail('method', 405)
@@ -121,7 +144,29 @@ Deno.serve(async (req) => {
         .select(GAME_COLS)
       if (error) return fail('db', 500)
       if (!data?.length) return fail('stale')
-      return json(200, { ok: true, value: data[0] })
+      return json(200, { ok: true, value: await settleRatings(data[0]) })
+    }
+
+    case 'seek': {
+      const tc = LIVE_TIME_CONTROLS.find((t) => t.id === body.tc)
+      if (!tc) return fail('badTimeControl')
+      const category = categoryOf(tc.initialMs, tc.incrementMs)
+      const me = await ratingOf(userId, category)
+      const { data, error } = await admin.rpc('match_seek', {
+        p_user: userId,
+        p_initial: tc.initialMs,
+        p_increment: tc.incrementMs,
+        p_category: category,
+        p_rating: me.rating,
+        p_rd: me.rd
+      })
+      if (error) return fail('db', 500)
+      return json(200, { ok: true, value: { gameId: (data as string | null) ?? null } })
+    }
+
+    case 'unseek': {
+      await admin.from('match_queue').delete().eq('user_id', userId)
+      return json(200, { ok: true })
     }
 
     default:
