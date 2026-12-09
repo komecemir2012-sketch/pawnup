@@ -194,7 +194,8 @@ export const usePlay = create<PlayState>((set, get) => {
     getPlayEngine().cancelAll()
     const clock = s.clock ? stopClock(s.clock, performance.now()) : null
     set({ status: 'over', outcome, clock, botThinking: false, hint: null, hintLoading: false, drawPending: false })
-    playSound('gameEnd')
+    // mat sesini hamle zaten çaldı
+    if (outcome.termination !== 'checkmate') playSound('gameEnd')
 
     const t = getT()
     const cfg = s.config

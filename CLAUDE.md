@@ -24,7 +24,8 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   Kişilik adı/biyografi yok (Emir'in kararı, 2026-12-09). Tarz ağırlıkları/kitap/`eloShift` aynen duruyor; `id`'ler
   (`cem`, `ali`…) eski kayıt ve ayarlarla uyum için değişmedi, kullanıcıya görünmez.
 - Puan: Glicko-2 (`src/shared/rating/glicko2.ts`), bot RD = 60.
-- Sesler WebAudio ile kodda üretiliyor (dosya/lisans yok).
+- Sesler WebAudio ile kodda üretiliyor (dosya/lisans yok): `lib/soundSynth.ts` modal sentez (gürültü darbesi + ahşap rezonatörler),
+  her hamle türü ve mat için ayrı ses; `e2e/sounds.spec.ts` OfflineAudioContext ile seviye/süre denetler.
 - **Dil (2026-12-09, Store için):** Arayüz TR/EN/DE. `tr.ts` kaynak; `en.ts` ve `de.ts` `Record<TKey,string>` (tip + `tests/i18n.test.ts`
   eksiksizliği ve yer tutucu eşliğini zorlar). İlk açılışta sistem dili seçilir, desteklenmiyorsa İngilizce.
   İçerik (dersler, kurslar, paketler, sözlük, oyun sonları, rozetler, örnek oyunlar) veri dosyalarında Türkçe kalır;
