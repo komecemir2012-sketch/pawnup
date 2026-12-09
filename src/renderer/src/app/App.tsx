@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppOnly } from '@/features/web/AppOnly'
+import { WebAuthGate } from '@/features/web/WebSignIn'
 import { isLocked, WEB_LOCKED } from '@/lib/platform'
 import { LogoMark } from '@/components/Logo'
 import { Toasts } from '@/components/Toasts'
@@ -150,7 +151,7 @@ function MainApp(): React.JSX.Element {
     )
   }
 
-  return (
+  const app = (
     <HashRouter>
       <div className={`app ${focus.on ? 'focus' : ''}`} data-focus={focus.on ? '1' : '0'}>
         {!focus.on && <Sidebar />}
@@ -213,6 +214,7 @@ function MainApp(): React.JSX.Element {
       </div>
     </HashRouter>
   )
+  return WEB_LOCKED ? <WebAuthGate>{app}</WebAuthGate> : app
 }
 
 /** Web sürümü (pawnup.net/play): yalnızca oyun bölümleri açık, gerisi "uygulamada" ekranı. */

@@ -127,6 +127,28 @@ describe('createCloudAuth', () => {
     expect(await a.signIn('emir@ornek.com', 'x')).toEqual({ ok: false, error: 'invalidCredentials' })
   })
 
+  it('misafir girişi: anonim hesap, dile göre ad, ad çakışırsa yeniden dener', async () => {
+    const guestUser = (name: string) => ({ id: 'g1', email: null, is_anonymous: true, identities: [], user_metadata: { username: name } })
+    let calls = 0
+    const signInAnonymously = vi.fn(async (c?: { options?: { data?: Record<string, unknown> } }) => {
+      calls++
+      if (calls === 1) return { data: { user: null }, error: { name: 'AuthApiError', status: 500, message: 'Database error saving new user' } }
+      return { data: { user: guestUser(String(c?.options?.data?.username)) }, error: null }
+    })
+    const a = createCloudAuth(fakeClient({ signInAnonymously }))
+    const rnd = [0.12345, 0.5]
+    const r = await a.signInGuest('tr', () => rnd.shift() ?? 0)
+    expect(r).toEqual({ ok: true, value: { id: 'g1', email: '', username: 'Misafir_50000', guest: true } })
+    expect(signInAnonymously).toHaveBeenNthCalledWith(1, { options: { data: { username: 'Misafir_12345', lang: 'tr' } } })
+    expect(signInAnonymously).toHaveBeenCalledTimes(2)
+  })
+
+  it('misafir girişi panelde kapalıysa guestDisabled', async () => {
+    const a = createCloudAuth(fakeClient({ signInAnonymously: () => err('anonymous_provider_disabled', { status: 422 }) }))
+    expect(await a.signInGuest('de')).toEqual({ ok: false, error: 'guestDisabled' })
+    expect(await createCloudAuth(fakeClient()).signInGuest('en')).toEqual({ ok: false, error: 'guestDisabled' })
+  })
+
   it('istemci istisna fırlatırsa ağ hatası', async () => {
     const a = createCloudAuth(fakeClient({ signInWithPassword: () => Promise.reject(new TypeError('fetch failed')) }))
     expect(await a.signIn('emir@ornek.com', 'x')).toEqual({ ok: false, error: 'network' })

@@ -15,6 +15,8 @@ export interface CloudUser {
   id: string
   email: string
   username: string
+  /** Misafir (Supabase anonim) hesabı: e-postası yok, yalnızca bu tarayıcıda yaşar */
+  guest?: boolean
 }
 
 export type CloudStatus =
@@ -42,6 +44,7 @@ export type CloudError =
   | 'noProfile'
   | 'disabled'
   | 'notSignedIn'
+  | 'guestDisabled'
   // canlı oyun
   | 'badCode'
   | 'ownGame'
@@ -133,6 +136,8 @@ export interface CloudApi {
   verifySignup(email: string, code: string): Promise<CloudResult<CloudUser>>
   resendSignup(email: string): Promise<CloudResult>
   signIn(email: string, password: string, lang?: string): Promise<CloudResult<CloudUser>>
+  /** Misafir olarak (anonim hesap) gir; yalnızca web sürümünde var */
+  signInGuest?(lang?: string): Promise<CloudResult<CloudUser>>
   signOut(): Promise<void>
   /** Şifre sıfırlama kodu gönderir (e-posta kayıtlı olmasa da başarılı döner) */
   requestPasswordReset(email: string): Promise<CloudResult>

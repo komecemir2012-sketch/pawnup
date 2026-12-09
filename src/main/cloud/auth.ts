@@ -19,6 +19,7 @@ interface AuthErrorLike {
 interface UserLike {
   id: string
   email?: string | null
+  is_anonymous?: boolean
   identities?: unknown[] | null
   user_metadata?: Record<string, unknown> | null
 }
@@ -30,6 +31,7 @@ export interface AuthClientLike {
     signUp(c: { email: string; password: string; options?: { data?: Record<string, unknown> } }): Res<{ user: UserLike | null; session?: unknown | null }>
     verifyOtp(c: { email: string; token: string; type: 'signup' | 'recovery' }): Res<{ user: UserLike | null }>
     resend(c: { type: 'signup'; email: string }): Res<unknown>
+    signInAnonymously?(c?: { options?: { data?: Record<string, unknown> } }): Res<{ user: UserLike | null }>
     signInWithPassword(c: { email: string; password: string }): Res<{ user: UserLike | null }>
     signOut(o?: { scope?: 'local' | 'global' | 'others' }): Promise<{ error: AuthErrorLike | null }>
     resetPasswordForEmail(email: string): Res<unknown>
@@ -37,6 +39,9 @@ export interface AuthClientLike {
   }
   rpc(fn: 'username_available', args: { name: string }): PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }>
 }
+
+/** Misafir kullanıcı adının ön eki (USERNAME_RE'ye uyar) */
+export const GUEST_PREFIX = { tr: 'Misafir', en: 'Guest', de: 'Gast' } as const
 
 /** E-posta şablonlarının dili (Supabase şablonu `.Data.lang`); bilinmeyen → İngilizce. */
 export function emailLang(lang: unknown): 'tr' | 'en' | 'de' {
@@ -71,6 +76,8 @@ export function mapAuthError(e: AuthErrorLike | null | undefined): CloudError {
     case 'email_address_invalid':
     case 'validation_failed':
       return 'invalidEmail'
+    case 'anonymous_provider_disabled':
+      return 'guestDisabled'
     case 'unexpected_failure':
       // Kayıt tetikleyicisi profil açamadı: kullanıcı adı aynı anda alınmış ya da geçersiz
       return /database error saving new user/i.test(e.message ?? '') ? 'usernameTaken' : 'unknown'
@@ -82,7 +89,7 @@ export function mapAuthError(e: AuthErrorLike | null | undefined): CloudError {
 
 export function toCloudUser(u: UserLike): CloudUser {
   const name = u.user_metadata?.username
-  return { id: u.id, email: u.email ?? '', username: typeof name === 'string' ? name : '' }
+  return { id: u.id, email: u.email ?? '', username: typeof name === 'string' ? name : '', ...(u.is_anonymous ? { guest: true } : {}) }
 }
 
 const fail = <T>(error: CloudError): CloudResult<T> => ({ ok: false, error })
@@ -160,6 +167,25 @@ export function createCloudAuth(client: AuthClientLike) {
         if (!mail) return fail<void>('invalidEmail')
         const { error } = await client.auth.resend({ type: 'signup', email: mail })
         return error ? fail<void>(mapAuthError(error)) : okv(undefined)
+      }),
+
+    /**
+     * Misafir girişi (Supabase anonim hesap). Kullanıcı adı rastgele "Misafir_12345" biçiminde;
+     * aynı anda alınmışsa (tetikleyici profil açamaz) yeni bir numarayla birkaç kez denenir.
+     */
+    signInGuest: (lang?: unknown, random: () => number = Math.random) =>
+      guard(async () => {
+        if (!client.auth.signInAnonymously) return fail<CloudUser>('guestDisabled')
+        const l = emailLang(lang)
+        let last: CloudError = 'unknown'
+        for (let i = 0; i < 4; i++) {
+          const username = `${GUEST_PREFIX[l]}_${String(Math.floor(random() * 100000)).padStart(5, '0')}`
+          const { data, error } = await client.auth.signInAnonymously({ options: { data: { username, lang: l } } })
+          if (!error && data.user) return okv(toCloudUser(data.user))
+          last = error ? mapAuthError(error) : 'unknown'
+          if (last !== 'usernameTaken') break
+        }
+        return fail<CloudUser>(last)
       }),
 
     signIn: (email: unknown, password: unknown, lang?: unknown) =>

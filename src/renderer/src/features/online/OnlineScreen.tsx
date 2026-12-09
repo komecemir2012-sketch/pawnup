@@ -7,6 +7,7 @@ import { api } from '@/lib/api'
 import { ConfirmDialog } from '@/components/Modal'
 import { toast } from '@/store/toast'
 import { RatingsRow } from './parts'
+import { HAS_PROFILES } from '@/lib/platform'
 import { CUSTOM_BOT_ID } from '@/engine/personalities'
 import { usePlay } from '@/features/play/playStore'
 import { categoryOf } from '@shared/liveGame'
@@ -62,6 +63,13 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
     toast(t('online.signedOut'))
     await onChange()
   }
+  const guest = status.user.guest === true
+  // Misafir → hesap: misafir oturumu kapanır, giriş ekranı "Hesap oluştur" sekmesiyle açılır
+  const toAccount = async (): Promise<void> => {
+    sessionStorage.setItem(AUTH_VIEW_KEY, 'signUp')
+    await api().cloud.signOut()
+    await onChange()
+  }
   const [confirmDelete, setConfirmDelete] = useState(false)
   const deleteAccount = async (): Promise<void> => {
     setConfirmDelete(false)
@@ -79,11 +87,11 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
   return (
     <>
       <section className="card" data-testid="online-account">
-        <p className="muted small">{t('online.signedInAs')}</p>
+        <p className="muted small">{t(guest ? 'online.guestPlaying' : 'online.signedInAs')}</p>
         <h2 data-testid="online-username">{status.user.username}</h2>
-        <p className="muted">{status.user.email}</p>
+        {guest ? <p className="muted" data-testid="online-guest-note">{t('online.guestNote')}</p> : <p className="muted">{status.user.email}</p>}
         {profile && <RatingsRow ratings={profile.ratings} testId="online-ratings" />}
-        <p className="muted small">{t('online.profileNote')}</p>
+        {HAS_PROFILES && <p className="muted small">{t('online.profileNote')}</p>}
         <div className="form-actions">
           <Link className="btn" to={`/online/player/${status.user.id}`} data-testid="online-my-profile">
             {t('online.myProfile')}
@@ -91,12 +99,20 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
           <Link className="btn" to="/online/watch" data-testid="online-watch-link">
             {t('watch.title')}
           </Link>
-          <button className="btn" onClick={() => void signOut()} data-testid="online-signout">
-            {t('online.signOut')}
-          </button>
-          <button className="btn danger" onClick={() => setConfirmDelete(true)} data-testid="online-delete">
-            {t('online.delete')}
-          </button>
+          {guest ? (
+            <button className="btn primary" onClick={() => void toAccount()} data-testid="online-guest-upgrade">
+              {t('online.guestUpgrade')}
+            </button>
+          ) : (
+            <>
+              <button className="btn" onClick={() => void signOut()} data-testid="online-signout">
+                {t('online.signOut')}
+              </button>
+              <button className="btn danger" onClick={() => setConfirmDelete(true)} data-testid="online-delete">
+                {t('online.delete')}
+              </button>
+            </>
+          )}
         </div>
       </section>
       {confirmDelete && (
@@ -373,10 +389,13 @@ function FriendPlay(): React.JSX.Element {
 
 type View = { kind: 'signIn' } | { kind: 'signUp' } | { kind: 'verify'; email: string } | { kind: 'forgot' } | { kind: 'reset'; email: string }
 
-function AuthForms({ onDone }: { onDone: () => Promise<void> }): React.JSX.Element {
+/** Web giriş ekranında misafirden "Hesap oluştur"a geçerken açılacak sekme */
+export const AUTH_VIEW_KEY = 'pawnup.authView'
+
+export function AuthForms({ onDone, initial = 'signIn' }: { onDone: () => Promise<void>; initial?: 'signIn' | 'signUp' }): React.JSX.Element {
   const t = useT()
   const lang = useLang()
-  const [view, setView] = useState<View>({ kind: 'signIn' })
+  const [view, setView] = useState<View>({ kind: initial })
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [username, setUsername] = useState('')

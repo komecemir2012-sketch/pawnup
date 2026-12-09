@@ -11,6 +11,12 @@ import type { HamleApi } from '../shared/api'
  */
 type Listener<T> = (v: T) => void
 
+/** Web giriş kapısının dinlediği olay (oturum açıldı/kapandı) */
+export const CLOUD_CHANGED = 'pawnup:cloud-changed' // src/renderer/src/features/web/WebSignIn.tsx ile aynı
+const announce = (): void => {
+  window.dispatchEvent(new Event(CLOUD_CHANGED))
+}
+
 function profileStorage(profileId: string) {
   const prefix = `pawnup.cloud.${profileId}.`
   return {
@@ -54,24 +60,32 @@ export function createWebCloud(getProfile: () => { id: string; guest: boolean } 
     return s ? fn(s.live) : { ok: false, error: 'noProfile' }
   }
 
+  /** Oturum değişti (giriş/çıkış/misafir/silme): web giriş kapısı yeniden bakar */
+  const changed = <T>(r: CloudResult<T>): CloudResult<T> => {
+    if (r.ok) announce()
+    return r
+  }
+
   return {
     status: async (): Promise<CloudStatus> => session()?.auth.status() ?? { state: 'noProfile' },
     usernameAvailable: (name) => call((a) => a.usernameAvailable(name)),
     signUp: (email, password, username, lang) => call((a) => a.signUp(email, password, username, lang)),
-    verifySignup: (email, code) => call((a) => a.verifySignup(email, code)),
+    verifySignup: async (email, code) => changed(await call((a) => a.verifySignup(email, code))),
     resendSignup: (email) => call((a) => a.resendSignup(email)),
-    signIn: (email, password, lang) => call((a) => a.signIn(email, password, lang)),
+    signIn: async (email, password, lang) => changed(await call((a) => a.signIn(email, password, lang))),
+    signInGuest: async (lang) => changed(await call((a) => a.signInGuest(lang))),
     signOut: async () => {
       const s = session()
       await s?.live.stopAll()
       await s?.auth.signOut()
+      announce()
     },
     requestPasswordReset: (email) => call((a) => a.requestPasswordReset(email)),
-    resetPassword: (email, code, password) => call((a) => a.resetPassword(email, code, password)),
+    resetPassword: async (email, code, password) => changed(await call((a) => a.resetPassword(email, code, password))),
     deleteAccount: async () => {
       const r = await live((l) => l.deleteAccount())
       if (r.ok) await session()?.auth.signOut()
-      return r
+      return changed(r)
     },
     live: {
       create: (tc, color) => live((l) => l.create(tc, color)),
