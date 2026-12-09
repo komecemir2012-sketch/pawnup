@@ -1,0 +1,344 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { CLOUD_PASSWORD_MIN, OTP_RE, USERNAME_RE, type CloudError, type CloudStatus } from '@shared/cloud'
+import { useT, type TKey } from '@/i18n'
+import { api } from '@/lib/api'
+import { toast } from '@/store/toast'
+
+/** Çevrimiçi hesap ekranı: giriş, kayıt (e-postaya gelen 6 haneli kodla doğrulama), şifre sıfırlama. */
+export function OnlineScreen(): React.JSX.Element {
+  const t = useT()
+  const [status, setStatus] = useState<CloudStatus | null>(null)
+  const refresh = useCallback(async () => setStatus(await api().cloud.status()), [])
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
+
+  return (
+    <div className="page online-page" data-testid="online-screen" data-state={status?.state ?? 'loading'}>
+      <header className="page-head">
+        <div>
+          <h1>{t('online.title')}</h1>
+          <p className="muted">{t('online.subtitle')}</p>
+        </div>
+      </header>
+      {status?.state === 'signedIn' && <SignedIn status={status} onChange={refresh} />}
+      {status?.state === 'signedOut' && <AuthForms onDone={refresh} />}
+      {status?.state === 'noProfile' && (
+        <section className="card" data-testid="online-guest">
+          <h2>{t('online.guestTitle')}</h2>
+          <p className="muted">{t('online.guestBody')}</p>
+          <Link className="btn primary" to="/profile">
+            {t('online.guestAction')}
+          </Link>
+        </section>
+      )}
+      {status?.state === 'disabled' && (
+        <section className="card" data-testid="online-disabled">
+          <h2>{t('online.disabledTitle')}</h2>
+          <p className="muted">{t('online.disabledBody')}</p>
+        </section>
+      )}
+    </div>
+  )
+}
+
+const errKey = (e: CloudError): TKey => `online.err.${e}` as TKey
+
+function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 'signedIn' }>; onChange: () => Promise<void> }): React.JSX.Element {
+  const t = useT()
+  const signOut = async (): Promise<void> => {
+    await api().cloud.signOut()
+    toast(t('online.signedOut'))
+    await onChange()
+  }
+  return (
+    <>
+      <section className="card" data-testid="online-account">
+        <p className="muted small">{t('online.signedInAs')}</p>
+        <h2 data-testid="online-username">{status.user.username}</h2>
+        <p className="muted">{status.user.email}</p>
+        <p className="muted small">{t('online.profileNote')}</p>
+        <div className="form-actions">
+          <button className="btn" onClick={() => void signOut()} data-testid="online-signout">
+            {t('online.signOut')}
+          </button>
+        </div>
+      </section>
+      <section className="card">
+        <h2>{t('online.soonTitle')}</h2>
+        <p className="muted">{t('online.soonBody')}</p>
+      </section>
+    </>
+  )
+}
+
+type View = { kind: 'signIn' } | { kind: 'signUp' } | { kind: 'verify'; email: string } | { kind: 'forgot' } | { kind: 'reset'; email: string }
+
+function AuthForms({ onDone }: { onDone: () => Promise<void> }): React.JSX.Element {
+  const t = useT()
+  const [view, setView] = useState<View>({ kind: 'signIn' })
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [username, setUsername] = useState('')
+  const [code, setCode] = useState('')
+  const [nameState, setNameState] = useState<'free' | 'taken' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const go = (v: View): void => {
+    setError(null)
+    setCode('')
+    setView(v)
+  }
+
+  const run = async (fn: () => Promise<{ ok: true } | { ok: false; error: CloudError }>, after?: () => void | Promise<void>): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      const r = await fn()
+      if (r.ok) await after?.()
+      else setError(t(errKey(r.error)))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const checkName = async (): Promise<void> => {
+    if (!USERNAME_RE.test(username)) return setNameState(null)
+    const r = await api().cloud.usernameAvailable(username)
+    setNameState(r.ok ? (r.value ? 'free' : 'taken') : null)
+  }
+
+  const cloud = api().cloud
+  const tabs = view.kind === 'signIn' || view.kind === 'signUp'
+
+  return (
+    <section className="card" style={{ maxWidth: 480 }} data-testid="online-auth" data-view={view.kind}>
+      {tabs && (
+        <div className="segmented" role="tablist">
+          <button role="tab" aria-selected={view.kind === 'signIn'} className={view.kind === 'signIn' ? 'active' : ''} onClick={() => go({ kind: 'signIn' })} data-testid="online-tab-signin">
+            {t('online.tab.signIn')}
+          </button>
+          <button role="tab" aria-selected={view.kind === 'signUp'} className={view.kind === 'signUp' ? 'active' : ''} onClick={() => go({ kind: 'signUp' })} data-testid="online-tab-signup">
+            {t('online.tab.signUp')}
+          </button>
+        </div>
+      )}
+
+      {view.kind === 'signIn' && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void run(
+              () => cloud.signIn(email, password),
+              async () => {
+                setPassword('')
+                await onDone()
+              }
+            )
+          }}
+        >
+          <EmailField value={email} onChange={setEmail} />
+          <label className="field">
+            <span>{t('online.password')}</span>
+            <input className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} data-testid="online-password" />
+          </label>
+          <ErrorLine error={error} />
+          <div className="form-actions">
+            <button type="button" className="btn ghost" onClick={() => go({ kind: 'forgot' })} data-testid="online-forgot">
+              {t('online.forgot')}
+            </button>
+            <button type="submit" className="btn primary" disabled={busy || !email || !password} data-testid="online-submit">
+              {t('online.signIn')}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {view.kind === 'signUp' && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void run(
+              () => cloud.signUp(email, password, username),
+              () => {
+                setPassword('')
+                go({ kind: 'verify', email: email.trim().toLowerCase() })
+              }
+            )
+          }}
+        >
+          <label className="field">
+            <span>{t('online.username')}</span>
+            <input
+              className="input"
+              value={username}
+              maxLength={20}
+              autoComplete="username"
+              onChange={(e) => {
+                setUsername(e.target.value)
+                setNameState(null)
+              }}
+              onBlur={() => void checkName()}
+              data-testid="online-username-input"
+            />
+            <small className="muted" data-testid="online-username-state">
+              {nameState === 'free' ? t('online.usernameFree') : nameState === 'taken' ? t('online.usernameTakenNow') : t('online.usernameHint')}
+            </small>
+          </label>
+          <EmailField value={email} onChange={setEmail} />
+          <label className="field">
+            <span>{t('online.password')}</span>
+            <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} data-testid="online-password" />
+            <small className="muted">{t('online.passwordHint')}</small>
+          </label>
+          <ErrorLine error={error} />
+          <div className="form-actions">
+            <button
+              type="submit"
+              className="btn primary"
+              disabled={busy || !email || password.length < CLOUD_PASSWORD_MIN || !USERNAME_RE.test(username) || nameState === 'taken'}
+              data-testid="online-submit"
+            >
+              {t('online.signUp')}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {view.kind === 'verify' && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void run(
+              () => cloud.verifySignup(view.email, code),
+              async () => {
+                toast(t('online.welcome', { name: username }))
+                await onDone()
+              }
+            )
+          }}
+        >
+          <p data-testid="online-code-sent">{t('online.codeSent', { email: view.email })}</p>
+          <CodeField value={code} onChange={setCode} />
+          <ErrorLine error={error} />
+          <div className="form-actions">
+            <button type="button" className="btn" onClick={() => go({ kind: 'signUp' })}>
+              {t('online.back')}
+            </button>
+            <button
+              type="button"
+              className="btn ghost"
+              disabled={busy}
+              onClick={() => void run(() => cloud.resendSignup(view.email), () => toast(t('online.resent')))}
+              data-testid="online-resend"
+            >
+              {t('online.resend')}
+            </button>
+            <button type="submit" className="btn primary" disabled={busy || !OTP_RE.test(code)} data-testid="online-verify">
+              {t('online.verify')}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {view.kind === 'forgot' && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void run(
+              () => cloud.requestPasswordReset(email),
+              () => go({ kind: 'reset', email: email.trim().toLowerCase() })
+            )
+          }}
+        >
+          <h2>{t('online.resetTitle')}</h2>
+          <p className="muted">{t('online.resetIntro')}</p>
+          <EmailField value={email} onChange={setEmail} />
+          <ErrorLine error={error} />
+          <div className="form-actions">
+            <button type="button" className="btn" onClick={() => go({ kind: 'signIn' })}>
+              {t('online.back')}
+            </button>
+            <button type="submit" className="btn primary" disabled={busy || !email} data-testid="online-send-code">
+              {t('online.sendCode')}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {view.kind === 'reset' && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void run(
+              () => cloud.resetPassword(view.email, code, password),
+              async () => {
+                setPassword('')
+                toast(t('online.resetDone'))
+                await onDone()
+              }
+            )
+          }}
+        >
+          <h2>{t('online.resetTitle')}</h2>
+          <p>{t('online.codeSent', { email: view.email })}</p>
+          <CodeField value={code} onChange={setCode} />
+          <label className="field">
+            <span>{t('online.passwordNew')}</span>
+            <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} data-testid="online-password" />
+            <small className="muted">{t('online.passwordHint')}</small>
+          </label>
+          <ErrorLine error={error} />
+          <div className="form-actions">
+            <button type="button" className="btn" onClick={() => go({ kind: 'forgot' })}>
+              {t('online.back')}
+            </button>
+            <button type="submit" className="btn primary" disabled={busy || !OTP_RE.test(code) || password.length < CLOUD_PASSWORD_MIN} data-testid="online-reset-save">
+              {t('online.resetSave')}
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  )
+}
+
+function EmailField({ value, onChange }: { value: string; onChange: (v: string) => void }): React.JSX.Element {
+  const t = useT()
+  return (
+    <label className="field">
+      <span>{t('online.email')}</span>
+      <input className="input" type="email" autoComplete="email" value={value} onChange={(e) => onChange(e.target.value)} data-testid="online-email" />
+    </label>
+  )
+}
+
+function CodeField({ value, onChange }: { value: string; onChange: (v: string) => void }): React.JSX.Element {
+  const t = useT()
+  return (
+    <label className="field">
+      <span>{t('online.code')}</span>
+      <input
+        className="input"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        maxLength={6}
+        value={value}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
+        autoFocus
+        data-testid="online-code"
+      />
+    </label>
+  )
+}
+
+function ErrorLine({ error }: { error: string | null }): React.JSX.Element | null {
+  if (!error) return null
+  return (
+    <p className="form-error" role="alert" data-testid="online-error">
+      {error}
+    </p>
+  )
+}

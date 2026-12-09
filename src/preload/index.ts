@@ -108,6 +108,17 @@ const api: HamleApi = {
     prefs: () => ipcRenderer.invoke('account:prefs'),
     setPrefs: (patch) => ipcRenderer.invoke('account:setPrefs', patch),
     systemHints: () => ipcRenderer.invoke('account:systemHints')
+  },
+  cloud: {
+    status: () => ipcRenderer.invoke('cloud:status'),
+    usernameAvailable: (name) => ipcRenderer.invoke('cloud:usernameAvailable', name),
+    signUp: (email, password, username) => ipcRenderer.invoke('cloud:signUp', email, password, username),
+    verifySignup: (email, code) => ipcRenderer.invoke('cloud:verifySignup', email, code),
+    resendSignup: (email) => ipcRenderer.invoke('cloud:resendSignup', email),
+    signIn: (email, password) => ipcRenderer.invoke('cloud:signIn', email, password),
+    signOut: () => ipcRenderer.invoke('cloud:signOut'),
+    requestPasswordReset: (email) => ipcRenderer.invoke('cloud:requestPasswordReset', email),
+    resetPassword: (email, code, password) => ipcRenderer.invoke('cloud:resetPassword', email, code, password)
   }
 }
 

@@ -11,7 +11,9 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 
 // Ana süreçte çalışan (pakete node_modules olarak giren) + renderer paketine gömülen kökler.
 const RENDERER_BUNDLED = ['react', 'react-dom', 'react-router-dom', 'zustand', 'chess.js', 'chessground', 'stockfish']
-const roots = [...Object.keys(pkg.dependencies ?? {}), ...RENDERER_BUNDLED, 'electron']
+// Ana sürece paketlenen (devDependencies'ten bundle edilen) kütüphaneler
+const MAIN_BUNDLED = ['@supabase/supabase-js']
+const roots = [...Object.keys(pkg.dependencies ?? {}), ...RENDERER_BUNDLED, ...MAIN_BUNDLED, 'electron']
 
 /** npm dışı bileşenler (görseller, yazı tipleri, veriler). Yeni bir varlık eklenince buraya yaz. */
 const MANUAL = JSON.parse(readFileSync(join(root, 'LICENSES', 'assets.json'), 'utf8'))

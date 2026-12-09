@@ -10,6 +10,7 @@ import { registerBackupIpc } from './backup'
 import { createProfileManager } from './profiles'
 import { live } from './session'
 import { registerUpdater } from './updater'
+import { registerCloudIpc } from './cloud'
 
 registerAppScheme()
 
@@ -103,6 +104,7 @@ if (!app.requestSingleInstanceLock()) {
     registerExtraIpc(cur('extra'), cur('stats'))
     registerBackupIpc(cur('backup'), () => mainWindow, dataDir)
     registerUpdater(() => mainWindow)
+    registerCloudIpc(() => sessions.get(), process.env.HAMLE_FORCE_OFFLINE === '1')
     app.on('will-quit', () => {
       puzzleSource.close()
       sessions.close()
