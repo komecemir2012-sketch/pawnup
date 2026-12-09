@@ -433,6 +433,12 @@ test('koda katılma arayüzden: geçersiz kod hata gösterir, küçük harf/boş
     // alınmış kullanıcı adı: kayıt isteği gitmez, doğrulama ekranına geçilmez
     const before = requests.filter((r) => r === 'POST /auth/v1/signup').length
     await page.getByTestId('online-tab-signup').click()
+    // Türkçe harf sadeleşir, geçersiz karakter açık hata gösterir
+    await page.getByTestId('online-username-input').fill('Testhesabı')
+    await expect(page.getByTestId('online-username-input')).toHaveValue('Testhesabi')
+    await expect(page.getByTestId('online-username-converted')).toBeVisible()
+    await page.getByTestId('online-username-input').fill('emir!')
+    await expect(page.getByTestId('online-username-state')).toHaveAttribute('data-invalid', '1')
     await page.getByTestId('online-username-input').fill('rakip')
     await page.getByTestId('online-email').fill('yeni@ornek.com')
     await page.getByTestId('online-password').fill('guclusifre1')

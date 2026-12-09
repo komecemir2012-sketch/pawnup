@@ -51,6 +51,10 @@ export function OnlineScreen(): React.JSX.Element {
 
 const errKey = (e: CloudError): TKey => `online.err.${e}` as TKey
 
+const TR_ASCII: Record<string, string> = { ı: 'i', İ: 'I', ş: 's', Ş: 'S', ğ: 'g', Ğ: 'G', ü: 'u', Ü: 'U', ö: 'o', Ö: 'O', ç: 'c', Ç: 'C' }
+/** Kullanıcı adında Türkçe harfleri Latin karşılığına çevirir, boşluğu alt çizgi yapar */
+export const asciiUsername = (v: string): string => v.replace(/[ıİşŞğĞüÜöÖçÇ]/g, (ch) => TR_ASCII[ch] ?? ch).replace(/ /g, '_')
+
 function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 'signedIn' }>; onChange: () => Promise<void> }): React.JSX.Element {
   const t = useT()
   const signOut = async (): Promise<void> => {
@@ -378,6 +382,7 @@ function AuthForms({ onDone }: { onDone: () => Promise<void> }): React.JSX.Eleme
   const [username, setUsername] = useState('')
   const [code, setCode] = useState('')
   const [nameState, setNameState] = useState<'free' | 'taken' | null>(null)
+  const [nameConverted, setNameConverted] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -488,15 +493,29 @@ function AuthForms({ onDone }: { onDone: () => Promise<void> }): React.JSX.Eleme
               maxLength={20}
               autoComplete="username"
               onChange={(e) => {
-                setUsername(e.target.value)
+                // Türkçe harfler kullanıcı adında izinli değil: yazarken sadeleştir (ı→i, ş→s…) ve bunu göster
+                const plain = asciiUsername(e.target.value)
+                setNameConverted(plain !== e.target.value)
+                setUsername(plain)
                 setNameState(null)
               }}
               onBlur={() => void checkName()}
               data-testid="online-username-input"
             />
-            <small className="muted" data-testid="online-username-state">
-              {nameState === 'free' ? t('online.usernameFree') : nameState === 'taken' ? t('online.usernameTakenNow') : t('online.usernameHint')}
-            </small>
+            {username && !USERNAME_RE.test(username) ? (
+              <small className="form-error" data-testid="online-username-state" data-invalid="1">
+                {t('online.err.username')}
+              </small>
+            ) : (
+              <small className="muted" data-testid="online-username-state">
+                {nameState === 'free' ? t('online.usernameFree') : nameState === 'taken' ? t('online.usernameTakenNow') : t('online.usernameHint')}
+              </small>
+            )}
+            {nameConverted && (
+              <small className="muted" data-testid="online-username-converted">
+                {t('online.usernameConverted')}
+              </small>
+            )}
           </label>
           <EmailField value={email} onChange={setEmail} />
           <label className="field">
