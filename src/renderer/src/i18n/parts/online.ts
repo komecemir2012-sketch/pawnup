@@ -18,7 +18,7 @@ export const trOnline = {
   'online.forgot': 'Şifremi unuttum',
   'online.back': 'Geri',
   'online.code': 'Doğrulama kodu',
-  'online.codeSent': '{email} adresine 6 haneli bir kod gönderdik. Kodu buraya yaz.',
+  'online.codeSent': '{email} adresine bir doğrulama kodu gönderdik. Kodu buraya yaz.',
   'online.verify': 'Doğrula',
   'online.resend': 'Kodu yeniden gönder',
   'online.haveCode': 'Kodum var',

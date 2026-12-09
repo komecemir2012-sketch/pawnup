@@ -8,7 +8,8 @@ import type { GameAction, GameRow } from './liveGame'
 
 export const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/
 export const CLOUD_PASSWORD_MIN = 8
-export const OTP_RE = /^\d{6}$/
+/** Supabase e-posta kodu uzunluğu panelden 6–10 hane ayarlanabilir (yeni projelerde 8 olabilir). */
+export const OTP_RE = /^\d{6,10}$/
 
 export interface CloudUser {
   id: string

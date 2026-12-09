@@ -474,7 +474,7 @@ function CodeField({ value, onChange }: { value: string; onChange: (v: string) =
         className="input"
         inputMode="numeric"
         autoComplete="one-time-code"
-        maxLength={6}
+        maxLength={10}
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
         autoFocus
