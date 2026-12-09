@@ -290,7 +290,8 @@ function Waiting({ game }: { game: LiveGame }): React.JSX.Element {
   const t = useT()
   const nav = useNavigate()
   const copy = async (): Promise<void> => {
-    await navigator.clipboard.writeText(game.invite_code ?? '')
+    // app:// kaynağında navigator.clipboard izin vermiyor: ana süreç üzerinden kopyala
+    await api().files.copyText(game.invite_code ?? '')
     toast(t('live.copied'))
   }
   const cancel = async (): Promise<void> => {

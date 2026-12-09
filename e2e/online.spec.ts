@@ -307,6 +307,8 @@ test('arkadaşla canlı oyun: davet, katılma, hamleler, terk, sonuç ve yerel k
     await page.getByTestId('live-create-btn').click()
     const code = (await page.getByTestId('live-code').textContent())!.trim()
     expect(code).toMatch(/^[A-Z0-9]{6}$/)
+    await page.getByTestId('live-copy').click()
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(code)
 
     // rakip katılır (sunucu tarafı) → uygulama birkaç saniye içinde tahtayı açar
     expect(joinGame(code, 'rakip-id')[0]).toBe(200)
