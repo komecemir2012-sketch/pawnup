@@ -92,12 +92,12 @@ function AuthForms({ onDone }: { onDone: () => Promise<void> }): React.JSX.Eleme
     setView(v)
   }
 
-  const run = async (fn: () => Promise<{ ok: true } | { ok: false; error: CloudError }>, after?: () => void | Promise<void>): Promise<void> => {
+  const run = async <T,>(fn: () => Promise<{ ok: true; value: T } | { ok: false; error: CloudError }>, after?: (value: T) => void | Promise<void>): Promise<void> => {
     setBusy(true)
     setError(null)
     try {
       const r = await fn()
-      if (r.ok) await after?.()
+      if (r.ok) await after?.(r.value)
       else setError(t(errKey(r.error)))
     } finally {
       setBusy(false)
@@ -162,9 +162,12 @@ function AuthForms({ onDone }: { onDone: () => Promise<void> }): React.JSX.Eleme
             e.preventDefault()
             void run(
               () => cloud.signUp(email, password, username),
-              () => {
+              async ({ verified }) => {
                 setPassword('')
-                go({ kind: 'verify', email: email.trim().toLowerCase() })
+                if (verified) {
+                  toast(t('online.welcome', { name: username }))
+                  await onDone()
+                } else go({ kind: 'verify', email: email.trim().toLowerCase() })
               }
             )
           }}

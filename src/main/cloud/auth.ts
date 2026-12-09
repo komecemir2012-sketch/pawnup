@@ -27,7 +27,7 @@ type Res<T> = Promise<{ data: T; error: AuthErrorLike | null }>
 export interface AuthClientLike {
   auth: {
     getSession(): Res<{ session: { user: UserLike } | null }>
-    signUp(c: { email: string; password: string; options?: { data?: Record<string, unknown> } }): Res<{ user: UserLike | null }>
+    signUp(c: { email: string; password: string; options?: { data?: Record<string, unknown> } }): Res<{ user: UserLike | null; session?: unknown | null }>
     verifyOtp(c: { email: string; token: string; type: 'signup' | 'recovery' }): Res<{ user: UserLike | null }>
     resend(c: { type: 'signup'; email: string }): Res<unknown>
     signInWithPassword(c: { email: string; password: string }): Res<{ user: UserLike | null }>
@@ -113,16 +113,17 @@ export function createCloudAuth(client: AuthClientLike) {
     signUp: (email: unknown, password: unknown, username: unknown) =>
       guard(async () => {
         const mail = cleanEmail(email)
-        if (!mail) return fail<void>('invalidEmail')
+        if (!mail) return fail<{ verified: boolean }>('invalidEmail')
         const name = str(username)
-        if (!USERNAME_RE.test(name)) return fail<void>('username')
+        if (!USERNAME_RE.test(name)) return fail<{ verified: boolean }>('username')
         const pass = str(password)
-        if (pass.length < CLOUD_PASSWORD_MIN || pass.length > 72) return fail<void>('weakPassword')
+        if (pass.length < CLOUD_PASSWORD_MIN || pass.length > 72) return fail<{ verified: boolean }>('weakPassword')
         const { data, error } = await client.auth.signUp({ email: mail, password: pass, options: { data: { username: name } } })
-        if (error) return fail<void>(mapAuthError(error))
+        if (error) return fail<{ verified: boolean }>(mapAuthError(error))
         // E-posta zaten kayıtlıysa Supabase sahte bir kullanıcı döner (kimlik listesi boş): yeni kod gitmez.
-        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) return fail<void>('emailTaken')
-        return okv(undefined)
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) return fail<{ verified: boolean }>('emailTaken')
+        // Doğrulama kapalıysa Supabase oturumu hemen döner
+        return okv({ verified: !!data.session })
       }),
 
     verifySignup: (email: unknown, code: unknown) =>

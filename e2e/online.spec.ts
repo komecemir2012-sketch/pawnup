@@ -140,7 +140,7 @@ test('misafirde önce profil istenir', async () => {
   const l = await launchApp({ profile: null })
   await l.page.getByTestId('gate-guest').click()
   await l.page.waitForSelector('.sidebar')
-  await l.page.evaluate(() => (location.hash = '#/online'))
+  await l.page.evaluate(() => ((globalThis as any).location.hash = '#/online'))
   // misafir: çevrimdışı mod da açık olduğundan "kapalı" görünür; mantık API'den denetlenir
   const st = await l.page.evaluate(() => (globalThis as any).hamle.cloud.status())
   expect(['noProfile', 'disabled']).toContain(st.state)
