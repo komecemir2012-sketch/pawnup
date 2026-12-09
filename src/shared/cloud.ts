@@ -89,8 +89,11 @@ export interface CloudApi {
   status(): Promise<CloudStatus>
   /** Kullanıcı adı biçimce geçerli ve boş mu? (ağ hatasında error: 'network') */
   usernameAvailable(username: string): Promise<CloudResult<boolean>>
-  /** Kayıt: e-postaya 6 haneli kod gider; doğrulama `verifySignup` ile. */
-  signUp(email: string, password: string, username: string): Promise<CloudResult>
+  /**
+   * Kayıt. E-posta doğrulaması açıksa 6 haneli kod gider (`verified: false`, sonra `verifySignup`);
+   * Supabase'de doğrulama kapalıysa hesap hemen açılır (`verified: true`, oturum açık).
+   */
+  signUp(email: string, password: string, username: string): Promise<CloudResult<{ verified: boolean }>>
   verifySignup(email: string, code: string): Promise<CloudResult<CloudUser>>
   resendSignup(email: string): Promise<CloudResult>
   signIn(email: string, password: string): Promise<CloudResult<CloudUser>>

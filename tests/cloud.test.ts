@@ -69,8 +69,13 @@ describe('createCloudAuth', () => {
     expect(await a.signUp('a@b.co', 'uzunsifre1', 'em')).toEqual({ ok: false, error: 'username' })
     expect(await a.signUp('a@b.co', 'kisa', 'emir_k')).toEqual({ ok: false, error: 'weakPassword' })
     expect(signUp).not.toHaveBeenCalled()
-    expect(await a.signUp('  Emir@Ornek.com ', 'uzunsifre1', 'emir_k')).toEqual({ ok: true, value: undefined })
+    expect(await a.signUp('  Emir@Ornek.com ', 'uzunsifre1', 'emir_k')).toEqual({ ok: true, value: { verified: false } })
     expect(signUp).toHaveBeenCalledWith({ email: 'emir@ornek.com', password: 'uzunsifre1', options: { data: { username: 'emir_k' } } })
+  })
+
+  it('doğrulama kapalıysa kayıt hemen oturum açar', async () => {
+    const a = createCloudAuth(fakeClient({ signUp: () => ok({ user, session: { access_token: 'x' } }) }))
+    expect(await a.signUp('emir@ornek.com', 'uzunsifre1', 'emir_k')).toEqual({ ok: true, value: { verified: true } })
   })
 
   it('kayıtlı e-posta (boş kimlik listesi) emailTaken döner', async () => {
