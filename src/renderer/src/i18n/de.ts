@@ -27,6 +27,7 @@ export const de: Record<TKey, string> = {
 
   'nav.home': 'Start',
   'nav.play': 'Spielen',
+  'nav.playBot': 'Gegen Bots',
   'nav.puzzles': 'Aufgaben',
   'nav.lessons': 'Lektionen',
   'nav.openings': 'Eröffnungen',

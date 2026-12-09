@@ -140,9 +140,9 @@ test('arkadaşla oyun: iki taraf da oynar, beraberlikle biter', async () => {
 test('dil değiştirme (İngilizce ↔ Türkçe)', async () => {
   await page.getByTestId('nav-settings').click()
   await page.getByTestId('lang-en').click()
-  await expect(page.getByTestId('nav-play')).toContainText('Play')
+  await expect(page.getByTestId('nav-online')).toContainText('Play')
   await page.getByTestId('lang-tr').click()
-  await expect(page.getByTestId('nav-play')).toContainText('Oyna')
+  await expect(page.getByTestId('nav-online')).toContainText('Oyna')
 })
 
 test('hiçbir dış ağ isteği yapılmadı ve dış istekler engelli', async () => {

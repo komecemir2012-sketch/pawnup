@@ -32,8 +32,9 @@ const GROUPS: readonly { id: NavGroup; label: TKey }[] = [
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/', icon: 'home', label: 'nav.home', phase: 1, group: 'main' },
-  { to: '/play', icon: 'play', label: 'nav.play', phase: 1, group: 'main' },
-  { to: '/online', icon: 'users', label: 'nav.online', phase: 1, group: 'main' },
+  // "Oyna" çevrimiçi oyuna gider, bota karşı ayrı (Emir, 2026-12-09); test kimlikleri rotadan gelir (nav-online, nav-play)
+  { to: '/online', icon: 'play', label: 'nav.play', phase: 1, group: 'main' },
+  { to: '/play', icon: 'bot', label: 'nav.playBot', phase: 1, group: 'main' },
   { to: '/puzzles', icon: 'puzzle', label: 'nav.puzzles', phase: 2, group: 'train' },
   { to: '/tools', icon: 'tools', label: 'nav.tools', phase: 6, group: 'train' },
   { to: '/endgames', icon: 'endgames', label: 'nav.endgames', phase: 5, group: 'train' },
@@ -117,14 +118,14 @@ function ProfileChip(): React.JSX.Element | null {
 /** Telefon: ekranın altında başparmakla ulaşılan sekmeler; "Menü" tüm bölümlerin çekmecesini açar. */
 const TABS: readonly { to: string; icon: IconName; label: TKey; id: string }[] = WEB_LOCKED
   ? [
-      { to: '/play', icon: 'play', label: 'nav.play', id: 'play' },
-      { to: '/online', icon: 'users', label: 'nav.online', id: 'online' }
+      { to: '/online', icon: 'play', label: 'nav.play', id: 'online' },
+      { to: '/play', icon: 'bot', label: 'nav.playBot', id: 'play' }
     ]
   : [
       { to: '/', icon: 'home', label: 'nav.home', id: 'home' },
-      { to: '/play', icon: 'play', label: 'nav.play', id: 'play' },
-      { to: '/puzzles', icon: 'puzzle', label: 'nav.puzzles', id: 'puzzles' },
-      { to: '/online', icon: 'users', label: 'nav.online', id: 'online' }
+      { to: '/online', icon: 'play', label: 'nav.play', id: 'online' },
+      { to: '/play', icon: 'bot', label: 'nav.playBot', id: 'play' },
+      { to: '/puzzles', icon: 'puzzle', label: 'nav.puzzles', id: 'puzzles' }
     ]
 
 function TabBar({ open, onMore }: { open: boolean; onMore: () => void }): React.JSX.Element {

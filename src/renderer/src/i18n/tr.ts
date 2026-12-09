@@ -31,6 +31,7 @@ export const tr = {
 
   'nav.home': 'Ana sayfa',
   'nav.play': 'Oyna',
+  'nav.playBot': 'Botla oyna',
   'nav.puzzles': 'Bulmacalar',
   'nav.lessons': 'Dersler',
   'nav.openings': 'Açılışlar',

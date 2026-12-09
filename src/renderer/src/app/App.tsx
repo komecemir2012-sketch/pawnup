@@ -162,7 +162,7 @@ function MainApp(): React.JSX.Element {
         <main className="main">
           <WebGate>
           <Routes>
-            <Route path="/" element={WEB_LOCKED ? <Navigate to="/play" replace /> : <HomeScreen />} />
+            <Route path="/" element={WEB_LOCKED ? <Navigate to="/online" replace /> : <HomeScreen />} />
             <Route path="/play" element={<PlayScreen />} />
             <Route path="/settings" element={<SettingsScreen />} />
             <Route path="/about" element={<AboutScreen />} />
