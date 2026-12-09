@@ -48,6 +48,8 @@ export function mapAuthError(e: AuthErrorLike | null | undefined): CloudError {
   if (!e) return 'unknown'
   if (process.env.NODE_ENV !== 'test') console.warn('[cloud] auth hatası:', e.name, e.status, e.code, e.message)
   const msg = e.message ?? ''
+  // Kayıt tetikleyicisi profil açamadı (500): kullanıcı adı aynı anda alınmış ya da geçersiz
+  if (/database error saving new user/i.test(msg)) return 'usernameTaken'
   // Sunucu e-postayı gönderemedi (SMTP ayarı/alan adı doğrulaması); ağ sorunu değil
   if (/error sending .*email/i.test(msg)) return 'emailSend'
   // 5xx (supabase-js 502/503/504'ü AuthRetryableFetchError olarak verir): sunucu tarafı
@@ -130,6 +132,9 @@ export function createCloudAuth(client: AuthClientLike) {
         if (!USERNAME_RE.test(name)) return fail<{ verified: boolean }>('username')
         const pass = str(password)
         if (pass.length < CLOUD_PASSWORD_MIN || pass.length > 72) return fail<{ verified: boolean }>('weakPassword')
+        // Kullanıcı adı alınmışsa kayda hiç girişme (doğrulama ekranına geçilmez, e-posta gitmez)
+        const avail = await client.rpc('username_available', { name })
+        if (!avail.error && avail.data === false) return fail<{ verified: boolean }>('usernameTaken')
         const { data, error } = await client.auth.signUp({ email: mail, password: pass, options: { data: { username: name, lang: emailLang(lang) } } })
         if (error) return fail<{ verified: boolean }>(mapAuthError(error))
         // E-posta zaten kayıtlıysa Supabase sahte bir kullanıcı döner (kimlik listesi boş): yeni kod gitmez.

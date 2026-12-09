@@ -95,6 +95,13 @@ describe('createCloudAuth', () => {
     const failing = createCloudAuth(fakeClient({ updateUser: () => Promise.reject(new Error('x')) }))
     expect((await failing.signIn('a@b.co', 'uzunsifre1', 'tr')).ok).toBe(true)
   })
+  it('kayıt: kullanıcı adı alınmışsa Supabase kaydı hiç çağrılmaz', async () => {
+    const signUp = vi.fn(() => ok({ user }))
+    const a = createCloudAuth(fakeClient({ signUp }, () => Promise.resolve({ data: false, error: null })))
+    expect(await a.signUp('a@b.co', 'uzunsifre1', 'emir_k')).toEqual({ ok: false, error: 'usernameTaken' })
+    expect(signUp).not.toHaveBeenCalled()
+    expect(mapAuthError({ name: 'AuthApiError', status: 500, code: 'unexpected_failure', message: 'Database error saving new user' })).toBe('usernameTaken')
+  })
   it('doğrulama kapalıysa kayıt hemen oturum açar', async () => {
     const a = createCloudAuth(fakeClient({ signUp: () => ok({ user, session: { access_token: 'x' } }) }))
     expect(await a.signUp('emir@ornek.com', 'uzunsifre1', 'emir_k')).toEqual({ ok: true, value: { verified: true } })

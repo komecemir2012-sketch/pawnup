@@ -68,14 +68,18 @@ export function createLiveService(client: SupabaseClient, emit: (g: LiveGame) =>
           code = b?.error
           noteServerTime(b?.server_now)
         } catch {
+          console.warn('[cloud] live-game hatası:', String(body.op), error.name, error.message)
           return { ok: false, error: error.name === 'FunctionsFetchError' ? 'network' : 'gameError' }
         }
+        console.warn('[cloud] live-game hatası:', String(body.op), error.name, code)
         return { ok: false, error: mapFunctionError(code) }
       }
       const d = data as { ok: boolean; value?: T; error?: string; server_now?: number }
       noteServerTime(d.server_now)
+      if (!d.ok) console.warn('[cloud] live-game:', String(body.op), d.error)
       return d.ok ? { ok: true, value: d.value as T } : { ok: false, error: mapFunctionError(d.error) }
-    } catch {
+    } catch (e) {
+      console.warn('[cloud] live-game istisnası:', String(body.op), (e as Error)?.message)
       return { ok: false, error: 'network' }
     }
   }

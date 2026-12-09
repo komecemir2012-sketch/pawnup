@@ -337,3 +337,47 @@ test('arkadaşla canlı oyun: davet, katılma, hamleler, terk, sonuç ve yerel k
     rmSync(userData, { recursive: true, force: true })
   }
 })
+
+test('koda katılma arayüzden: geçersiz kod hata gösterir, küçük harf/boşluklu kod çalışır; alınmış adla kayıt e-posta göndermez', async () => {
+  if (!users.some((u) => u.id === 'rakip-id')) {
+    users.push({ id: 'rakip-id', email: 'rakip@ornek.com', password: 'guclusifre1', username: 'rakip', confirmed: true })
+  }
+  users.push({ id: 'katilan-id', email: 'katilan@ornek.com', password: 'guclusifre1', username: 'katilan', confirmed: true })
+  const userData = mkdtempSync(join(tmpdir(), 'pawnup-join-'))
+  try {
+    const { app, page, errors } = await launchOnline(userData)
+    await page.getByTestId('nav-online').click()
+
+    // alınmış kullanıcı adı: kayıt isteği gitmez, doğrulama ekranına geçilmez
+    const before = requests.filter((r) => r === 'POST /auth/v1/signup').length
+    await page.getByTestId('online-tab-signup').click()
+    await page.getByTestId('online-username-input').fill('rakip')
+    await page.getByTestId('online-email').fill('yeni@ornek.com')
+    await page.getByTestId('online-password').fill('guclusifre1')
+    await expect(page.getByTestId('online-username-state')).toContainText('alınmış')
+    await expect(page.getByTestId('online-submit')).toBeDisabled()
+    await expect(page.getByTestId('online-auth')).toHaveAttribute('data-view', 'signUp')
+    expect(requests.filter((r) => r === 'POST /auth/v1/signup').length).toBe(before)
+
+    await page.getByTestId('online-tab-signin').click()
+    await page.getByTestId('online-email').fill('katilan@ornek.com')
+    await page.getByTestId('online-password').fill('guclusifre1')
+    await page.getByTestId('online-submit').click()
+    await expect(page.getByTestId('online-username')).toHaveText('katilan')
+
+    await page.getByTestId('live-join-code').fill('abc')
+    await page.getByTestId('live-join-btn').click()
+    await expect(page.getByTestId('live-error')).toBeVisible()
+
+    const [, created] = liveFn('rakip-id', { op: 'create', tc: '5+3', color: 'w' })
+    const code = String((created.value as { code: string }).code)
+    await page.getByTestId('live-join-code').fill(` ${code.slice(0, 3).toLowerCase()} ${code.slice(3)} `)
+    await page.getByTestId('live-join-btn').click()
+    await expect(page.getByTestId('live-game')).toHaveAttribute('data-status', 'active', { timeout: 10_000 })
+    await expect(page.getByTestId('live-bar-top')).toContainText('rakip')
+    expect(errors).toEqual([])
+    await app.close()
+  } finally {
+    rmSync(userData, { recursive: true, force: true })
+  }
+})

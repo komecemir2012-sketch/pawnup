@@ -117,25 +117,35 @@ function FriendPlay(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const create = async (): Promise<void> => {
+  // İstek hata fırlatsa bile düğmeler kilitli kalmasın
+  const attempt = async (fn: () => Promise<{ ok: true; value: { gameId: string } } | { ok: false; error: CloudError }>): Promise<void> => {
     setBusy(true)
     setError(null)
-    const r = await api().cloud.live.create(tc, color)
-    setBusy(false)
-    if (r.ok) nav(`/online/game/${r.value.gameId}`)
-    else setError(t(errKey(r.error)))
+    try {
+      const r = await fn()
+      if (r.ok) nav(`/online/game/${r.value.gameId}`)
+      else setError(t(errKey(r.error)))
+    } catch {
+      setError(t(errKey('network')))
+    } finally {
+      setBusy(false)
+    }
   }
+  const create = (): Promise<void> => attempt(() => api().cloud.live.create(tc, color))
   const join = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
-    setBusy(true)
-    setError(null)
-    const r = await api().cloud.live.join(code)
-    setBusy(false)
-    if (r.ok) nav(`/online/game/${r.value.gameId}`)
-    else setError(t(errKey(r.error)))
+    const clean = normalizeInviteCode(code)
+    if (!clean) return setError(t(errKey('badCode')))
+    await attempt(() => api().cloud.live.join(clean))
   }
 
   return (
+    <>
+      {error && (
+        <p className="form-error" role="alert" data-testid="live-error">
+          {error}
+        </p>
+      )}
     <div className="grid-2">
       <section className="card" data-testid="live-create">
         <h2>{t('live.friendTitle')}</h2>
@@ -175,25 +185,24 @@ function FriendPlay(): React.JSX.Element {
             <input
               className="input"
               value={code}
-              maxLength={7}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              maxLength={12}
+              onChange={(e) => {
+                setCode(e.target.value.toLocaleUpperCase('en-US'))
+                setError(null)
+              }}
               style={{ letterSpacing: 4, textTransform: 'uppercase' }}
               data-testid="live-join-code"
             />
           </label>
           <div className="form-actions">
-            <button type="submit" className="btn primary" disabled={busy || !normalizeInviteCode(code)} data-testid="live-join-btn">
+            <button type="submit" className="btn primary" disabled={busy || !code.trim()} data-testid="live-join-btn">
               {t('live.join')}
             </button>
           </div>
         </form>
       </section>
-      {error && (
-        <p className="form-error" role="alert" data-testid="live-error">
-          {error}
-        </p>
-      )}
     </div>
+    </>
   )
 }
 
