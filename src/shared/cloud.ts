@@ -64,7 +64,7 @@ export interface LivePlayer {
 }
 
 /** Uygulamanın gördüğü canlı oyun: `games` satırı + oyuncu adları + sunucu saatine göre düzeltme. */
-export type RatingCategory = 'blitz' | 'rapid' | 'classical'
+export type RatingCategory = 'bullet' | 'blitz' | 'rapid'
 
 export interface LiveGame extends GameRow {
   invite_code: string | null
@@ -95,6 +95,8 @@ export interface OnlineProfile {
   id: string
   username: string
   createdAt: string
+  /** Misafir hesabı: oyunları puansızdır, ilerlemesi tutulmaz */
+  guest?: boolean
   ratings: Record<RatingCategory, OnlineRating>
   recent: LiveGame[]
 }
@@ -132,7 +134,8 @@ export interface CloudApi {
    * Kayıt. E-posta doğrulaması açıksa 6 haneli kod gider (`verified: false`, sonra `verifySignup`);
    * Supabase'de doğrulama kapalıysa hesap hemen açılır (`verified: true`, oturum açık).
    */
-  signUp(email: string, password: string, username: string, lang?: string): Promise<CloudResult<{ verified: boolean }>>
+  /** level: chess.com gibi başlangıç seviyesi (new 400, beginner 800, intermediate 1200, advanced 1600) */
+  signUp(email: string, password: string, username: string, lang?: string, level?: string): Promise<CloudResult<{ verified: boolean }>>
   verifySignup(email: string, code: string): Promise<CloudResult<CloudUser>>
   resendSignup(email: string): Promise<CloudResult>
   signIn(email: string, password: string, lang?: string): Promise<CloudResult<CloudUser>>

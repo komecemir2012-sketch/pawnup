@@ -11,6 +11,7 @@ import { HAS_PROFILES } from '@/lib/platform'
 import { CUSTOM_BOT_ID } from '@/engine/personalities'
 import { usePlay } from '@/features/play/playStore'
 import { categoryOf } from '@shared/liveGame'
+import { DEFAULT_START, START_LEVELS, type StartLevel } from '../../../../../supabase/functions/_shared/glicko1'
 
 /** Çevrimiçi hesap ekranı: giriş, kayıt (e-postaya gelen 6 haneli kodla doğrulama), şifre sıfırlama. */
 export function OnlineScreen(): React.JSX.Element {
@@ -90,12 +91,14 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
         <p className="muted small">{t(guest ? 'online.guestPlaying' : 'online.signedInAs')}</p>
         <h2 data-testid="online-username">{status.user.username}</h2>
         {guest ? <p className="muted" data-testid="online-guest-note">{t('online.guestNote')}</p> : <p className="muted">{status.user.email}</p>}
-        {profile && <RatingsRow ratings={profile.ratings} testId="online-ratings" />}
+        {profile && !guest && <RatingsRow ratings={profile.ratings} testId="online-ratings" />}
         {HAS_PROFILES && <p className="muted small">{t('online.profileNote')}</p>}
         <div className="form-actions">
-          <Link className="btn" to={`/online/player/${status.user.id}`} data-testid="online-my-profile">
-            {t('online.myProfile')}
-          </Link>
+          {!guest && (
+            <Link className="btn" to={`/online/player/${status.user.id}`} data-testid="online-my-profile">
+              {t('online.myProfile')}
+            </Link>
+          )}
           <Link className="btn" to="/online/watch" data-testid="online-watch-link">
             {t('watch.title')}
           </Link>
@@ -126,7 +129,7 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
         />
       )}
       <MyGames />
-      <Seek profile={profile} username={status.user.username} />
+      <Seek profile={profile} username={status.user.username} guest={guest} />
       <FriendPlay />
     </>
   )
@@ -175,7 +178,7 @@ export const botEloFor = (rating: number): number => Math.min(3000, Math.max(400
  * Dereceli eşleşme: süre seç, uygulama kuyrukta 2 sn'de bir "buradayım" der, eşleşince oyuna geçer.
  * 30 sn içinde rakip çıkmazsa kuyruktan çıkar ve puana yakın bir botla yerel (puansız) oyun başlatır.
  */
-function Seek({ profile, username }: { profile: OnlineProfile | null; username: string }): React.JSX.Element {
+function Seek({ profile, username, guest }: { profile: OnlineProfile | null; username: string; guest: boolean }): React.JSX.Element {
   const t = useT()
   const nav = useNavigate()
   const [seeking, setSeeking] = useState<string | null>(null)
@@ -224,7 +227,7 @@ function Seek({ profile, username }: { profile: OnlineProfile | null; username: 
   const playBot = (tc: string): void => {
     stop(true)
     const x = LIVE_TIME_CONTROLS.find((c) => c.id === tc) ?? LIVE_TIME_CONTROLS[0]
-    const rating = profile?.ratings[categoryOf(x.initialMs, x.incrementMs)].rating ?? 1500
+    const rating = (!guest && profile?.ratings[categoryOf(x.initialMs, x.incrementMs)]?.rating) || DEFAULT_START
     const elo = botEloFor(rating)
     usePlay.getState().start({
       mode: 'bot',
@@ -255,7 +258,7 @@ function Seek({ profile, username }: { profile: OnlineProfile | null; username: 
   return (
     <section className="card" data-testid="live-seek" data-state={seeking ? 'seeking' : 'idle'}>
       <h2>{t('seek.title')}</h2>
-      <p className="muted">{t('seek.intro')}</p>
+      <p className="muted">{t(guest ? 'seek.introGuest' : 'seek.intro')}</p>
       {seeking ? (
         <div>
           <p className="notice" data-testid="seek-status">
@@ -399,6 +402,7 @@ export function AuthForms({ onDone, initial = 'signIn' }: { onDone: () => Promis
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [username, setUsername] = useState('')
+  const [level, setLevel] = useState<StartLevel>('beginner')
   const [code, setCode] = useState('')
   const [nameState, setNameState] = useState<'free' | 'taken' | null>(null)
   const [nameConverted, setNameConverted] = useState(false)
@@ -493,7 +497,7 @@ export function AuthForms({ onDone, initial = 'signIn' }: { onDone: () => Promis
           onSubmit={(e) => {
             e.preventDefault()
             void run(
-              () => cloud.signUp(email, password, username, lang),
+              () => cloud.signUp(email, password, username, lang, level),
               async ({ verified }) => {
                 setPassword('')
                 if (verified) {
@@ -542,6 +546,26 @@ export function AuthForms({ onDone, initial = 'signIn' }: { onDone: () => Promis
             <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} data-testid="online-password" />
             <small className="muted">{t('online.passwordHint')}</small>
           </label>
+          <div className="field">
+            <span>{t('online.level')}</span>
+            <div className="level-grid" role="radiogroup" data-testid="online-level">
+              {START_LEVELS.map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={level === l.id}
+                  className={`level-opt ${level === l.id ? 'active' : ''}`}
+                  onClick={() => setLevel(l.id)}
+                  data-testid={`online-level-${l.id}`}
+                >
+                  <strong>{t(`online.level.${l.id}` as TKey)}</strong>
+                  <small>{l.rating}</small>
+                </button>
+              ))}
+            </div>
+            <small className="muted">{t('online.levelHint')}</small>
+          </div>
           <ErrorLine error={error} />
           <div className="form-actions">
             <button

@@ -920,3 +920,36 @@ a.btn {
   display: flex;
   justify-content: center;
 }
+
+/* Kayıtta başlangıç seviyesi (chess.com gibi 400/800/1200/1600) */
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.level-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  background: var(--bg-input, transparent);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+.level-opt small {
+  opacity: 0.7;
+}
+.level-opt.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+@media (max-width: 420px) {
+  .level-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

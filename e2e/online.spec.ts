@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { appInfo, clickSquare, isWeb, launchApp, ROOT } from './helpers'
 import { applyAction, categoryOf, makeInviteCode, normalizeInviteCode, START_FEN, type GameRow } from '../supabase/functions/_shared/liveGame'
-import { rateGame } from '../supabase/functions/_shared/glicko2'
+import { rateGame } from '../supabase/functions/_shared/glicko1'
 
 // Sahte sunucu Electron ana sürecine ortam değişkeniyle bağlanır; web sürümünün çevrimiçi kodu aynıdır (src/web/cloud.ts)
 test.skip(isWeb, 'çevrimiçi uçtan uca testler yalnızca masaüstünde')
@@ -46,7 +46,7 @@ type FakeRating = { rating: number; rd: number; vol: number; games: number }
 const ratings = new Map<string, FakeRating>()
 const ratingOf = (uid: string, cat: string): FakeRating => {
   const k = `${uid}|${cat}`
-  if (!ratings.has(k)) ratings.set(k, { rating: 1500, rd: 350, vol: 0.06, games: 0 })
+  if (!ratings.has(k)) ratings.set(k, { rating: 800, rd: 350, vol: 0.06, games: 0 })
   return ratings.get(k)!
 }
 const queue = new Map<string, { tc: string; at: number }>()
@@ -206,7 +206,7 @@ function startFake(): Promise<Server> {
       }
       if (req.method === 'GET' && url.pathname === '/rest/v1/ratings') {
         const u = url.searchParams.get('user_id')?.replace(/^eq\./, '') ?? ''
-        return json(200, ['blitz', 'rapid', 'classical'].map((c) => ({ category: c, ...ratingOf(u, c) })))
+        return json(200, ['bullet', 'blitz', 'rapid'].map((c) => ({ category: c, ...ratingOf(u, c) })))
       }
       switch (`${req.method} ${url.pathname}`) {
         case 'POST /rest/v1/rpc/username_available':
@@ -490,7 +490,7 @@ test('dereceli eşleşme, puan değişimi, profil ve maç izleme', async () => {
     await page.getByTestId('online-password').fill('guclusifre1')
     await page.getByTestId('online-submit').click()
     await expect(page.getByTestId('online-username')).toHaveText('izleyen')
-    await expect(page.getByTestId('online-ratings-blitz')).toContainText('1500?')
+    await expect(page.getByTestId('online-ratings-blitz')).toContainText('800?')
 
     // kuyrukta kimse yok → aranıyor; iptal edilebilir
     await page.getByTestId('seek-3+0').click()
@@ -503,7 +503,7 @@ test('dereceli eşleşme, puan değişimi, profil ve maç izleme', async () => {
     await page.getByTestId('seek-3+0').click()
     await expect(page.getByTestId('live-seek')).toContainText('botla oynarsın')
     await page.getByTestId('seek-bot-now').click()
-    await expect(page.getByTestId('bar-top')).toContainText('Bot 1500', { timeout: 10_000 })
+    await expect(page.getByTestId('bar-top')).toContainText('Bot 800', { timeout: 10_000 })
     await expect.poll(() => queue.has('izleyen-id')).toBe(false)
     await page.getByTestId('nav-online').click()
     await expect(page.getByTestId('online-username')).toHaveText('izleyen')
@@ -513,7 +513,7 @@ test('dereceli eşleşme, puan değişimi, profil ve maç izleme', async () => {
     expect(liveFn('rakip-id', { op: 'seek', tc: '5+3' })[1]).toMatchObject({ value: { gameId: null } })
     await page.getByTestId('seek-5+3').click()
     await expect(page.getByTestId('live-game')).toHaveAttribute('data-status', 'active', { timeout: 10_000 })
-    await expect(page.getByTestId('live-bar-top')).toContainText('rakip (1500)')
+    await expect(page.getByTestId('live-bar-top')).toContainText('rakip (800)')
     await expect(page.getByTestId('live-game')).toContainText('Dereceli')
     await page.getByTestId('live-resign').click()
     await page.getByTestId('confirm-yes').click()
@@ -523,7 +523,7 @@ test('dereceli eşleşme, puan değişimi, profil ve maç izleme', async () => {
     await page.getByTestId('live-back').click()
     await page.getByTestId('online-my-profile').click()
     await expect(page.getByTestId('player-name')).toHaveText('izleyen')
-    await expect(page.getByTestId('player-ratings-blitz')).not.toContainText('1500')
+    await expect(page.getByTestId('player-ratings-blitz')).not.toContainText('800')
     await expect(page.getByTestId('player-games')).toContainText('Yenilgi')
 
     // maç izleme: başka iki oyuncunun süren oyunu

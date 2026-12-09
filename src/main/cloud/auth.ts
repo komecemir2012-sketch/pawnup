@@ -8,6 +8,7 @@ import {
   type CloudStatus,
   type CloudUser
 } from '../../shared/cloud'
+import { START_LEVELS, type StartLevel } from '../../../supabase/functions/_shared/glicko1'
 
 /** Supabase istemcisinin kullandığımız dar parçası (testte sahtesi verilir). */
 interface AuthErrorLike {
@@ -38,6 +39,11 @@ export interface AuthClientLike {
     updateUser(a: { password?: string; data?: Record<string, unknown> }): Res<{ user: UserLike | null }>
   }
   rpc(fn: 'username_available', args: { name: string }): PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }>
+}
+
+/** Kayıtta seçilen başlangıç seviyesi (sunucu tetikleyicisi puana çevirir); bilinmeyen → beginner (800) */
+export function startLevel(v: unknown): StartLevel {
+  return START_LEVELS.some((l) => l.id === v) ? (v as StartLevel) : 'beginner'
 }
 
 /** Misafir kullanıcı adının ön eki (USERNAME_RE'ye uyar) */
@@ -131,7 +137,7 @@ export function createCloudAuth(client: AuthClientLike) {
         return okv(data === true)
       }),
 
-    signUp: (email: unknown, password: unknown, username: unknown, lang?: unknown) =>
+    signUp: (email: unknown, password: unknown, username: unknown, lang?: unknown, level?: unknown) =>
       guard(async () => {
         const mail = cleanEmail(email)
         if (!mail) return fail<{ verified: boolean }>('invalidEmail')
@@ -142,7 +148,7 @@ export function createCloudAuth(client: AuthClientLike) {
         // Kullanıcı adı alınmışsa kayda hiç girişme (doğrulama ekranına geçilmez, e-posta gitmez)
         const avail = await client.rpc('username_available', { name })
         if (!avail.error && avail.data === false) return fail<{ verified: boolean }>('usernameTaken')
-        const { data, error } = await client.auth.signUp({ email: mail, password: pass, options: { data: { username: name, lang: emailLang(lang) } } })
+        const { data, error } = await client.auth.signUp({ email: mail, password: pass, options: { data: { username: name, lang: emailLang(lang), level: startLevel(level) } } })
         if (error) return fail<{ verified: boolean }>(mapAuthError(error))
         // E-posta zaten kayıtlıysa Supabase sahte bir kullanıcı döner (kimlik listesi boş): yeni kod gitmez.
         if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) return fail<{ verified: boolean }>('emailTaken')

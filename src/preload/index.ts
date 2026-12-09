@@ -112,7 +112,7 @@ const api: HamleApi = {
   cloud: {
     status: () => ipcRenderer.invoke('cloud:status'),
     usernameAvailable: (name) => ipcRenderer.invoke('cloud:usernameAvailable', name),
-    signUp: (email, password, username, lang) => ipcRenderer.invoke('cloud:signUp', email, password, username, lang),
+    signUp: (email, password, username, lang, level) => ipcRenderer.invoke('cloud:signUp', email, password, username, lang, level),
     verifySignup: (email, code) => ipcRenderer.invoke('cloud:verifySignup', email, code),
     resendSignup: (email) => ipcRenderer.invoke('cloud:resendSignup', email),
     signIn: (email, password, lang) => ipcRenderer.invoke('cloud:signIn', email, password, lang),

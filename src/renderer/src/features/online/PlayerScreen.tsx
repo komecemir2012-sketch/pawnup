@@ -34,7 +34,7 @@ export function PlayerScreen(): React.JSX.Element {
         </Link>
       </header>
       <section className="card">
-        <RatingsRow ratings={p.ratings} testId="player-ratings" />
+        {p.guest ? <p className="muted" data-testid="player-guest">{t('player.guest')}</p> : <RatingsRow ratings={p.ratings} testId="player-ratings" />}
       </section>
       <section className="card">
         <h2>{t('player.recent')}</h2>

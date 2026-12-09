@@ -6,7 +6,9 @@ export const LIVE_FUNCTION = 'live-game'
 
 const GAME_COLS =
   'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta'
-const CATEGORIES: readonly RatingCategory[] = ['blitz', 'rapid', 'classical']
+import { DEFAULT_START, GLICKO, seedRating } from '../../../supabase/functions/_shared/glicko1'
+
+const CATEGORIES: readonly RatingCategory[] = ['bullet', 'blitz', 'rapid']
 
 /** Edge Function'ın döndürdüğü hata kodları → arayüz hataları */
 const FN_ERRORS: Record<string, CloudError> = {
@@ -183,7 +185,7 @@ export function createLiveService(
         const uid = typeof userId === 'string' && userId ? userId : await myId()
         if (!uid) return { ok: false, error: 'notSignedIn' }
         const [p, r, g] = await Promise.all([
-          client.from('profiles').select('id, username, created_at').eq('id', uid).maybeSingle(),
+          client.from('profiles').select('id, username, created_at, is_guest').eq('id', uid).maybeSingle(),
           client.from('ratings').select('category, rating, rd, games').eq('user_id', uid),
           client
             .from('games')
@@ -196,15 +198,19 @@ export function createLiveService(
         if (p.error || r.error || g.error) return { ok: false, error: 'network' }
         if (!p.data) return { ok: false, error: 'notFound' }
         const ratings = {} as Record<RatingCategory, OnlineRating>
-        for (const c of CATEGORIES) ratings[c] = { rating: 1500, rd: 350, games: 0 }
+        for (const c of CATEGORIES) ratings[c] = { rating: DEFAULT_START, rd: GLICKO.maxRd, games: 0 }
         for (const x of (r.data ?? []) as ({ category: RatingCategory } & OnlineRating)[]) {
-          ratings[x.category] = { rating: x.rating, rd: x.rd, games: x.games }
+          if (CATEGORIES.includes(x.category)) ratings[x.category] = { rating: x.rating, rd: x.rd, games: x.games }
         }
-        const prof = p.data as { id: string; username: string; created_at: string }
+        // Hiç oynanmamış türün gösterilen puanı: en yakın oynanmış türden (sunucu da ilk oyunda böyle başlatır)
+        for (const c of CATEGORIES) {
+          if (ratings[c].games === 0) ratings[c] = { ...ratings[c], rating: seedRating(c, ratings, ratings[c].rating) }
+        }
+        const prof = p.data as { id: string; username: string; created_at: string; is_guest?: boolean }
         names.set(prof.id, { id: prof.id, username: prof.username })
         return {
           ok: true,
-          value: { id: prof.id, username: prof.username, createdAt: prof.created_at, ratings, recent: await Promise.all((g.data as Row[]).map(decorate)) }
+          value: { id: prof.id, username: prof.username, createdAt: prof.created_at, guest: prof.is_guest === true, ratings, recent: await Promise.all((g.data as Row[]).map(decorate)) }
         }
       } catch {
         return { ok: false, error: 'network' }

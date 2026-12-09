@@ -189,5 +189,8 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
   tek yazar `supabase/functions/live-game` Edge Function; koşullu yazım `ply` ile. Ekran `/online/game/:id`.
   Deno denetimi: `deno check --config supabase/functions/live-game/deno.json supabase/functions/live-game/index.ts`.
 - Eşleşme: `match_seek` SQL fonksiyonu (migration 3, danışma kilidi) + `live-game` `op: seek/unseek`; uygulama 2 sn'de bir sorar.
-  Dereceli puan fonksiyonda (`settleRatings`), Glicko-2 tek dosya `supabase/functions/_shared/glicko2.ts`.
+  Dereceli puan fonksiyonda (`settleRatings`). Çevrimiçi puan chess.com gibi (Emir, 2026-12-09): Glicko-1 `supabase/functions/_shared/glicko1.ts`, türler Bullet/Blitz/Rapid
+  (tahmini süre = başlangıç + 40 × artış; <3 dk, <10 dk), başlangıç kayıtta seçilen seviyeden (400/800/1200/1600, migration 4 tetikleyicisi),
+  yeni türün ilk puanı en yakın oynanmış türden. Misafir (Supabase anonim, yalnızca web) oyunları puansız, puan satırı yok (`profiles.is_guest`).
+  Yerel bot/bulmaca puanı Glicko-2 (`src/shared/rating/glicko2.ts`) olarak kaldı.
   Ekranlar: `/online/watch` (izleme), `/online/player/:id` (profil); oyuncu olmayan `/online/game/:id`'yi izleyici kipinde görür.

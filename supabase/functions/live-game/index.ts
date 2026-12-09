@@ -3,7 +3,8 @@
  * kullanıcı belirteçten doğrulanır, oyun satırı service_role ile okunup yazılır. Kurallar `_shared/liveGame.ts`.
  *
  * İstek gövdesi: { op: 'create' | 'join' | 'cancel' | 'act' | 'seek' | 'unseek' | 'deleteAccount', ... }
- * Dereceli oyun bitince iki oyuncunun puanı (Glicko-2, `_shared/glicko2.ts`) burada güncellenir.
+ * Dereceli oyun bitince iki oyuncunun puanı (Glicko-1, chess.com gibi; `_shared/glicko1.ts`) burada güncellenir.
+ * Misafir (anonim) hesapların oyunları puansızdır.
  */
 import { createClient } from '@supabase/supabase-js'
 import {
@@ -15,7 +16,7 @@ import {
   type GameAction,
   type GameRow
 } from '../_shared/liveGame.ts'
-import { rateGame } from '../_shared/glicko2.ts'
+import { ageRd, DEFAULT_START, rateGame, seedRating, type Category } from '../_shared/glicko1.ts'
 
 const URL_ = Deno.env.get('SUPABASE_URL')!
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -29,10 +30,20 @@ const fail = (error: string, status = 400): Response => json(status, { ok: false
 const GAME_COLS =
   'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta'
 
-type Rating = { rating: number; rd: number; vol: number; games: number }
+type Rating = { rating: number; rd: number; games: number }
+/**
+ * Oyuncunun o türdeki güncel puanı: RD son oyundan bu yana geçen günle büyür (Glicko-1);
+ * türde hiç oyun yoksa başlangıç en yakın oynanmış türden alınır (chess.com kuralı).
+ */
 async function ratingOf(userId: string, category: string): Promise<Rating> {
-  const { data } = await admin.from('ratings').select('rating, rd, vol, games').eq('user_id', userId).eq('category', category).maybeSingle()
-  return (data as Rating | null) ?? { rating: 1500, rd: 350, vol: 0.06, games: 0 }
+  const { data } = await admin.from('ratings').select('category, rating, rd, games, updated_at').eq('user_id', userId)
+  const rows = (data ?? []) as { category: Category; rating: number; rd: number; games: number; updated_at: string }[]
+  const all = Object.fromEntries(rows.map((r) => [r.category, r])) as Partial<Record<Category, (typeof rows)[number]>>
+  const mine = all[category as Category]
+  if (!mine) return { rating: DEFAULT_START, rd: 350, games: 0 }
+  if (mine.games === 0) return { rating: seedRating(category as Category, all, mine.rating), rd: 350, games: 0 }
+  const days = (Date.now() - Date.parse(mine.updated_at)) / 86_400_000
+  return { rating: mine.rating, rd: ageRd(mine.rd, days), games: mine.games }
 }
 
 /** Biten dereceli oyunun puanlarını işler; oyun satırına farkları yazar. Oyun bir kez bittiği için tek sefer çalışır. */
@@ -82,6 +93,8 @@ async function handle(req: Request): Promise<Response> {
   const { data: auth } = await admin.auth.getUser(jwt)
   const userId = auth.user?.id
   if (!userId) return fail('unauthorized', 401)
+  // Misafir (anonim) hesap: belirteçten gelir, istemcinin değiştiremeyeceği bilgi
+  const guest = auth.user?.is_anonymous === true
 
   let body: Record<string, unknown>
   try {
@@ -177,14 +190,16 @@ async function handle(req: Request): Promise<Response> {
       const tc = LIVE_TIME_CONTROLS.find((t) => t.id === body.tc)
       if (!tc) return fail('badTimeControl')
       const category = categoryOf(tc.initialMs, tc.incrementMs)
-      const me = await ratingOf(userId, category)
+      // Misafirin puanı yok: eşleşme aralığı için başlangıç puanı kullanılır
+      const me = guest ? { rating: DEFAULT_START, rd: 350 } : await ratingOf(userId, category)
       const { data, error } = await admin.rpc('match_seek', {
         p_user: userId,
         p_initial: tc.initialMs,
         p_increment: tc.incrementMs,
         p_category: category,
         p_rating: me.rating,
-        p_rd: me.rd
+        p_rd: me.rd,
+        p_guest: guest
       })
       if (error) return fail('db', 500)
       return json(200, { ok: true, value: { gameId: (data as string | null) ?? null } })

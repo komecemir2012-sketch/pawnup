@@ -85,7 +85,9 @@ export function registerCloudIpc(getProfile: () => ProfileRef | null, offline: b
     return a ? a.status() : { state: 'noProfile' }
   })
   ipcMain.handle('cloud:usernameAvailable', (_e, name: unknown) => call((a) => a.usernameAvailable(name)))
-  ipcMain.handle('cloud:signUp', (_e, email: unknown, pass: unknown, name: unknown, lang: unknown) => call((a) => a.signUp(email, pass, name, lang)))
+  ipcMain.handle('cloud:signUp', (_e, email: unknown, pass: unknown, name: unknown, lang: unknown, level: unknown) =>
+    call((a) => a.signUp(email, pass, name, lang, level))
+  )
   ipcMain.handle('cloud:verifySignup', (_e, email: unknown, code: unknown) => call((a) => a.verifySignup(email, code)))
   ipcMain.handle('cloud:resendSignup', (_e, email: unknown) => call((a) => a.resendSignup(email)))
   ipcMain.handle('cloud:signIn', (_e, email: unknown, pass: unknown, lang: unknown) => call((a) => a.signIn(email, pass, lang)))

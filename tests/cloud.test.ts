@@ -76,7 +76,7 @@ describe('createCloudAuth', () => {
     expect(await a.signUp('a@b.co', 'kisa', 'emir_k')).toEqual({ ok: false, error: 'weakPassword' })
     expect(signUp).not.toHaveBeenCalled()
     expect(await a.signUp('  Emir@Ornek.com ', 'uzunsifre1', 'emir_k')).toEqual({ ok: true, value: { verified: false } })
-    expect(signUp).toHaveBeenCalledWith({ email: 'emir@ornek.com', password: 'uzunsifre1', options: { data: { username: 'emir_k', lang: 'en' } } })
+    expect(signUp).toHaveBeenCalledWith({ email: 'emir@ornek.com', password: 'uzunsifre1', options: { data: { username: 'emir_k', lang: 'en', level: 'beginner' } } })
   })
 
   it('e-posta dili: kayıtta metadata, girişte farklıysa güncellenir', async () => {
@@ -84,8 +84,8 @@ describe('createCloudAuth', () => {
     const signUp = vi.fn(() => ok({ user }))
     const updateUser = vi.fn(() => ok({ user }))
     const a = createCloudAuth(fakeClient({ signUp, updateUser }))
-    await a.signUp('a@b.co', 'uzunsifre1', 'emir_k', 'tr')
-    expect(signUp).toHaveBeenCalledWith({ email: 'a@b.co', password: 'uzunsifre1', options: { data: { username: 'emir_k', lang: 'tr' } } })
+    await a.signUp('a@b.co', 'uzunsifre1', 'emir_k', 'tr', 'advanced')
+    expect(signUp).toHaveBeenCalledWith({ email: 'a@b.co', password: 'uzunsifre1', options: { data: { username: 'emir_k', lang: 'tr', level: 'advanced' } } })
     expect((await a.signIn('a@b.co', 'uzunsifre1', 'de')).ok).toBe(true)
     expect(updateUser).toHaveBeenCalledWith({ data: { lang: 'de' } })
     updateUser.mockClear()

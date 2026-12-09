@@ -62,15 +62,21 @@ export type ActionResult = { ok: true; patch: GamePatch } | { ok: false; error: 
 const UCI_RE = /^[a-h][1-8][a-h][1-8][qrbn]?$/
 
 /** Süre kontrolüne göre puan kategorisi (tahmini süre = başlangıç + 40 × artış). */
-export function categoryOf(initialMs: number, incrementMs: number): 'blitz' | 'rapid' | 'classical' {
+/**
+ * Süre türü chess.com'daki gibi: tahmini süre = başlangıç + 40 × artış;
+ * 3 dakikanın altı Bullet, 10 dakikanın altı Blitz, gerisi Rapid.
+ */
+export function categoryOf(initialMs: number, incrementMs: number): 'bullet' | 'blitz' | 'rapid' {
   const est = initialMs / 1000 + (40 * incrementMs) / 1000
-  if (est < 480) return 'blitz'
-  if (est < 1500) return 'rapid'
-  return 'classical'
+  if (est < 180) return 'bullet'
+  if (est < 600) return 'blitz'
+  return 'rapid'
 }
 
-/** Çevrimiçi oyunda seçilebilen süre kontrolleri (Edge Function gecikmesi yüzünden 3 dakikanın altı yok). */
+/** Çevrimiçi oyunda seçilebilen süre kontrolleri (chess.com'daki gibi Bullet / Blitz / Rapid). */
 export const LIVE_TIME_CONTROLS: readonly { id: string; initialMs: number; incrementMs: number }[] = [
+  { id: '1+0', initialMs: 60_000, incrementMs: 0 },
+  { id: '2+1', initialMs: 120_000, incrementMs: 1_000 },
   { id: '3+0', initialMs: 180_000, incrementMs: 0 },
   { id: '3+2', initialMs: 180_000, incrementMs: 2_000 },
   { id: '5+0', initialMs: 300_000, incrementMs: 0 },

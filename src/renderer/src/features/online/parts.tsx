@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import type { LiveGame, OnlineRating, RatingCategory } from '@shared/cloud'
 import { useT, type TKey } from '@/i18n'
 
-export const CATEGORIES: readonly RatingCategory[] = ['blitz', 'rapid', 'classical']
+export const CATEGORIES: readonly RatingCategory[] = ['bullet', 'blitz', 'rapid']
 
 /** "5+3" biçiminde süre */
 export const tcLabel = (g: { initial_ms: number; increment_ms: number }): string =>

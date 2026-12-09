@@ -37,7 +37,7 @@ tarayıcı açmaz). Kullanıcı adı `auth.users.raw_user_meta_data.username` il
 
 ## Veritabanı
 
-`supabase/migrations/20261209000001_init.sql`: `profiles`, `ratings` (blitz/rapid/classical, Glicko-2),
+`supabase/migrations/20261209000001_init.sql`: `profiles`, `ratings` (migration 4'ten beri bullet/blitz/rapid, Glicko-1),
 `games` (UCI hamle dizisi, sunucu saati alanları, davet kodu), `match_queue`. İstemciler yalnızca okur;
 oyun/puan/kuyruk yazımları ileride Edge Function'larla (service_role) yapılacak, bu yüzden bu tablolarda yazma politikası yok.
 `games` Realtime yayınına ekli (hamleler + izleyiciler).
@@ -70,7 +70,7 @@ Bkz. `supabase/README.md`.
   puanıyla `match_seek` SQL fonksiyonunu çağırır (migration 3). Aynı süre kontrolü için `pg_advisory_xact_lock` ile sıraya
   girilir, böylece iki kişi aynı anda birbirini bulup iki oyun açamaz. Puan aralığı beklendikçe genişler (150 + 20/sn, en çok 1000).
   `seen_at` 10 sn'den eski kayıt eşleşmez (uygulamayı kapatan "hayalet" oyuncu). Süren oyunu olan kullanıcıya o oyun döner.
-- **Puan:** Glicko-2 tek dosya `supabase/functions/_shared/glicko2.ts` (`src/shared/rating/glicko2.ts` yeniden dışa aktarır).
+- **Puan:** Çevrimiçi puan chess.com gibi (Emir, 2026-12-09): Glicko-1 `supabase/functions/_shared/glicko1.ts`, türler Bullet/Blitz/Rapid (tahmini süre = başlangıç + 40 × artış; <3 dk, <10 dk), başlangıç kayıtta seçilen seviyeden (400/800/1200/1600, migration 4 tetikleyicisi), yeni türün ilk puanı en yakın oynanmış türden. Misafir (Supabase anonim, yalnızca web) oyunları puansız, puan satırı yok (`profiles.is_guest`). Yerel bot/bulmaca puanı Glicko-2 (`src/shared/rating/glicko2.ts`) olarak kaldı.
   Dereceli oyun bitince (`act` başarılı ve `status = finished`) fonksiyon iki tarafın `ratings` satırını ve oyunun
   `white/black_rating`, `white/black_delta` alanlarını yazar. Oyun yalnızca bir kez bittiği için tek sefer çalışır.
   İptal (`abort`, ilk iki yarım hamle) puanı etkilemez. Davet oyunları puansız.

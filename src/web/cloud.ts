@@ -69,7 +69,7 @@ export function createWebCloud(getProfile: () => { id: string; guest: boolean } 
   return {
     status: async (): Promise<CloudStatus> => session()?.auth.status() ?? { state: 'noProfile' },
     usernameAvailable: (name) => call((a) => a.usernameAvailable(name)),
-    signUp: (email, password, username, lang) => call((a) => a.signUp(email, password, username, lang)),
+    signUp: (email, password, username, lang, level) => call((a) => a.signUp(email, password, username, lang, level)),
     verifySignup: async (email, code) => changed(await call((a) => a.verifySignup(email, code))),
     resendSignup: (email) => call((a) => a.resendSignup(email)),
     signIn: async (email, password, lang) => changed(await call((a) => a.signIn(email, password, lang))),
