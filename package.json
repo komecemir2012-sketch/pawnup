@@ -1,7 +1,7 @@
 {
   "name": "hamle",
   "productName": "Hamle",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Çevrimdışı satranç eğitim ve oyun uygulaması",
   "main": "./out/main/index.js",
   "author": "Hamle",
@@ -20,11 +20,13 @@
     "copy-engine": "node scripts/copy-engine.mjs",
     "build:puzzles": "node scripts/build-puzzles.mjs",
     "build:openings": "node scripts/build-openings.mjs",
-    "dist": "electron-vite build && electron-builder",
-    "dist:dir": "electron-vite build && electron-builder --dir"
+    "dist": "electron-vite build && electron-builder --publish never",
+    "dist:dir": "electron-vite build && electron-builder --dir",
+    "release": "electron-vite build && electron-builder --publish always"
   },
   "dependencies": {
-    "better-sqlite3": "^13.2.0"
+    "better-sqlite3": "^13.2.0",
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

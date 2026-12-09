@@ -46,3 +46,11 @@ linux:
   category: Education
   icon: build/icon.png
   artifactName: Hamle-${version}.${ext}
+# Otomatik güncelleme kaynağı (electron-updater). Kurulu uygulama buradaki GitHub deposunun
+# "Releases" bölümündeki latest.yml dosyasına bakar. Depo herkese açık olmalı.
+# Yeni sürüm yayınlamak: package.json'da sürümü artır, GH_TOKEN ortam değişkenini ver, `npm run release`.
+publish:
+  provider: github
+  owner: komecemir2012-sketch
+  repo: hamle
+  releaseType: release

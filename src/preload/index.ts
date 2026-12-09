@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { HamleApi } from '../shared/api'
+import type { HamleApi, UpdateStatus } from '../shared/api'
 
 // Renderer'a yalnızca bu dar API açılır; Node/Electron nesneleri sızmaz.
 const api: HamleApi = {
@@ -76,6 +76,19 @@ const api: HamleApi = {
     export: () => ipcRenderer.invoke('backup:export'),
     import: () => ipcRenderer.invoke('backup:import'),
     reset: () => ipcRenderer.invoke('backup:reset')
+  },
+  update: {
+    status: () => ipcRenderer.invoke('update:status'),
+    download: () => ipcRenderer.invoke('update:download'),
+    install: () => ipcRenderer.invoke('update:install'),
+    dismiss: () => ipcRenderer.invoke('update:dismiss'),
+    onStatus: (fn) => {
+      const listener = (_e: unknown, status: UpdateStatus): void => fn(status)
+      ipcRenderer.on('update:status', listener)
+      return () => {
+        ipcRenderer.removeListener('update:status', listener)
+      }
+    }
   },
   app: {
     info: () => ipcRenderer.invoke('app:info')

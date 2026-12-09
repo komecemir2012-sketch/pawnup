@@ -2,14 +2,15 @@ import { useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { LogoMark } from '@/components/Logo'
 import { Toasts } from '@/components/Toasts'
+import { UpdateBanner } from '@/components/UpdateBanner'
 import { disposeEngines } from '@/engine/engines'
 import { EndgameScreen } from '@/features/endgames/EndgameScreen'
 import { EndgamesHub } from '@/features/endgames/EndgamesHub'
 import { HomeScreen } from '@/features/home/HomeScreen'
 import { PlayScreen } from '@/features/play/PlayScreen'
 import { AnalysisScreen } from '@/features/analysis/AnalysisScreen'
-import { InsightsScreen } from '@/features/insights/InsightsScreen'
 import { ReportScreen as WeaknessReportScreen } from '@/features/insights/ReportScreen'
+import { InsightsScreen } from '@/features/insights/InsightsScreen'
 import { LessonScreen } from '@/features/lessons/LessonScreen'
 import { LessonsHub } from '@/features/lessons/LessonsHub'
 import { LibraryScreen } from '@/features/library/LibraryScreen'
@@ -31,8 +32,8 @@ import { SettingsScreen } from '@/features/settings/SettingsScreen'
 import { CoordsScreen } from '@/features/tools/CoordsScreen'
 import { EditorScreen } from '@/features/tools/EditorScreen'
 import { GlossaryScreen } from '@/features/tools/GlossaryScreen'
-import { GuessHub, GuessScreen } from '@/features/tools/GuessScreen'
 import { MateRaceScreen } from '@/features/tools/MateRaceScreen'
+import { GuessHub, GuessScreen } from '@/features/tools/GuessScreen'
 import { ToolsHub } from '@/features/tools/ToolsHub'
 import { useFocus } from '@/features/tools/toolStore'
 import { VisionScreen } from '@/features/tools/VisionScreen'
@@ -138,12 +139,13 @@ export function App(): React.JSX.Element {
             <Route path="/tools/guess/:id" element={<GuessScreen />} />
             <Route path="/tools/glossary" element={<GlossaryScreen />} />
             <Route path="/tools/editor" element={<EditorScreen />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
             <Route path="/tools/mate" element={<MateRaceScreen />} />
             <Route path="/report" element={<WeaknessReportScreen />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
         <Toasts />
+        <UpdateBanner />
       </div>
     </HashRouter>
   )

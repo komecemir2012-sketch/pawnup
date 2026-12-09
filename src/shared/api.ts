@@ -142,6 +142,14 @@ export interface AppInfo {
   forcedOffline: boolean
 }
 
+/** Otomatik güncellemenin renderer'a görünen durumu (bkz. src/main/updaterCore.ts) */
+export type UpdateStatus =
+  | { phase: 'idle' }
+  | { phase: 'available'; version: string }
+  | { phase: 'downloading'; version: string; percent: number }
+  | { phase: 'ready'; version: string }
+  | { phase: 'error'; version: string }
+
 /** Yedekteki (ya da veritabanındaki) kayıt sayıları */
 export interface BackupCounts {
   games: number
@@ -281,6 +289,18 @@ export interface HamleApi {
     import(): Promise<BackupResult>
     /** Tüm kullanıcı verisini siler; önce otomatik güvenlik kopyası alınır. */
     reset(): Promise<{ safetyCopy: string | null }>
+  }
+  /** Otomatik güncelleme: yalnızca paketlenmiş uygulamada ve internet varken çalışır */
+  update: {
+    status(): Promise<UpdateStatus>
+    /** Kullanıcı onayı: indirmeyi başlat */
+    download(): Promise<void>
+    /** İndirilen güncellemeyi kur ve yeniden başlat */
+    install(): Promise<void>
+    /** "Sonra": bu sürümü bu oturumda bir daha sorma */
+    dismiss(): Promise<void>
+    /** Durum değişince çağrılır; dönen fonksiyon aboneliği kaldırır */
+    onStatus(fn: (status: UpdateStatus) => void): () => void
   }
   app: {
     info(): Promise<AppInfo>

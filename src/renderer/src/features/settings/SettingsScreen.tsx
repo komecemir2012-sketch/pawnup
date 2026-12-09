@@ -257,6 +257,7 @@ export function SettingsScreen(): React.JSX.Element {
                 : '…'}
           </dd>
         </dl>
+        {info?.isPackaged && <p className="muted small">{t('update.aboutNote')}</p>}
         <p className="muted small">{t('settings.license')}</p>
       </section>
     </div>

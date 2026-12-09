@@ -1862,3 +1862,37 @@ svg.muted { color: var(--text-muted); }
 .chip.small-chip { padding: 5px 10px; font-size: 13px; }
 .course-group-title { margin: 18px 0 8px; font-size: 15px; }
 .course-card .tiny-text, .tiny-text { font-size: 11px; margin-top: -4px; }
+
+/* ---------- güncelleme bildirimi ---------- */
+.update-banner {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 55;
+  width: 340px;
+  background: var(--panel-3);
+  color: var(--text);
+  border-radius: 10px;
+  border-left: 4px solid var(--accent);
+  box-shadow: var(--shadow);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.update-banner p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.update-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.update-progress > div {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s;
+}

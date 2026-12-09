@@ -4,6 +4,7 @@ import { trOpenings } from './parts/openings'
 import { trPolish } from './parts/polish'
 import { trPro } from './parts/pro'
 import { trReview } from './parts/review'
+import { trUpdate } from './parts/update'
 // Türkçe (varsayılan) sözlük. Yeni metin eklerken önce buraya, sonra en.ts'e ekleyin —
 // en.ts bu dosyanın tüm anahtarlarını içermek zorundadır (TypeScript denetler).
 export const tr = {
@@ -281,9 +282,10 @@ export const tr = {
   ...trReview,
   ...trOpenings,
   ...trLessons,
-  ...trInsights,
   ...trPro,
-  ...trPolish
+  ...trInsights,
+  ...trPolish,
+  ...trUpdate
 } as const
 
 export type TKey = keyof typeof tr
