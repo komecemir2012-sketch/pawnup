@@ -108,6 +108,42 @@ const api: HamleApi = {
     prefs: () => ipcRenderer.invoke('account:prefs'),
     setPrefs: (patch) => ipcRenderer.invoke('account:setPrefs', patch),
     systemHints: () => ipcRenderer.invoke('account:systemHints')
+  },
+  cloud: {
+    status: () => ipcRenderer.invoke('cloud:status'),
+    usernameAvailable: (name) => ipcRenderer.invoke('cloud:usernameAvailable', name),
+    signUp: (email, password, username, lang) => ipcRenderer.invoke('cloud:signUp', email, password, username, lang),
+    verifySignup: (email, code) => ipcRenderer.invoke('cloud:verifySignup', email, code),
+    resendSignup: (email) => ipcRenderer.invoke('cloud:resendSignup', email),
+    signIn: (email, password, lang) => ipcRenderer.invoke('cloud:signIn', email, password, lang),
+    signOut: () => ipcRenderer.invoke('cloud:signOut'),
+    requestPasswordReset: (email) => ipcRenderer.invoke('cloud:requestPasswordReset', email),
+    resetPassword: (email, code, password) => ipcRenderer.invoke('cloud:resetPassword', email, code, password),
+    deleteAccount: () => ipcRenderer.invoke('cloud:deleteAccount'),
+    live: {
+      create: (tc, color) => ipcRenderer.invoke('cloud:live:create', tc, color),
+      join: (code) => ipcRenderer.invoke('cloud:live:join', code),
+      cancel: (gameId) => ipcRenderer.invoke('cloud:live:cancel', gameId),
+      act: (gameId, action) => ipcRenderer.invoke('cloud:live:act', gameId, action),
+      get: (gameId) => ipcRenderer.invoke('cloud:live:get', gameId),
+      mine: () => ipcRenderer.invoke('cloud:live:mine'),
+      watch: (gameId) => ipcRenderer.invoke('cloud:live:watch', gameId),
+      unwatch: (gameId) => ipcRenderer.invoke('cloud:live:unwatch', gameId),
+      seek: (tc) => ipcRenderer.invoke('cloud:live:seek', tc),
+      unseek: () => ipcRenderer.invoke('cloud:live:unseek'),
+      profile: (userId) => ipcRenderer.invoke('cloud:live:profile', userId),
+      liveGames: () => ipcRenderer.invoke('cloud:live:liveGames'),
+      onViewers: (cb) => {
+        const h = (_e: unknown, v: { gameId: string; count: number }): void => cb(v)
+        ipcRenderer.on('cloud:viewers', h)
+        return () => ipcRenderer.removeListener('cloud:viewers', h)
+      },
+      onGame: (cb) => {
+        const h = (_e: Electron.IpcRendererEvent, g: Parameters<typeof cb>[0]): void => cb(g)
+        ipcRenderer.on('cloud:game', h)
+        return () => ipcRenderer.removeListener('cloud:game', h)
+      }
+    }
   }
 }
 

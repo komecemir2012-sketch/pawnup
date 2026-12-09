@@ -1,0 +1,379 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
+import type { Key } from 'chessground/types'
+import type { CloudError, LiveGame } from '@shared/cloud'
+import { colorOf, remainingMs, replay, type Color, type GameAction } from '@shared/liveGame'
+import { Board } from '@/components/Board'
+import { UserAvatar } from '@/components/BotAvatar'
+import { ConfirmDialog } from '@/components/Modal'
+import { MoveList } from '@/components/MoveList'
+import { PlayerBar } from '@/components/PlayerBar'
+import { buildPgn, pgnDate } from '@/chess/pgn'
+import { materialInfo } from '@/chess/rules'
+import { useT, type TKey } from '@/i18n'
+import { api } from '@/lib/api'
+import { playSound, soundForMove } from '@/lib/sound'
+import { toast } from '@/store/toast'
+import { useBoardSize, useNow } from '@/features/play/hooks'
+import { deltaText, tcLabel } from './parts'
+
+const errKey = (e: CloudError): TKey => `online.err.${e}` as TKey
+
+/** Canlı (çevrimiçi) oyun ekranı: tahta, iki saat, hamle listesi, terk/beraberlik. Sunucu tek yetkili. */
+export function LiveGameScreen(): React.JSX.Element {
+  const t = useT()
+  const nav = useNavigate()
+  const { id = '' } = useParams()
+  const [game, setGame] = useState<LiveGame | null>(null)
+  const [me, setMe] = useState<string | null>(null)
+  const [pendingUci, setPendingUci] = useState<string | null>(null)
+  const [viewPly, setViewPly] = useState<number | null>(null)
+  const [confirmResign, setConfirmResign] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [colRef, size] = useBoardSize(0)
+  const claimed = useRef(-1)
+  const savedLocal = useRef(false)
+  const [localId, setLocalId] = useState<number | null>(null)
+  const [viewers, setViewers] = useState(0)
+
+  // yükle + canlı dinle
+  useEffect(() => {
+    let alive = true
+    const cloud = api().cloud
+    const off = cloud.live.onGame((g) => {
+      if (g.id === id && alive) setGame((prev) => (prev && prev.ply > g.ply && g.status === prev.status ? prev : g))
+    })
+    const offViewers = cloud.live.onViewers((v) => {
+      if (v.gameId === id && alive) setViewers(v.count)
+    })
+    void cloud.status().then((s) => alive && setMe(s.state === 'signedIn' ? s.user.id : null))
+    void cloud.live.get(id).then((r) => {
+      if (!alive) return
+      if (r.ok) setGame(r.value)
+      else toast(t(errKey(r.error)), 'error')
+    })
+    void cloud.live.watch(id)
+    return () => {
+      alive = false
+      off()
+      offViewers()
+      void cloud.live.unwatch(id)
+    }
+  }, [id, t])
+
+  const myColor: Color | null = game && me ? colorOf(game, me) : null
+  const moves = useMemo(() => [...(game?.moves ?? []), ...(pendingUci ? [pendingUci] : [])], [game?.moves, pendingUci])
+  const chess = useMemo(() => replay(moves), [moves])
+  const history = useMemo(() => chess.history({ verbose: true }), [chess])
+  const shownPly = viewPly ?? history.length
+  const shown = useMemo(() => (shownPly === history.length ? chess : replay(moves.slice(0, shownPly))), [chess, moves, shownPly, history.length])
+
+  // yeni hamle sesi
+  const lastPly = useRef(0)
+  useEffect(() => {
+    if (history.length > lastPly.current && lastPly.current > 0) playSound(soundForMove(history[history.length - 1]))
+    lastPly.current = history.length
+    setViewPly(null)
+  }, [history])
+  // sonuç gelince bir kez: ses + yerel kütüphaneye kaydet (analiz için)
+  useEffect(() => {
+    if (!game || game.status !== 'finished' || savedLocal.current) return
+    savedLocal.current = true
+    playSound('gameEnd')
+    if (!myColor) return // izleyici: kütüphaneye kaydedilmez
+    void saveToLibrary(game, myColor).then((localId) => {
+      if (localId) setLocalId(localId)
+    })
+  }, [game, myColor])
+  const active = game?.status === 'active'
+  const now = useNow(active ? 100 : null)
+  void now
+  const serverNow = Date.now() - (game?.clockSkewMs ?? 0)
+  const turn = chess.turn() as Color
+  // sunucudaki sıra (bekleyen kendi hamlemiz sayılmaz)
+  const serverTurn: Color = (game?.ply ?? 0) % 2 === 0 ? 'w' : 'b'
+  const clock = (c: Color): number => (game ? Math.max(0, remainingMs(game, c, serverTurn, serverNow)) : 0)
+
+  // süre bitti: sunucuya bildir (sunucu kendi saatine göre karar verir)
+  useEffect(() => {
+    if (!game || !active || !myColor || claimed.current === game.ply) return
+    if (clock(serverTurn) <= 0) {
+      claimed.current = game.ply
+      void api().cloud.live.act(game.id, { type: 'claimTimeout' }).then((r) => r.ok && setGame(r.value))
+    }
+  })
+
+  const act = async (action: GameAction): Promise<void> => {
+    if (!game) return
+    setBusy(true)
+    const r = await api().cloud.live.act(game.id, action)
+    setBusy(false)
+    if (r.ok) setGame(r.value)
+    else {
+      toast(t(errKey(r.error)), 'error')
+      const fresh = await api().cloud.live.get(game.id)
+      if (fresh.ok) setGame(fresh.value)
+    }
+  }
+
+  const onMove = (from: Key, to: Key, promotion?: string): void => {
+    if (!game) return
+    const uci = `${from}${to}${promotion ?? ''}`
+    setPendingUci(uci)
+    void api()
+      .cloud.live.act(game.id, { type: 'move', uci, ply: game.ply })
+      .then(async (r) => {
+        setPendingUci(null)
+        if (r.ok) return setGame(r.value)
+        toast(t(errKey(r.error)), 'error')
+        const fresh = await api().cloud.live.get(game.id)
+        if (fresh.ok) setGame(fresh.value)
+      })
+  }
+
+  const dests = useMemo(() => {
+    const m = new Map<Key, Key[]>()
+    for (const mv of chess.moves({ verbose: true })) m.set(mv.from as Key, [...(m.get(mv.from as Key) ?? []), mv.to as Key])
+    return m
+  }, [chess])
+
+  if (!game) return <div className="page" data-testid="live-loading">{t('live.loading')}</div>
+
+  if (game.status === 'waiting') return <Waiting game={game} />
+
+  const orientation = myColor === 'b' ? 'black' : 'white'
+  const material = materialInfo(shown.fen())
+  const canMove = active && myColor === turn && !pendingUci && viewPly === null
+  const last = shownPly > 0 ? history[shownPly - 1] : null
+  const opp: Color | null = myColor ? (myColor === 'w' ? 'b' : 'w') : null
+  const offerFromOpp = active && opp !== null && game.draw_offer === opp
+  const offeredByMe = active && myColor !== null && game.draw_offer === myColor
+
+  const bar = (side: Color, testId: string): React.JSX.Element => {
+    const p = side === 'w' ? game.white : game.black
+    const r = side === 'w' ? game.white_rating : game.black_rating
+    const name = `${p?.username ?? '?'}${game.rated && r !== null ? ` (${Math.round(r)})` : ''}`
+    return (
+      <PlayerBar
+        testId={testId}
+        name={name}
+        avatar={<UserAvatar name={name} />}
+        captured={side === 'w' ? material.capturedByWhite : material.capturedByBlack}
+        capturedColor={side === 'w' ? 'black' : 'white'}
+        materialAdv={side === 'w' ? material.diff : -material.diff}
+        clockMs={clock(side)}
+        clockRunning={active && turn === side}
+      />
+    )
+  }
+  const top: Color = orientation === 'white' ? 'b' : 'w'
+
+  return (
+    <div className="play-screen" data-testid="live-game" data-status={game.status} data-ply={game.ply}>
+      <div className="board-column" ref={colRef}>
+        <div className="board-stack" style={{ width: size }}>
+          {bar(top, 'live-bar-top')}
+          <div className="board-row">
+            <Board
+              size={size}
+              fen={shown.fen()}
+              orientation={orientation}
+              turnColor={shown.turn() === 'w' ? 'white' : 'black'}
+              movableColor={canMove ? orientation : undefined}
+              dests={dests}
+              lastMove={last ? [last.from as Key, last.to as Key] : null}
+              check={shown.inCheck()}
+              onMove={onMove}
+              viewOnly={!canMove}
+            />
+          </div>
+          {bar(top === 'w' ? 'b' : 'w', 'live-bar-bottom')}
+        </div>
+      </div>
+      <aside className="side-panel">
+        <div className="panel game-panel">
+          <div className="game-head">
+            <div className="grow">
+              <div className="game-head-title">
+                {t('live.vs', { white: game.white?.username ?? '?', black: game.black?.username ?? '?' })}
+              </div>
+              <div className="muted small">
+                {tcLabel(game)} · {game.rated ? t('live.rated') : t('live.unrated')}
+                {!myColor && <span data-testid="live-spectating"> · {t('live.spectating')}</span>}
+                {viewers > 0 && <span data-testid="live-viewers"> · {t('live.viewers', { n: viewers })}</span>}
+              </div>
+            </div>
+          </div>
+          {active && myColor && (
+            <p className="notice" data-testid="live-turn">
+              {myColor === turn ? t('live.yourTurn') : t('live.theirTurn')}
+            </p>
+          )}
+          {!active && <Result game={game} myColor={myColor} />}
+          {offerFromOpp && (
+            <div className="notice" data-testid="live-draw-offer">
+              <p>{t('live.drawFromOpponent')}</p>
+              <div className="form-actions">
+                <button className="btn primary" disabled={busy} onClick={() => void act({ type: 'acceptDraw' })} data-testid="live-accept-draw">
+                  {t('live.acceptDraw')}
+                </button>
+                <button className="btn" disabled={busy} onClick={() => void act({ type: 'declineDraw' })} data-testid="live-decline-draw">
+                  {t('live.declineDraw')}
+                </button>
+              </div>
+            </div>
+          )}
+          {offeredByMe && <p className="muted small">{t('live.drawOffered')}</p>}
+          <h3>{t('live.moves')}</h3>
+          <MoveList
+            moves={history}
+            current={shownPly}
+            startTurn="w"
+            startMoveNumber={1}
+            onSelect={(p) => setViewPly(p >= history.length ? null : Math.max(0, p))}
+            emptyText={t('live.noMoves')}
+          />
+          {active && myColor && (
+            <div className="form-actions">
+              {game.ply < 2 ? (
+                <button className="btn" disabled={busy} onClick={() => void act({ type: 'abort' })} data-testid="live-abort">
+                  {t('live.abort')}
+                </button>
+              ) : (
+                <button className="btn" disabled={busy || offeredByMe} onClick={() => void act({ type: 'offerDraw' })} data-testid="live-offer-draw">
+                  {t('live.offerDraw')}
+                </button>
+              )}
+              <button className="btn danger" disabled={busy} onClick={() => setConfirmResign(true)} data-testid="live-resign">
+                {t('live.resign')}
+              </button>
+            </div>
+          )}
+          {!active && (
+            <div className="form-actions">
+              {localId !== null && (
+                <button className="btn" onClick={() => nav(`/analysis?game=${localId}`)} data-testid="live-analyze">
+                  {t('live.analyze')}
+                </button>
+              )}
+              {!myColor && game.white && (
+                <Link className="btn" to="/online/watch">
+                  {t('watch.title')}
+                </Link>
+              )}
+              <button className="btn primary" onClick={() => nav('/online')} data-testid="live-back">
+                {t('live.back')}
+              </button>
+            </div>
+          )}
+        </div>
+      </aside>
+      {confirmResign && (
+        <ConfirmDialog
+          text={t('live.resignConfirm')}
+          confirmLabel={t('live.resign')}
+          cancelLabel={t('common.cancel')}
+          danger
+          onConfirm={() => {
+            setConfirmResign(false)
+            void act({ type: 'resign' })
+          }}
+          onCancel={() => setConfirmResign(false)}
+        />
+      )}
+    </div>
+  )
+}
+
+function Result({ game, myColor }: { game: LiveGame; myColor: Color | null }): React.JSX.Element {
+  const t = useT()
+  let key: TKey = 'live.result.aborted'
+  if (game.status === 'finished') {
+    if (game.result === '1/2-1/2') key = 'live.result.draw'
+    else if (myColor) key = (game.result === '1-0') === (myColor === 'w') ? 'live.result.win' : 'live.result.loss'
+    else key = game.result === '1-0' ? 'live.result.whiteWins' : 'live.result.blackWins'
+  }
+  const mine = myColor === 'w' ? { r: game.white_rating, d: game.white_delta } : myColor === 'b' ? { r: game.black_rating, d: game.black_delta } : null
+  return (
+    <div className="notice" data-testid="live-result" data-result={game.result ?? ''}>
+      <strong>{t(key)}</strong>
+      {game.termination && <span className="muted"> · {t(`live.term.${game.termination}` as TKey)}</span>}
+      {game.rated && mine && mine.r !== null && mine.d !== null && (
+        <div data-testid="live-rating-change">{t('live.ratingChange', { rating: Math.round(mine.r + mine.d), delta: deltaText(mine.d) })}</div>
+      )}
+    </div>
+  )
+}
+
+function Waiting({ game }: { game: LiveGame }): React.JSX.Element {
+  const t = useT()
+  const nav = useNavigate()
+  const copy = async (): Promise<void> => {
+    // app:// kaynağında navigator.clipboard izin vermiyor: ana süreç üzerinden kopyala
+    await api().files.copyText(game.invite_code ?? '')
+    toast(t('live.copied'))
+  }
+  const cancel = async (): Promise<void> => {
+    const r = await api().cloud.live.cancel(game.id)
+    if (r.ok) toast(t('live.cancelled'))
+    nav('/online')
+  }
+  return (
+    <div className="page" data-testid="live-waiting">
+      <section className="card" style={{ maxWidth: 520 }}>
+        <h1>{t('live.waitingTitle')}</h1>
+        <p className="muted">{t('live.waitingBody')}</p>
+        <p className="invite-code" data-testid="live-code" style={{ fontSize: 40, fontWeight: 700, letterSpacing: 8, margin: '16px 0' }}>
+          {game.invite_code}
+        </p>
+        <div className="form-actions">
+          <button className="btn" onClick={() => void cancel()} data-testid="live-cancel">
+            {t('live.cancelInvite')}
+          </button>
+          <button className="btn primary" onClick={() => void copy()} data-testid="live-copy">
+            {t('live.copy')}
+          </button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+/** Biten oyunu yerel kütüphaneye kaydeder (analiz ve inceleme için). İstatistiklere bot oyunu gibi girmez. */
+async function saveToLibrary(game: LiveGame, myColor: Color | null): Promise<number | null> {
+  try {
+    const chess = replay(game.moves)
+    const white = game.white?.username ?? '?'
+    const black = game.black?.username ?? '?'
+    const tc = `${Math.round(game.initial_ms / 1000)}+${Math.round(game.increment_ms / 1000)}`
+    const pgn = buildPgn(chess, {
+      Event: 'PawnUp çevrimiçi',
+      Site: 'PawnUp',
+      Date: pgnDate(),
+      White: white,
+      Black: black,
+      Result: game.result ?? '*',
+      TimeControl: tc
+    })
+    return await api().games.save({
+      mode: 'friend',
+      rated: false,
+      white,
+      black,
+      userColor: myColor,
+      botId: null,
+      botElo: null,
+      timeControl: tc,
+      startFen: null,
+      result: game.result ?? '*',
+      termination: game.termination ?? '',
+      plies: game.moves.length,
+      pgn,
+      event: 'PawnUp çevrimiçi',
+      site: 'PawnUp'
+    })
+  } catch {
+    return null
+  }
+}

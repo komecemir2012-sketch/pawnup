@@ -22,7 +22,7 @@ describe('üçüncü taraf lisansları', () => {
   it('her paketin lisans metni var ve lisans türü izinli', () => {
     for (const p of thirdParty.packages) {
       expect(p.text.length, p.name).toBeGreaterThan(200)
-      expect(p.license, p.name).toMatch(/^(MIT|ISC|BSD-2-Clause|BSD-3-Clause|Apache-2\.0|BlueOak-1\.0\.0|Python-2\.0|OFL-1\.1|GPL-3\.0(-or-later)?)$/)
+      expect(p.license, p.name).toMatch(/^(MIT|0BSD|ISC|BSD-2-Clause|BSD-3-Clause|Apache-2\.0|BlueOak-1\.0\.0|Python-2\.0|OFL-1\.1|GPL-3\.0(-or-later)?)$/)
     }
   })
 

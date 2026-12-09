@@ -44,6 +44,10 @@ import { toast } from '@/store/toast'
 import { NOTICE_KEY } from '@/features/settings/SettingsScreen'
 import { ProfileGate } from '@/features/profile/ProfileGate'
 import { ProfileScreen } from '@/features/profile/ProfileScreen'
+import { OnlineScreen } from '@/features/online/OnlineScreen'
+import { LiveGameScreen } from '@/features/online/LiveGameScreen'
+import { PlayerScreen } from '@/features/online/PlayerScreen'
+import { WatchScreen } from '@/features/online/WatchScreen'
 import { useAccount } from '@/store/account'
 import { useProfile } from '@/store/profile'
 import { useSettings } from '@/store/settings'
@@ -160,6 +164,10 @@ function MainApp(): React.JSX.Element {
             <Route path="/settings" element={<SettingsScreen />} />
             <Route path="/about" element={<AboutScreen />} />
             <Route path="/profile" element={<ProfileScreen />} />
+            <Route path="/online" element={<OnlineScreen />} />
+            <Route path="/online/game/:id" element={<LiveGameScreen />} />
+            <Route path="/online/watch" element={<WatchScreen />} />
+            <Route path="/online/player/:id" element={<PlayerScreen />} />
             <Route path="/puzzles" element={<PuzzlesHub />} />
             <Route path="/puzzles/rated" element={<TrainScreen />} />
             <Route path="/puzzles/train" element={<TrainScreen />} />

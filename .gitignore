@@ -12,3 +12,5 @@ resources/data/raw/
 .DS_Store
 Thumbs.db
 resources/app.asar
+# copy-engine.mjs kurulumda node_modules/stockfish içinden kopyalar
+LICENSES/Stockfish-GPL-3.0.txt

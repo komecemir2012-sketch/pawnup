@@ -29,6 +29,7 @@ const GROUPS: readonly { id: NavGroup; label: TKey }[] = [
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/', icon: 'home', label: 'nav.home', phase: 1, group: 'main' },
   { to: '/play', icon: 'play', label: 'nav.play', phase: 1, group: 'main' },
+  { to: '/online', icon: 'users', label: 'nav.online', phase: 1, group: 'main' },
   { to: '/puzzles', icon: 'puzzle', label: 'nav.puzzles', phase: 2, group: 'train' },
   { to: '/tools', icon: 'tools', label: 'nav.tools', phase: 6, group: 'train' },
   { to: '/endgames', icon: 'endgames', label: 'nav.endgames', phase: 5, group: 'train' },

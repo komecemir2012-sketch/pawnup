@@ -1,0 +1,93 @@
+# Çevrimiçi (Supabase)
+
+PawnUp'ın çevrimiçi kısmı Supabase üzerinde çalışır. Oyun yalnızca masaüstü uygulamasından oynanır;
+web istemcisi yoktur. Çevrimdışı özelliklerin hepsi internetsiz çalışmaya devam eder.
+
+## Mimari
+
+```
+Arayüz (renderer)  ── api().cloud (src/shared/cloud.ts) ──►  IPC "cloud:*"
+                                                              │
+Ana süreç  src/main/cloud/                                    ▼
+  index.ts    IPC uçları; açık yerel profile göre tembel kurulan Supabase istemcisi
+  auth.ts     CloudApi uygulaması (girdi denetimi, hata eşleme)            [testli]
+  storage.ts  oturum belirteçleri: profiles/<id>/cloud-session.bin, safeStorage ile şifreli [testli]
+  config.ts   proje adresi + publishable anahtar; adres kuralı (isCloudUrl)  [testli]
+              │  yalnızca https://<proje>.supabase.co  (guardedFetch)
+              ▼
+Supabase  supabase/migrations/*.sql  (Postgres + RLS), ileride Edge Functions + Realtime
+```
+
+- **Arayüz hiçbir zaman internete çıkmaz.** `networkGuard.ts` renderer'daki bütün dış istekleri engellemeye devam eder.
+  Supabase istekleri ana süreçten gider; `guardedFetch` proje adresi dışındaki her isteği reddeder ve bekçinin
+  listesine yazar.
+- **Hesap yerel profile bağlıdır.** Her yerel profilin kendi `cloud-session.bin` dosyası olur; profil silinince oturum da
+  silinir. Misafirde çevrimiçi hesap yoktur (`noProfile`).
+- **Belirteçler düz metin diske yazılmaz.** Windows'ta `safeStorage` (DPAPI). Şifreleme yoksa oturum yalnızca bellekte tutulur.
+- `HAMLE_FORCE_OFFLINE=1` → çevrimiçi kapalı (`disabled`), hiçbir istemci kurulmaz.
+- Uygulamada yalnızca **publishable (anon)** anahtar bulunur. Yetkiyi RLS belirler. `service_role` / secret anahtar
+  asla uygulamaya ya da depoya girmez.
+- Testte/yerel Supabase'de `PAWNUP_SUPABASE_URL` ve `PAWNUP_SUPABASE_KEY` ile başka projeye bağlanılabilir.
+
+## Hesaplar
+
+E-posta + şifre. Kayıt ve şifre sıfırlama, e-postaya gelen **6 haneli kodla** doğrulanır (bağlantı yok; uygulama
+tarayıcı açmaz). Kullanıcı adı `auth.users.raw_user_meta_data.username` ile gelir; `handle_new_user` tetikleyicisi
+`profiles` ve üç `ratings` satırını açar. Ad alınmışsa kayıt "Database error saving new user" ile düşer → `usernameTaken`.
+
+## Veritabanı
+
+`supabase/migrations/20261209000001_init.sql`: `profiles`, `ratings` (blitz/rapid/classical, Glicko-2),
+`games` (UCI hamle dizisi, sunucu saati alanları, davet kodu), `match_queue`. İstemciler yalnızca okur;
+oyun/puan/kuyruk yazımları ileride Edge Function'larla (service_role) yapılacak, bu yüzden bu tablolarda yazma politikası yok.
+`games` Realtime yayınına ekli (hamleler + izleyiciler).
+
+## Kurulum (bir kez, Emir'in bilgisayarında)
+
+Bkz. `supabase/README.md`.
+
+## Canlı oyun (aşama 2: arkadaşla)
+
+- **Kurallar tek yerde:** `supabase/functions/_shared/liveGame.ts` (saf TS, chess.js). Edge Function ve uygulama
+  (`src/shared/liveGame.ts` yeniden dışa aktarır) aynı dosyayı kullanır; `tests/liveGame.test.ts` denetler.
+- **Tek yazar Edge Function:** `supabase/functions/live-game` (`op: create | join | cancel | act`). Kullanıcıyı belirteçten
+  doğrular, satırı service_role ile yazar. Hamle yazımı `ply` ile koşulludur: aynı anda gelen iki istekten biri `stale` olur.
+- **Saat sunucuda:** `white_ms/black_ms` son hamle anındaki kalan süre, `last_move_at` saatin başladığı an. Sıradaki tarafın
+  kalanı = kayıtlı − (şimdi − last_move_at). Süresi biten taraf hamle yapamaz; her iki oyuncu da `claimTimeout` diyebilir
+  (uygulama saat sıfırlanınca kendiliğinden der). Rakip mat edemiyorsa süre bitince berabere.
+- **Saat farkı:** her fonksiyon yanıtında `server_now`; ana süreç `clockSkewMs` hesaplar, arayüz saatleri buna göre gösterir.
+- **Güncellemeler:** ana süreç oyunu Realtime (`postgres_changes`, RLS'li) ile dinler ve arayüze `cloud:game` olayıyla iletir.
+  Kaçan ileti / kopukluk için yoklama: Realtime bağlıyken 15 sn, değilken 3 sn.
+- **Yeniden bağlanma:** durum tamamen veritabanında. Çevrimiçi ekranındaki "Süren oyunların" listesinden geri dönülür.
+- Arkadaş oyunları **puansız**; biten oyun yerel kütüphaneye `mode: 'friend'` olarak kaydedilir (istatistiklere girmez,
+  analiz tahtasında açılabilir). Çevrimiçi oyunda motor/ipucu yok.
+- Süre kontrolleri `LIVE_TIME_CONTROLS` (3+0 … 30+0). Fonksiyon gecikmesi (~0,1–0,3 sn) yüzünden 3 dakikanın altı yok.
+- E2E (`e2e/online.spec.ts`) gerçek kural dosyasını kullanan sahte bir Supabase ile çalışır (auth, rest, functions).
+
+## Eşleşme ve puan (aşama 3)
+
+- **Kuyruk:** "Oyun bul" → uygulama 2 sn'de bir `seek` der (`live-game`, `op: seek`). Fonksiyon kullanıcının o kategorideki
+  puanıyla `match_seek` SQL fonksiyonunu çağırır (migration 3). Aynı süre kontrolü için `pg_advisory_xact_lock` ile sıraya
+  girilir, böylece iki kişi aynı anda birbirini bulup iki oyun açamaz. Puan aralığı beklendikçe genişler (150 + 20/sn, en çok 1000).
+  `seen_at` 10 sn'den eski kayıt eşleşmez (uygulamayı kapatan "hayalet" oyuncu). Süren oyunu olan kullanıcıya o oyun döner.
+- **Puan:** Glicko-2 tek dosya `supabase/functions/_shared/glicko2.ts` (`src/shared/rating/glicko2.ts` yeniden dışa aktarır).
+  Dereceli oyun bitince (`act` başarılı ve `status = finished`) fonksiyon iki tarafın `ratings` satırını ve oyunun
+  `white/black_rating`, `white/black_delta` alanlarını yazar. Oyun yalnızca bir kez bittiği için tek sefer çalışır.
+  İptal (`abort`, ilk iki yarım hamle) puanı etkilemez. Davet oyunları puansız.
+- **Profil:** `/online/player/:id` — üç kategoride puan (RD > 110 ise "?"), son 20 biten oyun.
+
+## Maç izleme (aşama 4)
+
+- `/online/watch`: `status = active` oyunlar (RLS: bekleyen davetler hariç herkes okuyabilir), 15 sn'de bir yenilenir.
+- `/online/game/:id` oyuncu değilsen izleyici kipinde açılır: tahta salt okunur, düğme yok, kütüphaneye kaydedilmez.
+- İzleyici sayısı Realtime Presence (`game:<id>` kanalı, anahtar = kullanıcı kimliği); oyuncular sayılmaz.
+
+## Hesap silme
+
+- Çevrimiçi ekranında "Hesabı sil" (onaylı). `live-game` `op: deleteAccount`: süren oyunlar terk/iptal sayılır, sonra
+  `auth.admin.deleteUser`. Profil, puanlar, kuyruk kaydı zincirleme silinir; eski oyunlarda oyuncu alanı boşalır.
+  Yerel profil ve yerel oyunlar kalır. Gizlilik politikası (Store dalı, `store/privacy-policy.html`) bunu anlatır.
+
+## Sıradaki aşamalar
+
+5. Yayın: Store paketine `internetClient`, gizlilik metni güncellemesi

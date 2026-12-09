@@ -1,0 +1,209 @@
+/**
+ * Canlı oyunun kuralları: hamle doğrulama, satranç saati, oyun sonu. Saf TypeScript; hem Edge Function
+ * (Deno, `chess.js` deno.json ile npm'den) hem uygulama testleri (Vitest) bunu kullanır.
+ * Sunucu tek yetkilidir: istemci yalnızca "şu hamleyi yapmak istiyorum" der.
+ */
+import { Chess } from 'chess.js'
+
+export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+
+export type Color = 'w' | 'b'
+export type GameStatus = 'waiting' | 'active' | 'finished' | 'aborted'
+export type GameResultStr = '1-0' | '0-1' | '1/2-1/2'
+export type Termination =
+  | 'mate'
+  | 'resign'
+  | 'timeout'
+  | 'stalemate'
+  | 'insufficient'
+  | 'repetition'
+  | 'fiftyMoves'
+  | 'agreement'
+  | 'timeoutVsInsufficient'
+  | 'abort'
+  | 'cancel'
+
+/** `games` tablosunun bu mantığın kullandığı sütunları */
+export interface GameRow {
+  id: string
+  white_id: string | null
+  black_id: string | null
+  status: GameStatus
+  initial_ms: number
+  increment_ms: number
+  fen: string
+  moves: string[]
+  ply: number
+  white_ms: number
+  black_ms: number
+  /** saat bu andan itibaren sıradaki taraf için işler (ISO) */
+  last_move_at: string | null
+  draw_offer: Color | null
+  result: GameResultStr | null
+  termination: Termination | null
+  ended_at: string | null
+}
+
+export type GameAction =
+  | { type: 'move'; uci: string; ply: number }
+  | { type: 'resign' }
+  | { type: 'offerDraw' }
+  | { type: 'acceptDraw' }
+  | { type: 'declineDraw' }
+  | { type: 'claimTimeout' }
+  | { type: 'abort' }
+
+export type ActionError = 'notPlayer' | 'notActive' | 'notYourTurn' | 'stale' | 'illegal' | 'noOffer' | 'notFlagged' | 'tooLate' | 'badAction'
+
+export type GamePatch = Partial<Pick<GameRow, 'status' | 'fen' | 'moves' | 'ply' | 'white_ms' | 'black_ms' | 'last_move_at' | 'draw_offer' | 'result' | 'termination' | 'ended_at'>>
+
+export type ActionResult = { ok: true; patch: GamePatch } | { ok: false; error: ActionError }
+
+const UCI_RE = /^[a-h][1-8][a-h][1-8][qrbn]?$/
+
+/** Süre kontrolüne göre puan kategorisi (tahmini süre = başlangıç + 40 × artış). */
+export function categoryOf(initialMs: number, incrementMs: number): 'blitz' | 'rapid' | 'classical' {
+  const est = initialMs / 1000 + (40 * incrementMs) / 1000
+  if (est < 480) return 'blitz'
+  if (est < 1500) return 'rapid'
+  return 'classical'
+}
+
+/** Çevrimiçi oyunda seçilebilen süre kontrolleri (Edge Function gecikmesi yüzünden 3 dakikanın altı yok). */
+export const LIVE_TIME_CONTROLS: readonly { id: string; initialMs: number; incrementMs: number }[] = [
+  { id: '3+0', initialMs: 180_000, incrementMs: 0 },
+  { id: '3+2', initialMs: 180_000, incrementMs: 2_000 },
+  { id: '5+0', initialMs: 300_000, incrementMs: 0 },
+  { id: '5+3', initialMs: 300_000, incrementMs: 3_000 },
+  { id: '10+0', initialMs: 600_000, incrementMs: 0 },
+  { id: '10+5', initialMs: 600_000, incrementMs: 5_000 },
+  { id: '15+10', initialMs: 900_000, incrementMs: 10_000 },
+  { id: '30+0', initialMs: 1_800_000, incrementMs: 0 }
+]
+
+export function colorOf(row: Pick<GameRow, 'white_id' | 'black_id'>, userId: string): Color | null {
+  if (row.white_id === userId) return 'w'
+  if (row.black_id === userId) return 'b'
+  return null
+}
+
+const other = (c: Color): Color => (c === 'w' ? 'b' : 'w')
+const winFor = (c: Color): GameResultStr => (c === 'w' ? '1-0' : '0-1')
+
+/** Hamle listesini baştan oynatır (üçlü tekrar için geçmiş gerekir). */
+export function replay(moves: readonly string[], startFen: string = START_FEN): Chess {
+  const chess = new Chess(startFen)
+  for (const m of moves) chess.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] })
+  return chess
+}
+
+/** Bu renk tek başına mat edebilir mi? (yalnız şah ya da şah + tek fil/at → hayır) */
+export function canMate(chess: Chess, color: Color): boolean {
+  const pieces = chess
+    .board()
+    .flat()
+    .filter((p): p is NonNullable<typeof p> => !!p && p.color === color && p.type !== 'k')
+  if (pieces.length === 0) return false
+  if (pieces.length === 1 && (pieces[0].type === 'b' || pieces[0].type === 'n')) return false
+  return true
+}
+
+/** Sıradaki tarafın şu anda kalan süresi (ms). Saat yalnızca oyun aktifken işler. */
+export function remainingMs(row: GameRow, color: Color, turn: Color, nowMs: number): number {
+  const stored = color === 'w' ? row.white_ms : row.black_ms
+  if (row.status !== 'active' || color !== turn || !row.last_move_at) return stored
+  return stored - Math.max(0, nowMs - Date.parse(row.last_move_at))
+}
+
+function finish(result: GameResultStr, termination: Termination, nowIso: string, extra: GamePatch = {}): GamePatch {
+  return { ...extra, status: 'finished', result, termination, draw_offer: null, ended_at: nowIso }
+}
+
+/** Süresi biten taraf kaybeder; rakibi mat edemiyorsa berabere. */
+function timeoutPatch(chess: Chess, flagged: Color, nowIso: string): GamePatch {
+  const clock = flagged === 'w' ? { white_ms: 0 } : { black_ms: 0 }
+  return canMate(chess, other(flagged))
+    ? finish(winFor(other(flagged)), 'timeout', nowIso, clock)
+    : finish('1/2-1/2', 'timeoutVsInsufficient', nowIso, clock)
+}
+
+/**
+ * Bir oyuncunun eylemini uygular ve veritabanına yazılacak değişikliği döner.
+ * Yazarken `ply` ile koşullu güncelleme yapılmalı (aynı anda iki istek gelirse biri `stale` olur).
+ */
+export function applyAction(row: GameRow, action: GameAction, userId: string, nowMs: number): ActionResult {
+  const me = colorOf(row, userId)
+  if (!me) return { ok: false, error: 'notPlayer' }
+  if (row.status !== 'active') return { ok: false, error: 'notActive' }
+  const nowIso = new Date(nowMs).toISOString()
+  const chess = replay(row.moves)
+  const turn = chess.turn() as Color
+
+  switch (action.type) {
+    case 'move': {
+      if (action.ply !== row.ply) return { ok: false, error: 'stale' }
+      if (turn !== me) return { ok: false, error: 'notYourTurn' }
+      if (typeof action.uci !== 'string' || !UCI_RE.test(action.uci)) return { ok: false, error: 'illegal' }
+      const left = remainingMs(row, me, turn, nowMs)
+      if (left <= 0) return { ok: true, patch: timeoutPatch(chess, me, nowIso) }
+      try {
+        chess.move({ from: action.uci.slice(0, 2), to: action.uci.slice(2, 4), promotion: action.uci[4] })
+      } catch {
+        return { ok: false, error: 'illegal' }
+      }
+      const clock = me === 'w' ? { white_ms: left + row.increment_ms } : { black_ms: left + row.increment_ms }
+      const patch: GamePatch = {
+        ...clock,
+        fen: chess.fen(),
+        moves: [...row.moves, action.uci],
+        ply: row.ply + 1,
+        last_move_at: nowIso,
+        draw_offer: null
+      }
+      if (chess.isCheckmate()) return { ok: true, patch: finish(winFor(me), 'mate', nowIso, patch) }
+      if (chess.isStalemate()) return { ok: true, patch: finish('1/2-1/2', 'stalemate', nowIso, patch) }
+      if (chess.isInsufficientMaterial()) return { ok: true, patch: finish('1/2-1/2', 'insufficient', nowIso, patch) }
+      if (chess.isThreefoldRepetition()) return { ok: true, patch: finish('1/2-1/2', 'repetition', nowIso, patch) }
+      if (chess.isDrawByFiftyMoves()) return { ok: true, patch: finish('1/2-1/2', 'fiftyMoves', nowIso, patch) }
+      return { ok: true, patch }
+    }
+    case 'resign':
+      return { ok: true, patch: finish(winFor(other(me)), 'resign', nowIso, stopClock(row, turn, nowMs)) }
+    case 'offerDraw':
+      if (row.draw_offer === other(me)) return applyAction(row, { type: 'acceptDraw' }, userId, nowMs)
+      return { ok: true, patch: { draw_offer: me } }
+    case 'acceptDraw':
+      if (row.draw_offer !== other(me)) return { ok: false, error: 'noOffer' }
+      return { ok: true, patch: finish('1/2-1/2', 'agreement', nowIso, stopClock(row, turn, nowMs)) }
+    case 'declineDraw':
+      if (row.draw_offer !== other(me)) return { ok: false, error: 'noOffer' }
+      return { ok: true, patch: { draw_offer: null } }
+    case 'claimTimeout':
+      if (remainingMs(row, turn, turn, nowMs) > 0) return { ok: false, error: 'notFlagged' }
+      return { ok: true, patch: timeoutPatch(chess, turn, nowIso) }
+    case 'abort':
+      if (row.ply >= 2) return { ok: false, error: 'tooLate' }
+      return { ok: true, patch: { status: 'aborted', termination: 'abort', draw_offer: null, ended_at: nowIso } }
+    default:
+      return { ok: false, error: 'badAction' }
+  }
+}
+
+/** Oyun bitince sıradaki tarafın harcadığı süreyi saate yazar. */
+function stopClock(row: GameRow, turn: Color, nowMs: number): GamePatch {
+  const left = Math.max(0, remainingMs(row, turn, turn, nowMs))
+  return turn === 'w' ? { white_ms: left } : { black_ms: left }
+}
+
+/** Davet kodu: karışan harfler (0/O, 1/I/L) yok. */
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+export function makeInviteCode(rand: () => number = Math.random): string {
+  let s = ''
+  for (let i = 0; i < 6; i++) s += CODE_ALPHABET[Math.floor(rand() * CODE_ALPHABET.length)]
+  return s
+}
+export const normalizeInviteCode = (v: unknown): string | null => {
+  if (typeof v !== 'string') return null
+  const s = v.toUpperCase().replace(/[^A-Z0-9]/g, '')
+  return s.length === 6 && [...s].every((ch) => CODE_ALPHABET.includes(ch)) ? s : null
+}

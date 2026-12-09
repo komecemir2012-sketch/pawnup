@@ -1,0 +1,195 @@
+/**
+ * live-game Edge Function: canlı oyunun tek yazarı. İstemci (PawnUp uygulaması) oturum belirteciyle çağırır;
+ * kullanıcı belirteçten doğrulanır, oyun satırı service_role ile okunup yazılır. Kurallar `_shared/liveGame.ts`.
+ *
+ * İstek gövdesi: { op: 'create' | 'join' | 'cancel' | 'act' | 'seek' | 'unseek' | 'deleteAccount', ... }
+ * Dereceli oyun bitince iki oyuncunun puanı (Glicko-2, `_shared/glicko2.ts`) burada güncellenir.
+ */
+import { createClient } from '@supabase/supabase-js'
+import {
+  applyAction,
+  categoryOf,
+  LIVE_TIME_CONTROLS,
+  makeInviteCode,
+  normalizeInviteCode,
+  type GameAction,
+  type GameRow
+} from '../_shared/liveGame.ts'
+import { rateGame } from '../_shared/glicko2.ts'
+
+const URL_ = Deno.env.get('SUPABASE_URL')!
+const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+const admin = createClient(URL_, SERVICE_KEY, { auth: { persistSession: false } })
+
+// Her yanıtta sunucu saati: uygulama saat farkını buna göre düzeltir
+const json = (status: number, body: Record<string, unknown>): Response =>
+  new Response(JSON.stringify({ ...body, server_now: Date.now() }), { status, headers: { 'content-type': 'application/json' } })
+const fail = (error: string, status = 400): Response => json(status, { ok: false, error })
+
+const GAME_COLS =
+  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta'
+
+type Rating = { rating: number; rd: number; vol: number; games: number }
+async function ratingOf(userId: string, category: string): Promise<Rating> {
+  const { data } = await admin.from('ratings').select('rating, rd, vol, games').eq('user_id', userId).eq('category', category).maybeSingle()
+  return (data as Rating | null) ?? { rating: 1500, rd: 350, vol: 0.06, games: 0 }
+}
+
+/** Biten dereceli oyunun puanlarını işler; oyun satırına farkları yazar. Oyun bir kez bittiği için tek sefer çalışır. */
+async function settleRatings(g: Record<string, any>): Promise<Record<string, any>> {
+  if (!g.rated || g.status !== 'finished' || !g.result || !g.white_id || !g.black_id) return g
+  const [w, b] = await Promise.all([ratingOf(g.white_id, g.category), ratingOf(g.black_id, g.category)])
+  const r = rateGame(w, b, g.result)
+  const stamp = new Date().toISOString()
+  await Promise.all([
+    admin.from('ratings').update({ ...r.white, games: w.games + 1, updated_at: stamp }).eq('user_id', g.white_id).eq('category', g.category),
+    admin.from('ratings').update({ ...r.black, games: b.games + 1, updated_at: stamp }).eq('user_id', g.black_id).eq('category', g.category)
+  ])
+  const patch = { white_rating: w.rating, black_rating: b.rating, white_delta: r.whiteDelta, black_delta: r.blackDelta }
+  await admin.from('games').update(patch).eq('id', g.id)
+  return { ...g, ...patch }
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') return fail('method', 405)
+  const jwt = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
+  const { data: auth } = await admin.auth.getUser(jwt)
+  const userId = auth.user?.id
+  if (!userId) return fail('unauthorized', 401)
+
+  let body: Record<string, unknown>
+  try {
+    body = await req.json()
+  } catch {
+    return fail('badRequest')
+  }
+  const now = Date.now()
+
+  switch (body.op) {
+    case 'create': {
+      const tc = LIVE_TIME_CONTROLS.find((t) => t.id === body.tc)
+      if (!tc) return fail('badTimeControl')
+      const pick = body.color === 'w' || body.color === 'b' ? body.color : Math.random() < 0.5 ? 'w' : 'b'
+      // Kullanıcının bekleyen eski davetleri kapanır (aynı anda tek davet)
+      await admin
+        .from('games')
+        .update({ status: 'aborted', termination: 'cancel', invite_code: null, ended_at: new Date(now).toISOString() })
+        .eq('status', 'waiting')
+        .or(`white_id.eq.${userId},black_id.eq.${userId}`)
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const code = makeInviteCode()
+        const { data, error } = await admin
+          .from('games')
+          .insert({
+            white_id: pick === 'w' ? userId : null,
+            black_id: pick === 'b' ? userId : null,
+            category: categoryOf(tc.initialMs, tc.incrementMs),
+            rated: false,
+            initial_ms: tc.initialMs,
+            increment_ms: tc.incrementMs,
+            white_ms: tc.initialMs,
+            black_ms: tc.initialMs,
+            invite_code: code,
+            status: 'waiting'
+          })
+          .select('id')
+          .single()
+        if (!error) return json(200, { ok: true, value: { gameId: data.id, code } })
+        if (error.code !== '23505') return fail('db', 500) // 23505 = aynı kod: yeniden dene
+      }
+      return fail('db', 500)
+    }
+
+    case 'join': {
+      const code = normalizeInviteCode(body.code)
+      if (!code) return fail('badCode')
+      const { data: g } = await admin.from('games').select('id, white_id, black_id, status').eq('invite_code', code).maybeSingle()
+      if (!g || g.status !== 'waiting') return fail('badCode')
+      if (g.white_id === userId || g.black_id === userId) return fail('ownGame')
+      const seat = g.white_id ? { black_id: userId } : { white_id: userId }
+      const { data, error } = await admin
+        .from('games')
+        .update({ ...seat, status: 'active', invite_code: null, last_move_at: new Date(now).toISOString() })
+        .eq('id', g.id)
+        .eq('status', 'waiting')
+        .select('id')
+      if (error) return fail('db', 500)
+      if (!data?.length) return fail('badCode') // biri önce katıldı
+      return json(200, { ok: true, value: { gameId: g.id } })
+    }
+
+    case 'cancel': {
+      const { data } = await admin
+        .from('games')
+        .update({ status: 'aborted', termination: 'cancel', invite_code: null, ended_at: new Date(now).toISOString() })
+        .eq('id', String(body.gameId))
+        .eq('status', 'waiting')
+        .or(`white_id.eq.${userId},black_id.eq.${userId}`)
+        .select('id')
+      return data?.length ? json(200, { ok: true }) : fail('notFound')
+    }
+
+    case 'act': {
+      const { data: row } = await admin.from('games').select(GAME_COLS).eq('id', String(body.gameId)).maybeSingle()
+      if (!row) return fail('notFound')
+      const r = applyAction(row as GameRow, body.action as GameAction, userId, now)
+      if (!r.ok) return fail(r.error)
+      // Koşullu yazım: arada başka bir hamle işlendiyse ply değişmiştir → stale
+      const { data, error } = await admin
+        .from('games')
+        .update(r.patch)
+        .eq('id', row.id)
+        .eq('ply', row.ply)
+        .eq('status', 'active')
+        .select(GAME_COLS)
+      if (error) return fail('db', 500)
+      if (!data?.length) return fail('stale')
+      return json(200, { ok: true, value: await settleRatings(data[0]) })
+    }
+
+    case 'seek': {
+      const tc = LIVE_TIME_CONTROLS.find((t) => t.id === body.tc)
+      if (!tc) return fail('badTimeControl')
+      const category = categoryOf(tc.initialMs, tc.incrementMs)
+      const me = await ratingOf(userId, category)
+      const { data, error } = await admin.rpc('match_seek', {
+        p_user: userId,
+        p_initial: tc.initialMs,
+        p_increment: tc.incrementMs,
+        p_category: category,
+        p_rating: me.rating,
+        p_rd: me.rd
+      })
+      if (error) return fail('db', 500)
+      return json(200, { ok: true, value: { gameId: (data as string | null) ?? null } })
+    }
+
+    case 'unseek': {
+      await admin.from('match_queue').delete().eq('user_id', userId)
+      return json(200, { ok: true })
+    }
+
+    case 'deleteAccount': {
+      // Hesap silme (Store/GDPR): auth kullanıcısı silinince profil, puanlar ve kuyruk kaydı zincirleme silinir;
+      // geçmiş oyunlarda oyuncu alanı boşalır (on delete set null). Süren oyunlar önce terk sayılır.
+      const { data: open } = await admin.from('games').select(GAME_COLS).in('status', ['waiting', 'active']).or(`white_id.eq.${userId},black_id.eq.${userId}`)
+      for (const g of (open ?? []) as GameRow[]) {
+        if (g.status === 'waiting') {
+          await admin.from('games').update({ status: 'aborted', termination: 'cancel', invite_code: null, ended_at: new Date(now).toISOString() }).eq('id', g.id)
+          continue
+        }
+        const r = applyAction(g, { type: g.ply < 2 ? 'abort' : 'resign' }, userId, now)
+        if (r.ok) {
+          const { data } = await admin.from('games').update(r.patch).eq('id', g.id).eq('ply', g.ply).select(GAME_COLS)
+          if (data?.length) await settleRatings(data[0])
+        }
+      }
+      const { error } = await admin.auth.admin.deleteUser(userId)
+      if (error) return fail('db', 500)
+      return json(200, { ok: true })
+    }
+
+    default:
+      return fail('badRequest')
+  }
+})

@@ -54,3 +54,18 @@ describe('Glicko-2', () => {
     expect(isProvisional({ rd: 80 })).toBe(false)
   })
 })
+
+describe('rateGame (çevrimiçi dereceli oyun)', () => {
+  it('kazanan alır, kaybeden verir; eşit puanda simetrik; beraberlikte değişim küçük', async () => {
+    const { rateGame } = await import('../src/shared/rating/glicko2')
+    const p = { rating: 1500, rd: 200, vol: 0.06 }
+    const r = rateGame(p, p, '1-0')
+    expect(r.whiteDelta).toBeGreaterThan(0)
+    expect(r.blackDelta).toBeLessThan(0)
+    expect(r.whiteDelta).toBeCloseTo(-r.blackDelta, 6)
+    const d = rateGame({ rating: 1700, rd: 80, vol: 0.06 }, { rating: 1500, rd: 80, vol: 0.06 }, '1/2-1/2')
+    expect(d.whiteDelta).toBeLessThan(0)
+    expect(d.blackDelta).toBeGreaterThan(0)
+    expect(Math.abs(d.whiteDelta)).toBeLessThan(15)
+  })
+})

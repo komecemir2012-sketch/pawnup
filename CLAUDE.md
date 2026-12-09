@@ -165,3 +165,17 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
   renderer `reloadApp()` yapar (`leaveProfile` önce ekranı kapatır). E2E: `launchApp()` varsayılan `HAMLE_AUTO_PROFILE=Oyuncu`
   ile giriş ekranını atlar; `launchApp({ profile: null })` giriş ekranıyla açar.
 - Dil ve tema "son kullanılan" olarak `profiles.json → prefs`'te de tutulur (giriş ekranı ve yeni profil bununla açılır).
+
+## Çevrimiçi (Supabase, 2026-12-09)
+- Emir'in kararı: çevrimiçi Supabase üzerinde; oyun yalnızca masaüstü uygulamasından (web istemcisi yok). Ayrıntı `docs/ONLINE.md`.
+- Supabase istemcisi **yalnızca ana süreçte** (`src/main/cloud/`); renderer `api().cloud` (IPC `cloud:*`) kullanır ve
+  ağ bekçisi renderer'da her dış isteği engellemeye devam eder. Ana süreç `guardedFetch` ile yalnızca proje adresine gider.
+- Oturum profil başına `profiles/<id>/cloud-session.bin` (safeStorage). Misafirde çevrimiçi yok. `HAMLE_FORCE_OFFLINE=1` → kapalı.
+- Uygulamada yalnızca publishable anahtar; service_role asla. Şema `supabase/migrations/`, kurulum `supabase/README.md`.
+- Kayıt/şifre sıfırlama e-postaya giden 6 haneli kodla (OTP), bağlantı yok.
+- Canlı oyun: kurallar `supabase/functions/_shared/liveGame.ts` (uygulama `@shared/liveGame` ile aynı dosyayı kullanır),
+  tek yazar `supabase/functions/live-game` Edge Function; koşullu yazım `ply` ile. Ekran `/online/game/:id`.
+  Deno denetimi: `deno check --config supabase/functions/live-game/deno.json supabase/functions/live-game/index.ts`.
+- Eşleşme: `match_seek` SQL fonksiyonu (migration 3, danışma kilidi) + `live-game` `op: seek/unseek`; uygulama 2 sn'de bir sorar.
+  Dereceli puan fonksiyonda (`settleRatings`), Glicko-2 tek dosya `supabase/functions/_shared/glicko2.ts`.
+  Ekranlar: `/online/watch` (izleme), `/online/player/:id` (profil); oyuncu olmayan `/online/game/:id`'yi izleyici kipinde görür.

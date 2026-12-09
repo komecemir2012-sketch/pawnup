@@ -41,7 +41,7 @@ export function AboutScreen(): React.JSX.Element {
 
   const copy = async (text: string): Promise<void> => {
     try {
-      await navigator.clipboard.writeText(text)
+      await api().files.copyText(text)
       toast(t('about.copied'), 'success')
     } catch {
       /* pano erişimi yoksa metin yine seçilebilir */
