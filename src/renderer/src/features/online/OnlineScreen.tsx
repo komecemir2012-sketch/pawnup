@@ -4,6 +4,7 @@ import { CLOUD_PASSWORD_MIN, OTP_RE, USERNAME_RE, type CloudError, type CloudSta
 import { LIVE_TIME_CONTROLS, normalizeInviteCode } from '@shared/liveGame'
 import { useLang, useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
+import { ConfirmDialog } from '@/components/Modal'
 import { toast } from '@/store/toast'
 import { RatingsRow } from './parts'
 
@@ -54,6 +55,14 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
     toast(t('online.signedOut'))
     await onChange()
   }
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const deleteAccount = async (): Promise<void> => {
+    setConfirmDelete(false)
+    const r = await api().cloud.deleteAccount()
+    if (!r.ok) return toast(t(errKey(r.error)), 'error')
+    toast(t('online.deleted'))
+    await onChange()
+  }
   const [profile, setProfile] = useState<OnlineProfile | null>(null)
   useEffect(() => {
     void api()
@@ -78,8 +87,21 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
           <button className="btn" onClick={() => void signOut()} data-testid="online-signout">
             {t('online.signOut')}
           </button>
+          <button className="btn danger" onClick={() => setConfirmDelete(true)} data-testid="online-delete">
+            {t('online.delete')}
+          </button>
         </div>
       </section>
+      {confirmDelete && (
+        <ConfirmDialog
+          text={t('online.deleteConfirm', { name: status.user.username })}
+          confirmLabel={t('online.delete')}
+          cancelLabel={t('common.cancel')}
+          danger
+          onConfirm={() => void deleteAccount()}
+          onCancel={() => setConfirmDelete(false)}
+        />
+      )}
       <MyGames />
       <Seek />
       <FriendPlay />

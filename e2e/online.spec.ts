@@ -90,6 +90,11 @@ function liveFn(userId: string, body: Record<string, any>): [number, Record<stri
     })
     return [200, { ok: true, value: { gameId: g.id } }]
   }
+  if (body.op === 'deleteAccount') {
+    const i = users.findIndex((u) => u.id === userId)
+    if (i >= 0) users.splice(i, 1)
+    return [200, { ok: true }]
+  }
   if (body.op === 'unseek') {
     queue.delete(userId)
     return [200, { ok: true }]
@@ -509,6 +514,31 @@ test('dereceli eşleşme, puan değişimi, profil ve maç izleme', async () => {
     await expect(page.getByTestId('live-game')).toHaveAttribute('data-ply', '1', { timeout: 10_000 })
     expect(actOn(g.id, 'y-id', { type: 'resign' })[0]).toBe(200)
     await expect(page.getByTestId('live-result')).toContainText('Beyaz kazandı', { timeout: 10_000 })
+    expect(errors).toEqual([])
+    await app.close()
+  } finally {
+    rmSync(userData, { recursive: true, force: true })
+  }
+})
+
+test('hesap silme: onaydan sonra hesap gider, çıkış yapılır, aynı bilgilerle giriş olmaz', async () => {
+  users.push({ id: 'silinecek-id', email: 'sil@ornek.com', password: 'guclusifre1', username: 'silinecek', confirmed: true })
+  const userData = mkdtempSync(join(tmpdir(), 'pawnup-del-'))
+  try {
+    const { app, page, errors } = await launchOnline(userData)
+    await page.getByTestId('nav-online').click()
+    await page.getByTestId('online-email').fill('sil@ornek.com')
+    await page.getByTestId('online-password').fill('guclusifre1')
+    await page.getByTestId('online-submit').click()
+    await expect(page.getByTestId('online-username')).toHaveText('silinecek')
+    await page.getByTestId('online-delete').click()
+    await page.getByTestId('confirm-yes').click()
+    await expect(page.getByTestId('online-screen')).toHaveAttribute('data-state', 'signedOut')
+    expect(users.some((u) => u.id === 'silinecek-id')).toBe(false)
+    await page.getByTestId('online-email').fill('sil@ornek.com')
+    await page.getByTestId('online-password').fill('guclusifre1')
+    await page.getByTestId('online-submit').click()
+    await expect(page.getByTestId('online-error')).toBeVisible()
     expect(errors).toEqual([])
     await app.close()
   } finally {

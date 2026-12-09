@@ -125,6 +125,9 @@ export const trOnline = {
   'live.toPlayer': 'Oyuncunun profili',
 
   'online.myProfile': 'Profilim',
+  'online.delete': 'Hesabı sil',
+  'online.deleteConfirm': '“{name}” çevrimiçi hesabı, puanları ve sunucudaki tüm bilgileri kalıcı olarak silinecek. Süren oyunların terk sayılır. Bu bilgisayardaki yerel profilin ve oyunların silinmez. Emin misin?',
+  'online.deleted': 'Çevrimiçi hesabın silindi.',
   'online.gamesCount': '{n} oyun',
   'online.cat.blitz': 'Blitz',
   'online.cat.rapid': 'Rapid',

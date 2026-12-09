@@ -138,6 +138,8 @@ export interface CloudApi {
   requestPasswordReset(email: string): Promise<CloudResult>
   /** Kodla giriş yapar ve şifreyi değiştirir */
   resetPassword(email: string, code: string, newPassword: string): Promise<CloudResult<CloudUser>>
+  /** Çevrimiçi hesabı ve sunucudaki verileri kalıcı olarak siler (yerel profil kalır), sonra çıkış yapar */
+  deleteAccount(): Promise<CloudResult>
   live: LiveApi
 }
 

@@ -105,6 +105,11 @@ export function registerCloudIpc(getProfile: () => ProfileRef | null, offline: b
   ipcMain.handle('cloud:live:act', (_e, id: unknown, action: unknown) => liveCall((l) => l.act(id, action)))
   ipcMain.handle('cloud:live:get', (_e, id: unknown) => liveCall((l) => l.get(id)))
   ipcMain.handle('cloud:live:mine', () => liveCall((l) => l.mine()))
+  ipcMain.handle('cloud:deleteAccount', async () => {
+    const r = await liveCall((l) => l.deleteAccount())
+    if (r.ok) await current()?.signOut()
+    return r
+  })
   ipcMain.handle('cloud:live:seek', (_e, tc: unknown) => liveCall((l) => l.seek(tc)))
   ipcMain.handle('cloud:live:unseek', async () => {
     if (!offline) await session()?.live.unseek()

@@ -2,7 +2,7 @@
  * live-game Edge Function: canlı oyunun tek yazarı. İstemci (PawnUp uygulaması) oturum belirteciyle çağırır;
  * kullanıcı belirteçten doğrulanır, oyun satırı service_role ile okunup yazılır. Kurallar `_shared/liveGame.ts`.
  *
- * İstek gövdesi: { op: 'create' | 'join' | 'cancel' | 'act' | 'seek' | 'unseek', ... }
+ * İstek gövdesi: { op: 'create' | 'join' | 'cancel' | 'act' | 'seek' | 'unseek' | 'deleteAccount', ... }
  * Dereceli oyun bitince iki oyuncunun puanı (Glicko-2, `_shared/glicko2.ts`) burada güncellenir.
  */
 import { createClient } from '@supabase/supabase-js'
@@ -166,6 +166,26 @@ Deno.serve(async (req) => {
 
     case 'unseek': {
       await admin.from('match_queue').delete().eq('user_id', userId)
+      return json(200, { ok: true })
+    }
+
+    case 'deleteAccount': {
+      // Hesap silme (Store/GDPR): auth kullanıcısı silinince profil, puanlar ve kuyruk kaydı zincirleme silinir;
+      // geçmiş oyunlarda oyuncu alanı boşalır (on delete set null). Süren oyunlar önce terk sayılır.
+      const { data: open } = await admin.from('games').select(GAME_COLS).in('status', ['waiting', 'active']).or(`white_id.eq.${userId},black_id.eq.${userId}`)
+      for (const g of (open ?? []) as GameRow[]) {
+        if (g.status === 'waiting') {
+          await admin.from('games').update({ status: 'aborted', termination: 'cancel', invite_code: null, ended_at: new Date(now).toISOString() }).eq('id', g.id)
+          continue
+        }
+        const r = applyAction(g, { type: g.ply < 2 ? 'abort' : 'resign' }, userId, now)
+        if (r.ok) {
+          const { data } = await admin.from('games').update(r.patch).eq('id', g.id).eq('ply', g.ply).select(GAME_COLS)
+          if (data?.length) await settleRatings(data[0])
+        }
+      }
+      const { error } = await admin.auth.admin.deleteUser(userId)
+      if (error) return fail('db', 500)
       return json(200, { ok: true })
     }
 

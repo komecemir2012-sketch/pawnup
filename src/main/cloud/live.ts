@@ -172,6 +172,8 @@ export function createLiveService(
 
     seek: (tc: unknown) => call<{ gameId: string | null }>({ op: 'seek', tc: String(tc) }),
 
+    deleteAccount: () => call<void>({ op: 'deleteAccount' }),
+
     async unseek(): Promise<void> {
       await call<void>({ op: 'unseek' })
     },

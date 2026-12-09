@@ -119,6 +119,7 @@ const api: HamleApi = {
     signOut: () => ipcRenderer.invoke('cloud:signOut'),
     requestPasswordReset: (email) => ipcRenderer.invoke('cloud:requestPasswordReset', email),
     resetPassword: (email, code, password) => ipcRenderer.invoke('cloud:resetPassword', email, code, password),
+    deleteAccount: () => ipcRenderer.invoke('cloud:deleteAccount'),
     live: {
       create: (tc, color) => ipcRenderer.invoke('cloud:live:create', tc, color),
       join: (code) => ipcRenderer.invoke('cloud:live:join', code),

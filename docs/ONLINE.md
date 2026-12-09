@@ -82,6 +82,12 @@ Bkz. `supabase/README.md`.
 - `/online/game/:id` oyuncu değilsen izleyici kipinde açılır: tahta salt okunur, düğme yok, kütüphaneye kaydedilmez.
 - İzleyici sayısı Realtime Presence (`game:<id>` kanalı, anahtar = kullanıcı kimliği); oyuncular sayılmaz.
 
+## Hesap silme
+
+- Çevrimiçi ekranında "Hesabı sil" (onaylı). `live-game` `op: deleteAccount`: süren oyunlar terk/iptal sayılır, sonra
+  `auth.admin.deleteUser`. Profil, puanlar, kuyruk kaydı zincirleme silinir; eski oyunlarda oyuncu alanı boşalır.
+  Yerel profil ve yerel oyunlar kalır. Gizlilik politikası (Store dalı, `store/privacy-policy.html`) bunu anlatır.
+
 ## Sıradaki aşamalar
 
 5. Yayın: Store paketine `internetClient`, gizlilik metni güncellemesi
