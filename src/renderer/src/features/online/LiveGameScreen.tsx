@@ -153,12 +153,13 @@ export function LiveGameScreen(): React.JSX.Element {
   const bar = (side: Color, testId: string): React.JSX.Element => {
     const p = side === 'w' ? game.white : game.black
     const r = side === 'w' ? game.white_rating : game.black_rating
-    const name = `${p?.username ?? '?'}${game.rated && r !== null ? ` (${Math.round(r)})` : ''}`
+    const username = p?.username ?? '?'
+    const name = `${username}${game.rated && r !== null ? ` (${Math.round(r)})` : ''}`
     return (
       <PlayerBar
         testId={testId}
         name={name}
-        avatar={<UserAvatar name={name} />}
+        avatar={<UserAvatar name={username} />}
         captured={side === 'w' ? material.capturedByWhite : material.capturedByBlack}
         capturedColor={side === 'w' ? 'black' : 'white'}
         materialAdv={side === 'w' ? material.diff : -material.diff}
