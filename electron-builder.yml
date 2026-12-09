@@ -53,18 +53,18 @@ linux:
   artifactName: PawnUp-${version}.${ext}
 # ─────────────────────────────────────────────────────────────────────────────
 # Microsoft Store paketi (MSIX/AppX). Üret: `npm run dist:store` → dist/PawnUp-Store-<sürüm>.appx
-# Aşağıdaki "DOLDUR" alanlarını Partner Center → Uygulamanız → Ürün yönetimi → Ürün kimliği
-# (Product identity) sayfasından birebir kopyala. Ayrıntı: store/PARTNER_CENTER.md
+# Değerler Partner Center → PawnUp → Ürün yönetimi → Ürün kimliği (Product identity) sayfasından (2026-12-09)
+# Ayrıntı: store/PARTNER_CENTER.md
 # Store paketi imzasız üretilir; Store yükleme sırasında Microsoft sertifikasıyla imzalar.
 # ─────────────────────────────────────────────────────────────────────────────
 appx:
-  # DOLDUR: Package/Identity/Name   (örn. 12345EmirKomec.PawnUp)
-  identityName: DOLDUR.PawnUp
-  # DOLDUR: Package/Identity/Publisher   (örn. CN=1A2B3C4D-....)
-  publisher: CN=00000000-0000-0000-0000-000000000000
-  # DOLDUR: Package/Properties/PublisherDisplayName   (Partner Center'daki yayıncı adın)
-  publisherDisplayName: DOLDUR Yayinci Adi
-  # DOLDUR: Store'da ayırttığın uygulama adı (Package/Properties/DisplayName)
+  # Package/Identity/Name   (örn. 12345EmirKomec.PawnUp)
+  identityName: PawnUpGames.PawnUp
+  # Package/Identity/Publisher   (örn. CN=1A2B3C4D-....)
+  publisher: CN=58133BA5-65A4-4E05-B0A0-0B6D3D03BC7E
+  # Package/Properties/PublisherDisplayName   (Partner Center'daki yayıncı adın)
+  publisherDisplayName: PawnUp Games
+  # Store'da ayırttığın uygulama adı (Package/Properties/DisplayName)
   displayName: PawnUp
   applicationId: PawnUp
   backgroundColor: "#6D28D9"

@@ -18,6 +18,8 @@ PawnUp, satrancı ciddi ciddi geliştirmek isteyenler için bir eğitim uygulama
 
 Oyna: Başlangıçtan ustaya 15 seviyeli bota karşı istediğin süre kontrolüyle oyna ya da aynı bilgisayarda bir arkadaşınla karşılaş. Puanın her oyundan sonra güncellenir.
 
+Çevrimiçi: Ücretsiz PawnUp hesabıyla arkadaşına davet kodu gönder ya da hızlı eşleşmeyle rakip bul; blitz, rapid ve klasik için ayrı puanlar. Canlı oyunları izleyebilirsin.
+
 Antrenman: 220.000'i aşkın gerçek oyun bulmacası, tema ve açılışa göre çalışma, süreli bulmaca yarışları, hayatta kalma modu, günün bulmacası ve yanlış çözdüklerini akıllı tekrarla yeniden önüne getiren tekrar kutusu.
 
 Açılışlar: 77 açılışlık kütüphane, kendi beyaz ve siyah repertuvarını kurma, aralıklı tekrarla ezberleme ve açılış gezgini.
@@ -37,6 +39,7 @@ PawnUp özgür yazılımdır (GPL-3.0). Stockfish satranç motorunu kullanır. K
 **Özellikler:**
 - Antrenman için hesap gerekmez, reklam yok
 - 15 seviyeli bota karşı oyna, puanını takip et
+- Çevrimiçi: davet koduyla arkadaşınla ya da hızlı eşleşmeyle oyna
 - 220.000+ gerçek oyun bulmacası, tema ve açılışa göre
 - Süreli bulmaca yarışları ve hayatta kalma modu
 - 77 açılışlık kütüphane ve kişisel repertuvar eğitmeni
@@ -55,12 +58,14 @@ PawnUp özgür yazılımdır (GPL-3.0). Stockfish satranç motorunu kullanır. K
 **Product name:** PawnUp
 
 **Short description:**
-Offline chess training: play a bot with 15 levels, solve 220,000+ puzzles, drill your opening repertoire and review your games with engine analysis. No account, no ads, no data collection.
+Chess training: play a bot with 15 levels, solve 220,000+ puzzles, drill your opening repertoire and review your games with engine analysis. Create an optional account to play friends online. No ads.
 
 **Description:**
 PawnUp is a chess training app. All content and the chess engine run on your computer, and training needs no account. Create a free PawnUp account if you want to play friends online.
 
 Play: Face a bot with 15 levels, from beginner to master, at any time control, or play a friend on the same computer. Your rating updates after every game.
+
+Online: With a free PawnUp account, invite a friend with a code or find an opponent with quick match; separate blitz, rapid and classical ratings. You can also watch live games.
 
 Train: More than 220,000 puzzles from real games, practice by theme or opening, timed puzzle runs, survival mode, a daily puzzle and a review box that brings back the puzzles you missed using spaced repetition.
 
@@ -81,6 +86,7 @@ PawnUp is free software (GPL-3.0) and uses the Stockfish chess engine. The sourc
 **Features:**
 - No account needed for training, no ads
 - Play a bot with 15 levels and track your rating
+- Online: play friends with an invite code or use quick match
 - 220,000+ puzzles from real games, by theme and opening
 - Timed puzzle runs and survival mode
 - 77-opening library and a personal repertoire trainer
@@ -106,6 +112,8 @@ PawnUp ist eine Schach-Trainings-App. Alle Inhalte und die Schach-Engine laufen 
 
 Spielen: Tritt gegen einen Bot mit 15 Stufen an, vom Anfänger bis zum Meister, mit beliebiger Bedenkzeit, oder spiele gegen Freunde am selben Computer. Deine Wertung wird nach jeder Partie aktualisiert.
 
+Online: Mit einem kostenlosen PawnUp-Konto lädst du Freunde per Code ein oder findest per Schnellsuche einen Gegner; getrennte Wertungen für Blitz, Schnellschach und klassisches Schach. Live-Partien kannst du auch zuschauen.
+
 Training: Über 220.000 Aufgaben aus echten Partien, Training nach Motiv oder Eröffnung, Aufgaben auf Zeit, Survival-Modus, die Aufgabe des Tages und eine Wiederholungsbox, die verpasste Aufgaben mit verteilter Wiederholung zurückbringt.
 
 Eröffnungen: Eine Bibliothek mit 77 Eröffnungen, eigene Repertoires für Weiß und Schwarz, Training mit verteilter Wiederholung und ein Eröffnungsexplorer.
@@ -125,6 +133,7 @@ PawnUp ist freie Software (GPL-3.0) und verwendet die Schach-Engine Stockfish. D
 **Funktionen:**
 - Kein Konto fürs Training nötig, keine Werbung
 - Spiele gegen einen Bot mit 15 Stufen und verfolge deine Wertung
+- Online: per Einladungscode gegen Freunde oder per Schnellsuche spielen
 - Über 220.000 Aufgaben aus echten Partien, nach Motiv und Eröffnung
 - Aufgaben auf Zeit und Survival-Modus
 - Bibliothek mit 77 Eröffnungen und persönlicher Repertoire-Trainer
@@ -134,4 +143,4 @@ PawnUp ist freie Software (GPL-3.0) und verwendet die Schach-Engine Stockfish. D
 - Mehrere lokale Profile und Gastmodus
 - Deutsch, Englisch und Türkisch; dunkles und helles Design
 
-**Suchbegriffe:** Schach, Schachaufgaben, Schachtraining, Offline Schach, Stockfish, Schacheröffnungen, Schachmatt
+**Suchbegriffe:** Schach, Schachaufgaben, Schachtraining, Schach spielen, Stockfish, Schacheröffnungen, Schachmatt

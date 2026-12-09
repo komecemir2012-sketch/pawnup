@@ -100,9 +100,9 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
 | Hepsi | `npm run test:all` |
 | Bulmaca veritabanını üret (bir kez, ~6 dk) | `npm run build:puzzles` |
 | Açılış verisini yeniden üret | `npm run build:openings` |
-| Kurulum dosyası (`dist/Hamle-Kurulum-<sürüm>.exe`) | `npm run dist` (önce `build:puzzles`) |
+| Kurulum dosyası (`dist/PawnUp-Setup-<sürüm>.exe`) | `npm run dist` (önce `build:puzzles`) |
 | Paketsiz klasör (hızlı deneme) | `npm run dist:dir` |
-| Paketlenmiş uygulamada e2e (PowerShell) | `$env:HAMLE_E2E_EXE='dist/win-unpacked/Hamle.exe'; npx playwright test` |
+| Paketlenmiş uygulamada e2e (PowerShell) | `$env:HAMLE_E2E_EXE='dist/win-unpacked/PawnUp.exe'; npx playwright test` |
 
 Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olmalı.
 
@@ -149,11 +149,15 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
 - [x] **1.1.0** (2026-12-08): açılış kütüphanesi (77 açılış), arama + renk/grup süzgeci, "Öğren" düğmesi.
 
 ## Microsoft Store (2026-12-09)
-- Store paketi: `npm run dist:store` → `dist/Hamle-Store-<sürüm>.appx` (electron-builder `appx`, imzasız; Store imzalar).
+- Store paketi: `npm run dist:store` → `dist/PawnUp-Store-<sürüm>.appx` (electron-builder `appx`, imzasız; Store imzalar).
   `scripts/dist-store.mjs` kurulu Windows SDK'nın makeappx'ini kullanır (`ELECTRON_BUILDER_WINDOWS_KITS_PATH`), çünkü
   electron-builder'ın indirdiği makeappx bu makinede "yan yana yapılandırma" hatası veriyor.
 - `electron-builder.yml` → `appx:` alanlarındaki `DOLDUR` yer tutucularını Emir Partner Center'dan dolduracak; rehber `store/`.
-  Yetenek yalnızca `runFullTrust`; `internetClient` bilinçli olarak yok.
+  Yetenekler `runFullTrust` + `internetClient` (isteğe bağlı PawnUp hesabı / çevrimiçi oyun için).
+- Uygulama adı PawnUp (2026-12-09; eski adı Hamle). `appId net.pawnup.app`, `APP_META.name`; eski `%APPDATA%\Hamle` verisi ilk
+  açılışta kopyalanır (`src/main/legacyData.ts`). İç adlar (`hamle.db`, `app://hamle`, `HAMLE_*` ortam değişkenleri) uyum için aynı kaldı.
+- pawnup.net: GitHub Pages, `pages-site` dalı (`index.html`, `privacy/index.html`, `CNAME`). Gizlilik metninin kaynağı
+  `store/privacy-policy.html`; değişince iki dosya birlikte güncellenir.
 - Store sürümünde (`process.windowsStore`) otomatik güncelleyici kapalı; `AppInfo.store` / `AppInfo.updates`.
 - Lisanslar: `npm run licenses` → `LICENSES/THIRD-PARTY.txt` + `src/shared/data/thirdParty.json` (Hakkında ekranı `/about`).
   npm dışı varlıklar `LICENSES/assets.json`. `tests/licenses.test.ts` güncelliği denetler.
