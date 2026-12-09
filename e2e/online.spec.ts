@@ -152,6 +152,7 @@ function startFake(): Promise<Server> {
           }
           const u = users.find((x) => x.email === input.email && x.password === input.password)
           if (!u) return fail(400, 'invalid_credentials', 'Invalid login credentials')
+          if (!u.confirmed) return fail(400, 'email_not_confirmed', 'Email not confirmed')
           return json(200, session(u))
         }
         case 'POST /auth/v1/logout':
@@ -232,6 +233,16 @@ test('kayıt → kod → giriş; oturum yeniden açılışta sürer; çıkış v
     await page.getByTestId('online-submit').click()
 
     await expect(page.getByTestId('online-code-sent')).toContainText('emir@ornek.com')
+    // geri dönüp "Kodum var" ile ve doğrulanmamış girişte yine koda gelinir
+    await page.getByTestId('online-verify-back').click()
+    await page.getByTestId('online-have-code').click()
+    await expect(page.getByTestId('online-code-sent')).toContainText('emir@ornek.com')
+    await page.getByTestId('online-verify-back').click()
+    await page.getByTestId('online-tab-signin').click()
+    await page.getByTestId('online-password').fill('guclusifre1')
+    await page.getByTestId('online-submit').click()
+    await expect(page.getByTestId('online-auth')).toHaveAttribute('data-view', 'verify')
+    await expect(page.getByTestId('online-error')).toContainText('doğrulanmadı')
     await page.getByTestId('online-code').fill('000000')
     await page.getByTestId('online-verify').click()
     await expect(page.getByTestId('online-error')).toBeVisible()

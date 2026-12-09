@@ -217,13 +217,17 @@ function AuthForms({ onDone }: { onDone: () => Promise<void> }): React.JSX.Eleme
     setView(v)
   }
 
-  const run = async <T,>(fn: () => Promise<{ ok: true; value: T } | { ok: false; error: CloudError }>, after?: (value: T) => void | Promise<void>): Promise<void> => {
+  const run = async <T,>(
+    fn: () => Promise<{ ok: true; value: T } | { ok: false; error: CloudError }>,
+    after?: (value: T) => void | Promise<void>,
+    onError?: (error: CloudError) => boolean
+  ): Promise<void> => {
     setBusy(true)
     setError(null)
     try {
       const r = await fn()
       if (r.ok) await after?.(r.value)
-      else setError(t(errKey(r.error)))
+      else if (!onError?.(r.error)) setError(t(errKey(r.error)))
     } finally {
       setBusy(false)
     }
@@ -260,6 +264,15 @@ function AuthForms({ onDone }: { onDone: () => Promise<void> }): React.JSX.Eleme
               async () => {
                 setPassword('')
                 await onDone()
+              },
+              (err) => {
+                // Doğrulanmamış hesap: koda yönlendir (e-postadaki kod ya da yeniden gönder)
+                if (err !== 'emailNotConfirmed') return false
+                setPassword('')
+                setCode('')
+                setView({ kind: 'verify', email: email.trim().toLowerCase() })
+                setError(t('online.err.emailNotConfirmed'))
+                return true
               }
             )
           }}
@@ -324,6 +337,15 @@ function AuthForms({ onDone }: { onDone: () => Promise<void> }): React.JSX.Eleme
           <ErrorLine error={error} />
           <div className="form-actions">
             <button
+              type="button"
+              className="btn ghost"
+              disabled={busy || !email.includes('@')}
+              onClick={() => go({ kind: 'verify', email: email.trim().toLowerCase() })}
+              data-testid="online-have-code"
+            >
+              {t('online.haveCode')}
+            </button>
+            <button
               type="submit"
               className="btn primary"
               disabled={busy || !email || password.length < CLOUD_PASSWORD_MIN || !USERNAME_RE.test(username) || nameState === 'taken'}
@@ -352,7 +374,7 @@ function AuthForms({ onDone }: { onDone: () => Promise<void> }): React.JSX.Eleme
           <CodeField value={code} onChange={setCode} />
           <ErrorLine error={error} />
           <div className="form-actions">
-            <button type="button" className="btn" onClick={() => go({ kind: 'signUp' })}>
+            <button type="button" className="btn" onClick={() => go({ kind: 'signUp' })} data-testid="online-verify-back">
               {t('online.back')}
             </button>
             <button
