@@ -1,3 +1,4 @@
+import type { AppInfo } from '../src/shared/api'
 import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -71,6 +72,6 @@ export async function playUci(page: Page, uci: string): Promise<void> {
   }
 }
 
-export async function appInfo(page: Page): Promise<{ blockedRequests: string[]; forcedOffline: boolean }> {
+export async function appInfo(page: Page): Promise<AppInfo> {
   return page.evaluate(() => (globalThis as any).hamle.app.info())
 }

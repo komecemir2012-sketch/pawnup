@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { AppInfo, BackupCounts } from '@shared/api'
 import { ConfirmDialog } from '@/components/Modal'
 import { pieceUrl } from '@/lib/pieceSets'
@@ -257,8 +258,11 @@ export function SettingsScreen(): React.JSX.Element {
                 : '…'}
           </dd>
         </dl>
-        {info?.isPackaged && <p className="muted small">{t('update.aboutNote')}</p>}
+        {info?.updates && <p className="muted small">{t('update.aboutNote')}</p>}
         <p className="muted small">{t('settings.license')}</p>
+        <Link className="btn" to="/about" data-testid="open-about">
+          {t('about.open')}
+        </Link>
       </section>
     </div>
   )

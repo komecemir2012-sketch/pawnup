@@ -140,6 +140,10 @@ export interface AppInfo {
   blockedRequests: string[]
   /** HAMLE_FORCE_OFFLINE=1 ile ağ emülasyonu kapalıya alındı mı (testler için) */
   forcedOffline: boolean
+  /** Microsoft Store (MSIX) paketinden mi çalışıyor */
+  store: boolean
+  /** Otomatik güncelleme açık mı (Store sürümünde ve geliştirmede kapalı) */
+  updates: boolean
 }
 
 /** Otomatik güncellemenin renderer'a görünen durumu (bkz. src/main/updaterCore.ts) */

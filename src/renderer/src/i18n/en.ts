@@ -1,3 +1,4 @@
+import { enAbout } from './parts/about'
 import { enReview } from './parts/review'
 import type { TKey } from './tr'
 
@@ -163,8 +164,7 @@ export const en: Partial<Record<TKey, string>> = {
   'settings.blockedNone': 'No outside network request was made this session',
   'settings.blockedSome': '{n} outside network requests were blocked',
   'settings.engine': 'Engine',
-  'settings.license':
-    'Hamle uses Stockfish (GPL-3.0) and chessground (GPL-3.0). Personal use is free; if you distribute the app, GPL-3.0 terms apply. See the README and the LICENSES folder.',
+  'settings.license': 'Hamle is free software (GPL-3.0-or-later) and uses the Stockfish chess engine.',
   'board.green': 'Green',
   'board.brown': 'Brown',
   'board.blue': 'Blue',
@@ -274,5 +274,6 @@ export const en: Partial<Record<TKey, string>> = {
   'coming.library': 'Save, tag and search your games; import/export PGN.',
   'coming.insights': 'Rating graphs, your weaknesses, an automatic daily plan, streaks and badges.',
   'coming.tools': 'Coordinate trainer, vision drills, model games, glossary, board editor and focus mode.',
-  ...enReview
+  ...enReview,
+  ...enAbout
 }

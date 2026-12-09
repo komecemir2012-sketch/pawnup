@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 48 48">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#95c95a"/><stop offset="1" stop-color="#5a8f2f"/></linearGradient></defs>
-<rect x="2" y="2" width="44" height="44" rx="11" fill="url(#g)"/>
-<g fill="#fff"><circle cx="20" cy="15" r="5.6"/><path d="M13.6 22.4h12.8l-1.4 3H15z"/>
-<path d="M15.4 25.4h9.2c0 4.8 1.4 8.2 3.8 10.6H11.6c2.4-2.4 3.8-5.8 3.8-10.6z"/><rect x="9.5" y="36" width="21" height="4.6" rx="2.2"/></g>
-<path d="M29.5 21.5L38.5 12.5 M32.5 12.2h6.3v6.3" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#6D28D9"/><path transform="translate(65.488 69.299) scale(3.81023)" fill="#fff" d="M46.5 6h7v7h6.5v7h-6.5v11h-7v-11h-6.5v-7h6.5z M36.5 66L29 41.5Q50 25 71 41.5L63.5 66z M33 69h34a2.5 2.5 0 0 1 0 5h-34a2.5 2.5 0 0 1 0-5z M30.5 77h39l5.5 12.5a2 2 0 0 1-1.8 2.5h-46.4a2 2 0 0 1-1.8-2.5z"/></svg>

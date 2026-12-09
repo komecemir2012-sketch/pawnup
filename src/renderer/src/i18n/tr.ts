@@ -1,3 +1,4 @@
+import { trAbout } from './parts/about'
 import { trInsights } from './parts/insights'
 import { trLessons } from './parts/lessons'
 import { trOpenings } from './parts/openings'
@@ -168,8 +169,7 @@ export const tr = {
   'settings.blockedNone': 'Bu oturumda hiç dış ağ isteği yapılmadı',
   'settings.blockedSome': '{n} dış ağ isteği engellendi',
   'settings.engine': 'Motor',
-  'settings.license':
-    'Hamle, Stockfish (GPL-3.0) ve chessground (GPL-3.0) kullanır. Kişisel kullanım serbesttir; uygulamayı dağıtırsanız GPL-3.0 koşulları geçerlidir. Ayrıntılar README ve LICENSES klasöründe.',
+  'settings.license': 'Hamle özgür yazılımdır (GPL-3.0-or-later) ve Stockfish satranç motorunu kullanır.',
   'board.green': 'Yeşil',
   'board.brown': 'Kahverengi',
   'board.blue': 'Mavi',
@@ -285,7 +285,8 @@ export const tr = {
   ...trPro,
   ...trInsights,
   ...trPolish,
-  ...trUpdate
+  ...trUpdate,
+  ...trAbout
 } as const
 
 export type TKey = keyof typeof tr

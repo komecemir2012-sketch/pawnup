@@ -133,3 +133,15 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
   hamle onayı, yedekle / geri yükle / sıfırla (+ otomatik güvenlik kopyası), performans bütçe testi, sürüm 1.0.0
   kurulum dosyası.
 - [x] **1.1.0** (2026-12-08): açılış kütüphanesi (77 açılış), arama + renk/grup süzgeci, "Öğren" düğmesi.
+
+## Microsoft Store (2026-12-09)
+- Store paketi: `npm run dist:store` → `dist/Hamle-Store-<sürüm>.appx` (electron-builder `appx`, imzasız; Store imzalar).
+  `scripts/dist-store.mjs` kurulu Windows SDK'nın makeappx'ini kullanır (`ELECTRON_BUILDER_WINDOWS_KITS_PATH`), çünkü
+  electron-builder'ın indirdiği makeappx bu makinede "yan yana yapılandırma" hatası veriyor.
+- `electron-builder.yml` → `appx:` alanlarındaki `DOLDUR` yer tutucularını Emir Partner Center'dan dolduracak; rehber `store/`.
+  Yetenek yalnızca `runFullTrust`; `internetClient` bilinçli olarak yok.
+- Store sürümünde (`process.windowsStore`) otomatik güncelleyici kapalı; `AppInfo.store` / `AppInfo.updates`.
+- Lisanslar: `npm run licenses` → `LICENSES/THIRD-PARTY.txt` + `src/shared/data/thirdParty.json` (Hakkında ekranı `/about`).
+  npm dışı varlıklar `LICENSES/assets.json`. `tests/licenses.test.ts` güncelliği denetler.
+- Logo/simgeler: `npm run icons` (`scripts/make-icons.mjs`) → `build/icon.{svg,png,ico}`, `build/appx/*`, `src/renderer/src/assets/logo.ts`.
+  Logo: düz mor (#6D28D9) zemin + özgün beyaz şah silüeti.

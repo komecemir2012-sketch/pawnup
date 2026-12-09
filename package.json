@@ -22,7 +22,10 @@
     "build:openings": "node scripts/build-openings.mjs",
     "dist": "electron-vite build && electron-builder --publish never",
     "dist:dir": "electron-vite build && electron-builder --dir",
-    "release": "electron-vite build && electron-builder --publish always"
+    "release": "electron-vite build && electron-builder --publish always",
+    "dist:store": "electron-vite build && node scripts/dist-store.mjs",
+    "licenses": "node scripts/gen-licenses.mjs",
+    "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

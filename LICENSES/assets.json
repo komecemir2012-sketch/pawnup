@@ -1,0 +1,50 @@
+[
+  {
+    "id": "stockfish",
+    "name": "Stockfish 19 (WebAssembly)",
+    "use": "Chess engine / Satranç motoru / Schach-Engine",
+    "license": "GPL-3.0",
+    "author": "The Stockfish developers; WASM port by Nathan Rugg",
+    "url": "https://github.com/official-stockfish/Stockfish"
+  },
+  {
+    "id": "cburnett",
+    "name": "cburnett chess pieces",
+    "use": "Piece set \"Classic\" and its recoloured derivative \"Wood\"",
+    "license": "GPL-2.0-or-later",
+    "author": "Colin M. L. Burnett",
+    "url": "https://github.com/lichess-org/lila/tree/master/public/piece/cburnett"
+  },
+  {
+    "id": "lichess-puzzles",
+    "name": "Lichess puzzle database",
+    "use": "Puzzles / Bulmacalar / Taktikaufgaben",
+    "license": "CC0-1.0",
+    "author": "lichess.org",
+    "url": "https://database.lichess.org/#puzzles"
+  },
+  {
+    "id": "chess-openings",
+    "name": "lichess-org/chess-openings",
+    "use": "Opening names and ECO codes",
+    "license": "CC0-1.0",
+    "author": "lichess.org contributors",
+    "url": "https://github.com/lichess-org/chess-openings"
+  },
+  {
+    "id": "classic-games",
+    "name": "Historic game scores (1620–1912)",
+    "use": "Move sequences of classic games in the \"Guess the move\" tool",
+    "license": "Public domain",
+    "author": "—",
+    "url": ""
+  },
+  {
+    "id": "hamle-original",
+    "name": "Hamle original assets",
+    "use": "App logo, UI icons, board themes, sounds (generated in code), lessons, texts",
+    "license": "GPL-3.0-or-later",
+    "author": "Hamle",
+    "url": ""
+  }
+]

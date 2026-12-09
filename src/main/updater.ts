@@ -7,13 +7,13 @@ import { createUpdateController, type UpdateController, type UpdaterLike } from 
  * electron-updater kendi oturumunu (`electron-updater` bölümü) kullanır; ağ bekçisi yalnızca varsayılan
  * oturumu (renderer) kapsadığı için güncelleme denetimi engellenmez ve "engellenen istek" sayılmaz.
  *
- * Kapalı olduğu durumlar: paketlenmemiş (geliştirme/test) uygulama, HAMLE_FORCE_OFFLINE=1, HAMLE_NO_UPDATE=1.
+ * Kapalı olduğu durumlar: Microsoft Store sürümü (Store kendisi günceller), paketlenmemiş (geliştirme/test) uygulama, HAMLE_FORCE_OFFLINE=1, HAMLE_NO_UPDATE=1.
  */
 const FIRST_CHECK_MS = Number(process.env.HAMLE_UPDATE_DELAY_MS) || 15_000
 const RECHECK_MS = 4 * 60 * 60 * 1000
 
 export function updatesEnabled(): boolean {
-  return app.isPackaged && process.env.HAMLE_FORCE_OFFLINE !== '1' && process.env.HAMLE_NO_UPDATE !== '1'
+  return app.isPackaged && !process.windowsStore && process.env.HAMLE_FORCE_OFFLINE !== '1' && process.env.HAMLE_NO_UPDATE !== '1'
 }
 
 export function registerUpdater(getWindow: () => BrowserWindow | null): void {

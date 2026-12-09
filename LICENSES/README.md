@@ -1,28 +1,31 @@
 # Üçüncü taraf bileşenler ve lisansları
 
-Hamle'nin kendi kodu **GPL-3.0-or-later** lisanslıdır. Bunun nedeni, uygulamanın
-GPL-3 lisanslı Stockfish motorunu ve chessground tahtasını içermesidir.
+Hamle'nin kendi kodu **GPL-3.0-or-later** lisanslıdır (kökteki `LICENSE`). Bunun nedeni, uygulamanın
+GPL-3 lisanslı Stockfish motorunu ve chessground tahtasını içermesidir. Store'da yayınlama koşulları:
+`store/PARTNER_CENTER.md` → "Lisans" bölümü.
 
-| Bileşen | Kullanım | Lisans | Dosya |
+Tam döküm `THIRD-PARTY.txt` dosyasındadır ve `npm run licenses` ile üretilir (uygulama içindeki
+"Lisanslar / Hakkında" ekranı da aynı veriyi gösterir). npm dışı varlıklar `assets.json` içinde elle tutulur.
+
+## Denetim (2026-12-09)
+
+| Bileşen | Kullanım | Lisans | Durum |
 |---|---|---|---|
-| Stockfish 19 (WASM yapısı, npm `stockfish`) | Satranç motoru | GPL-3.0 | `Stockfish-GPL-3.0.txt` |
-| chessground 9 | Etkileşimli tahta | GPL-3.0-or-later | `chessground-GPL-3.0.txt` |
-| cburnett taş seti (Colin M. L. Burnett) | "Klasik" taş görselleri (chessground paketiyle gelir) ve bunların yeniden boyanmış türevi "Ahşap" | GPL-2.0-or-later (GPL-3 altında kullanılır) | `chessground-GPL-3.0.txt` |
-| chess.js 1.4 | Kurallar, FEN/PGN | BSD-2-Clause | `chess.js-BSD-2-Clause.txt` |
-| React, React DOM, React Router, zustand, better-sqlite3 | Arayüz, durum, veritabanı | MIT | `MIT-dependencies.txt` |
-| Electron / Chromium | Masaüstü kabuğu | MIT + Chromium lisansları | Kurulu uygulama klasöründe `LICENSE` ve `LICENSES.chromium.html` |
+| Stockfish 19 (WASM, npm `stockfish`) | Satranç motoru | GPL-3.0 | Uyumlu; kaynak kodu açık tutulmalı |
+| chessground 9 | Etkileşimli tahta | GPL-3.0-or-later | Uyumlu |
+| cburnett taş seti (Colin M. L. Burnett) | "Klasik" taşlar + renkleri değiştirilmiş türevi "Ahşap" | GPL-2.0-or-later | Uyumlu (GPL-3 altında kullanılır) |
+| chess.js 1.4 | Kurallar, FEN/PGN | BSD-2-Clause | Uyumlu |
+| React, React Router, zustand, better-sqlite3, electron-updater ve alt bağımlılıkları | Arayüz, durum, veritabanı, güncelleme | MIT / ISC / BlueOak-1.0.0 / Python-2.0 | Uyumlu (izin verici) |
+| Electron / Chromium | Masaüstü kabuğu | MIT + Chromium lisansları | Uygulama klasöründe `LICENSE.electron.txt`, `LICENSES.chromium.html` |
+| Arayüz simgeleri (`components/Icon.tsx`) | Menü ve düğme simgeleri | Özgün (GPL-3.0-or-later) | Proje için çizildi |
+| Sesler (`lib/sound.ts`) | Hamle/alma/şah sesleri | Özgün | WebAudio ile kodda üretilir; ses dosyası yok |
+| "Simge" ve "Harf" taş setleri | Unicode simge / harf | Özgün | Sistem yazı tipiyle kodda çizilir |
+| Tahta temaları | Renkler | Özgün | CSS renk değerleri |
+| Uygulama logosu | Simge | Özgün | `build/icon.svg` |
+| Bulmacalar | `resources/data/puzzles.db` | CC0-1.0 (Lichess) | Kamu malı |
+| Açılış adları / ECO | `src/shared/data/openings.json` | CC0-1.0 (lichess-org/chess-openings) | Kamu malı |
+| Klasik oyunlar | 1620–1912 hamle dizileri | Kamu malı; tanıtım metinleri özgün | Uyumlu |
+| Dersler, alıştırmalar, sözlük, repertuvar paketleri | İçerik | Özgün (GPL-3.0-or-later) | Proje için yazıldı |
 
-"Simge" taş seti sistemdeki yazı tipinin Unicode satranç simgelerini, "Harf" seti düz harfleri çizer;
-ikisi de bu proje için kodla üretilir (görsel dosyası yok).
-Sesler uygulama içinde WebAudio ile üretilir; ses dosyası kullanılmaz.
-Logo ve simge bu proje için özgün olarak çizilmiştir (`build/icon.svg`).
-
-Veriler:
-
-| Veri | Kaynak | Lisans |
-|---|---|---|
-| Bulmacalar (`resources/data/puzzles.db`) | Lichess puzzle veritabanı — https://database.lichess.org/#puzzles | CC0 1.0 (kamu malı) |
-| Bulmaca temalarının Türkçe/İngilizce açıklamaları | Bu proje için özgün yazıldı | GPL-3.0-or-later |
-| Açılış adları / ECO (`src/shared/data/openings.json`) | lichess-org/chess-openings — https://github.com/lichess-org/chess-openings | CC0 1.0 (kamu malı) |
-| Klasik oyunlar (`src/shared/data/modelGames.ts`) | 1620–1912 arasında oynanmış 8 ünlü oyunun hamle dizileri; tanıtım metinleri özgün | Kamu malı (hamle dizileri) / GPL-3.0-or-later (metinler) |
-| Dersler, oyun sonu alıştırmaları, sözlük, repertuvar paketleri | Bu proje için özgün yazıldı | GPL-3.0-or-later |
+Başka bir siteden alınmış, lisansı belirsiz görsel, ses veya yazı tipi **yoktur**. Yazı tipi şu an sistem
+yazı tipidir (Segoe UI); gömülü bir yazı tipi eklenirse buraya ve `assets.json`'a yazılmalıdır.

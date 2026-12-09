@@ -1896,3 +1896,13 @@ svg.muted { color: var(--text-muted); }
   background: var(--accent);
   transition: width 0.2s;
 }
+
+/* Lisanslar / Hakkında */
+.about-brand { display: flex; gap: 16px; align-items: center; }
+.about-url { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 12px; }
+.about-url code { padding: 6px 10px; border-radius: 8px; background: var(--panel-2); word-break: break-all; }
+.license-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.license-list li { padding: 10px 0; border-bottom: 1px solid var(--border, rgba(127,127,127,.2)); }
+.license-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.license-row .btn { margin-left: auto; }
+.license-text { max-height: 320px; overflow: auto; white-space: pre-wrap; font-size: 12px; padding: 12px; border-radius: 8px; background: var(--panel-2); margin-top: 8px; }

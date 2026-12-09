@@ -1,3 +1,4 @@
+import { updatesEnabled } from './updater'
 import { app, BrowserWindow, clipboard, dialog, ipcMain } from 'electron'
 import { readFile, stat, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
@@ -214,7 +215,9 @@ export function registerIpc(
       platform: process.platform,
       electron: process.versions.electron,
       blockedRequests: getBlockedRequests(),
-      forcedOffline: process.env.HAMLE_FORCE_OFFLINE === '1'
+      forcedOffline: process.env.HAMLE_FORCE_OFFLINE === '1',
+      store: !!process.windowsStore,
+      updates: updatesEnabled()
     })
   )
 }
