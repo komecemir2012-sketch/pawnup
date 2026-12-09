@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { dailyPlan, type PlanTask } from '@shared/insights'
+import { dailyPlan, planMinutes, type PlanTask } from '@shared/insights'
 import { Icon, type IconName } from '@/components/Icon'
 import { themeName } from '@/features/puzzles/themes'
 import { useT } from '@/i18n'
@@ -14,6 +14,7 @@ const ICONS: Record<PlanTask['kind'], IconName> = {
   mine: 'puzzle',
   opening: 'openings',
   lesson: 'lessons',
+  endgame: 'endgames',
   game: 'bot'
 }
 
@@ -35,6 +36,8 @@ export function DailyPlanCard({ data, compact }: { data: StatsData; compact?: bo
         return t('ins.plan.daily')
       case 'game':
         return t('ins.plan.game')
+      case 'endgame':
+        return t('ins.plan.endgame')
       default:
         return t(`ins.plan.${task.kind}`, { n: task.count ?? 0 })
     }
@@ -52,6 +55,7 @@ export function DailyPlanCard({ data, compact }: { data: StatsData; compact?: bo
           <li key={task.kind} className={task.done ? 'done' : ''} data-testid={`plan-${task.kind}`} data-done={task.done ? '1' : '0'}>
             <span className="plan-check">{task.done ? <Icon name="check" size={16} /> : <Icon name={ICONS[task.kind]} size={16} />}</span>
             <span className="grow">{label(task)}</span>
+            {!task.done && <span className="plan-mins">{t('ins.planMinutes', { n: planMinutes(task) })}</span>}
             <button className="btn small" onClick={() => nav(task.route)} data-testid={`plan-go-${task.kind}`}>
               {t('ins.planGo')}
             </button>

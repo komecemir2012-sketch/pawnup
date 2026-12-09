@@ -19,6 +19,7 @@ export interface SetupDraft {
   whiteName: string
   blackName: string
   autoFlip: boolean
+  blind: boolean
 }
 
 interface SetupStore extends SetupDraft {
@@ -38,7 +39,8 @@ const DEFAULT: SetupDraft = {
   fen: '',
   whiteName: '',
   blackName: '',
-  autoFlip: false
+  autoFlip: false,
+  blind: false
 }
 
 const safeStorage = createJSONStorage(() => {
@@ -80,7 +82,8 @@ export function draftToConfig(d: SetupDraft, names: { white: string; black: stri
     startFen: d.fenEnabled && d.fen.trim() ? d.fen.trim() : null,
     whiteName: d.whiteName.trim() || names.white,
     blackName: d.blackName.trim() || names.black,
-    autoFlip: d.autoFlip
+    autoFlip: d.autoFlip,
+    blind: d.mode === 'bot' && !d.rated && d.blind
   }
 }
 

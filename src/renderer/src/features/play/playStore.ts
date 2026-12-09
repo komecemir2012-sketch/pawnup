@@ -21,6 +21,7 @@ import { getAnalysisEngine, getPlayEngine } from '@/engine/engines'
 import { customBot, getPersonality, type BotPersonality } from '@/engine/personalities'
 import { getT } from '@/i18n'
 import { detectOpening } from '@shared/openings'
+import { describeThreat, HINT_LIMIT, nullMoveFen } from '@shared/threat'
 import { api } from '@/lib/api'
 import { playSound, soundForMove } from '@/lib/sound'
 import { useProfile } from '@/store/profile'
@@ -46,6 +47,8 @@ export interface GameConfig {
   whiteName: string
   blackName: string
   autoFlip: boolean
+  /** Kör satranç: taşlar gizli (yalnızca antrenman) */
+  blind?: boolean
 }
 
 export interface MoveRecord {
@@ -77,6 +80,10 @@ interface PlayState {
   botThinking: boolean
   hint: { from: string; to: string } | null
   hintLoading: boolean
+  /** Bu oyunda kullanılan ipucu/tehdit hakkı (bot oyunlarında sınırlı) */
+  hintsUsed: number
+  /** Rakibin tehdidi (kırmızı ok) */
+  threat: { from: string; to: string } | null
   evalBar: boolean
   orientation: 'white' | 'black'
   lastDrawOfferPly: number
@@ -93,6 +100,7 @@ interface PlayState {
   offerDraw(): Promise<void>
   agreeDraw(): void
   showHint(): Promise<void>
+  showThreat(): Promise<void>
   toggleEvalBar(): void
   flip(): void
   setViewPly(ply: number | null): void
@@ -129,7 +137,7 @@ export const usePlay = create<PlayState>((set, get) => {
     const clock = s.clock ? onMoveMade(s.clock, move.color, now) : null
     const flipTo =
       s.config?.mode === 'friend' && s.config.autoFlip ? toCg(chess.turn()) : s.orientation
-    set({ moves: [...s.moves, rec], fen: chess.fen(), clock, hint: null, viewPly: null, orientation: flipTo })
+    set({ moves: [...s.moves, rec], fen: chess.fen(), clock, hint: null, threat: null, viewPly: null, orientation: flipTo })
     playSound(soundForMove(move))
 
     const outcome = detectOutcome(chess)
@@ -268,6 +276,8 @@ export const usePlay = create<PlayState>((set, get) => {
     botThinking: false,
     hint: null,
     hintLoading: false,
+    hintsUsed: 0,
+    threat: null,
     evalBar: false,
     orientation: 'white',
     lastDrawOfferPly: -100,
@@ -329,6 +339,8 @@ export const usePlay = create<PlayState>((set, get) => {
         botThinking: false,
         hint: null,
         hintLoading: false,
+        hintsUsed: 0,
+        threat: null,
         evalBar: false,
         orientation,
         lastDrawOfferPly: -100,
@@ -384,6 +396,7 @@ export const usePlay = create<PlayState>((set, get) => {
         clock,
         botThinking: false,
         hint: null,
+        threat: null,
         viewPly: null,
         orientation
       })
@@ -440,8 +453,12 @@ export const usePlay = create<PlayState>((set, get) => {
       const s = get()
       if (s.status !== 'playing' || !isTraining(s) || s.hintLoading) return
       if (s.config?.mode === 'bot' && chess.turn() !== s.userColor) return
+      if (s.config?.mode === 'bot' && s.hintsUsed >= HINT_LIMIT) {
+        toast(getT()('play.hintOut'))
+        return
+      }
       const fen = chess.fen()
-      set({ hintLoading: true, hint: null })
+      set({ hintLoading: true, hint: null, threat: null })
       const res = await getAnalysisEngine().search({ fen, depth: 18, movetime: 1500 })
       if (chess.fen() !== fen) {
         set({ hintLoading: false })
@@ -450,7 +467,37 @@ export const usePlay = create<PlayState>((set, get) => {
       if (!res.bestmove) toast(getT()('play.hintNone'))
       set({
         hintLoading: false,
+        hintsUsed: get().hintsUsed + (res.bestmove && get().config?.mode === 'bot' ? 1 : 0),
         hint: res.bestmove ? { from: res.bestmove.slice(0, 2), to: res.bestmove.slice(2, 4) } : null
+      })
+    },
+
+    async showThreat() {
+      const s = get()
+      if (s.status !== 'playing' || !isTraining(s) || s.hintLoading) return
+      if (s.config?.mode === 'bot' && chess.turn() !== s.userColor) return
+      if (s.config?.mode === 'bot' && s.hintsUsed >= HINT_LIMIT) {
+        toast(getT()('play.hintOut'))
+        return
+      }
+      const fen = chess.fen()
+      const nf = nullMoveFen(fen)
+      if (!nf) {
+        toast(getT()('play.threatCheck'))
+        return
+      }
+      set({ hintLoading: true, hint: null, threat: null })
+      const res = await getAnalysisEngine().search({ fen: nf, depth: 14, movetime: 900 })
+      if (chess.fen() !== fen) {
+        set({ hintLoading: false })
+        return
+      }
+      const th = res.bestmove ? describeThreat(nf, res.bestmove) : null
+      if (!th) toast(getT()('play.threatNone'))
+      set({
+        hintLoading: false,
+        hintsUsed: get().hintsUsed + (th && get().config?.mode === 'bot' ? 1 : 0),
+        threat: th ? { from: th.from, to: th.to } : null
       })
     },
 

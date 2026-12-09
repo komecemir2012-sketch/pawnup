@@ -10,8 +10,31 @@ export interface PreparedImport {
   errors: { index: number; message: string }[]
 }
 
-/** PGN metnini (çok oyunlu olabilir) kütüphane kayıtlarına çevirir; bozuk oyunlar atlanır. */
-export function prepareImport(text: string): PreparedImport {
+/** Adları karşılaştırmak için sadeleştirir (büyük/küçük harf, Türkçe harfler, boşluk, noktalama). */
+export function normName(s: string): string {
+  return s
+    .toLocaleLowerCase('tr')
+    .replace(/[çğıöşüâî]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i' })[c] ?? c)
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+/** PGN'deki oyuncu adı kullanıcının adıyla eşleşiyor mu ("Kömeç, Emir" ↔ "emir kömeç" de eşleşir). */
+export function nameMatches(pgnName: string, myName: string): boolean {
+  const a = normName(pgnName)
+  const b = normName(myName)
+  if (!a || !b) return false
+  if (a === b) return true
+  const wa = a.split(' ').sort().join(' ')
+  const wb = b.split(' ').sort().join(' ')
+  return wa === wb
+}
+
+/**
+ * PGN metnini (çok oyunlu olabilir) kütüphane kayıtlarına çevirir; bozuk oyunlar atlanır.
+ * `myName` verilirse, adı eşleşen taraf kullanıcının rengi olur (inceleme ve zayıf yön raporu için).
+ */
+export function prepareImport(text: string, myName = ''): PreparedImport {
   const { games, errors } = parseMany(text)
   const inputs: GameRecordInput[] = []
   for (const g of games) {
@@ -31,7 +54,7 @@ export function prepareImport(text: string): PreparedImport {
       rated: false,
       white: clean(h.White) ?? '?',
       black: clean(h.Black) ?? '?',
-      userColor: null,
+      userColor: myName && nameMatches(h.White ?? '', myName) ? 'w' : myName && nameMatches(h.Black ?? '', myName) ? 'b' : null,
       botId: null,
       botElo: null,
       timeControl: clean(h.TimeControl) ?? '-',

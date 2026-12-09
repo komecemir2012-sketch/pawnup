@@ -1,3 +1,5 @@
+import { useT } from '@/i18n'
+
 /** Hamle logosu: yeşil zemin üzerinde piyon ve ileri ok — "bir hamle ileri". Özgün tasarım. */
 export function LogoMark({ size = 36 }: { size?: number }): React.JSX.Element {
   return (
@@ -28,10 +30,14 @@ export function LogoMark({ size = 36 }: { size?: number }): React.JSX.Element {
 }
 
 export function Logo(): React.JSX.Element {
+  const t = useT()
   return (
     <div className="logo">
       <LogoMark />
-      <span className="logo-word">Hamle</span>
+      <span>
+        <span className="logo-word">Hamle</span>
+        <span className="logo-tag">{t('app.taglineShort')}</span>
+      </span>
     </div>
   )
 }

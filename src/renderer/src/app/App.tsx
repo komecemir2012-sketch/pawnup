@@ -9,6 +9,7 @@ import { HomeScreen } from '@/features/home/HomeScreen'
 import { PlayScreen } from '@/features/play/PlayScreen'
 import { AnalysisScreen } from '@/features/analysis/AnalysisScreen'
 import { InsightsScreen } from '@/features/insights/InsightsScreen'
+import { ReportScreen as WeaknessReportScreen } from '@/features/insights/ReportScreen'
 import { LessonScreen } from '@/features/lessons/LessonScreen'
 import { LessonsHub } from '@/features/lessons/LessonsHub'
 import { LibraryScreen } from '@/features/library/LibraryScreen'
@@ -31,6 +32,7 @@ import { CoordsScreen } from '@/features/tools/CoordsScreen'
 import { EditorScreen } from '@/features/tools/EditorScreen'
 import { GlossaryScreen } from '@/features/tools/GlossaryScreen'
 import { GuessHub, GuessScreen } from '@/features/tools/GuessScreen'
+import { MateRaceScreen } from '@/features/tools/MateRaceScreen'
 import { ToolsHub } from '@/features/tools/ToolsHub'
 import { useFocus } from '@/features/tools/toolStore'
 import { VisionScreen } from '@/features/tools/VisionScreen'
@@ -137,6 +139,8 @@ export function App(): React.JSX.Element {
             <Route path="/tools/glossary" element={<GlossaryScreen />} />
             <Route path="/tools/editor" element={<EditorScreen />} />
             <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="/tools/mate" element={<MateRaceScreen />} />
+            <Route path="/report" element={<WeaknessReportScreen />} />
           </Routes>
         </main>
         <Toasts />

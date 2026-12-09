@@ -10,6 +10,7 @@ import { pgnFileName } from '@/chess/pgn'
 import { useLang, useT, type TFunction } from '@/i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/store/toast'
+import { HINT_LIMIT } from '@shared/threat'
 import { isTraining, usePlay } from './playStore'
 import type { GameOutcome } from '@/chess/rules'
 
@@ -148,6 +149,12 @@ export function GamePanel(): React.JSX.Element {
           {training && cfg.mode === 'bot' && (
             <button className="btn" onClick={() => void s.showHint()} disabled={s.hintLoading || liveTurn !== s.userColor} data-testid="hint">
               <Icon name="hint" size={18} /> {t('play.hint')}
+              <span className="hint-count" data-testid="hint-left">{t('play.hintLeft', { n: Math.max(0, HINT_LIMIT - s.hintsUsed) })}</span>
+            </button>
+          )}
+          {training && cfg.mode === 'bot' && (
+            <button className="btn" onClick={() => void s.showThreat()} disabled={s.hintLoading || liveTurn !== s.userColor} data-testid="threat">
+              <Icon name="alert" size={18} /> {t('play.threat')}
             </button>
           )}
           {training && (

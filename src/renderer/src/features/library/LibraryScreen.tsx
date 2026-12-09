@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { GameMode, GamePage, GameRecord, GameResult } from '@shared/api'
 import { openingName } from '@shared/openings'
 import { Icon } from '@/components/Icon'
@@ -11,6 +11,12 @@ import { toast } from '@/store/toast'
 import { prepareImport } from './importPgn'
 
 const PAGE = 50
+const IMPORT_PREFS_KEY = 'lib.import'
+
+interface ImportPrefs {
+  myName: string
+  review: boolean
+}
 
 /** PGN kütüphanesi: oynanan, içe aktarılan ve analiz tahtasından kaydedilen tüm oyunlar. */
 export function LibraryScreen(): React.JSX.Element {
@@ -28,7 +34,10 @@ export function LibraryScreen(): React.JSX.Element {
   const [reviewed, setReviewed] = useState<'' | 'yes' | 'no'>('')
   const [page, setPage] = useState<GamePage>({ items: [], total: 0, tags: [] })
   const [limit, setLimit] = useState(PAGE)
-  const [pasteOpen, setPasteOpen] = useState(false)
+  const [params] = useSearchParams()
+  const [pasteOpen, setPasteOpen] = useState(params.get('import') === '1')
+  // içe aktarma tercihleri (kalıcı): PGN'deki adın ve içe aktarınca incelemeye alma
+  const [importPrefs, setImportPrefs] = useState<ImportPrefs>({ myName: '', review: false })
   const [pasteText, setPasteText] = useState('')
   const [tagEdit, setTagEdit] = useState<GameRecord | null>(null)
   const [tagText, setTagText] = useState('')
@@ -58,14 +67,28 @@ export function LibraryScreen(): React.JSX.Element {
     }
   }, [load, finished])
 
+  useEffect(() => {
+    void api()
+      .store.get<ImportPrefs>(IMPORT_PREFS_KEY)
+      .then((v) => v && setImportPrefs({ myName: typeof v.myName === 'string' ? v.myName : '', review: v.review === true }))
+  }, [])
+  const savePrefs = (p: ImportPrefs): void => {
+    setImportPrefs(p)
+    void api().store.set(IMPORT_PREFS_KEY, p)
+  }
+
   const doImport = async (text: string): Promise<void> => {
-    const prep = prepareImport(text)
+    const prep = prepareImport(text, importPrefs.myName)
     if (prep.inputs.length === 0) {
       toast(prep.errors[0]?.message ?? t('lib.importNone'), 'error', 6000)
       return
     }
     const res = await api().games.importMany(prep.inputs)
     toast(t('lib.imported', { added: res.added, dup: res.duplicates, bad: prep.errors.length }), 'success', 6000)
+    if (importPrefs.review && res.ids.length > 0) {
+      for (const id of res.ids) request(id)
+      toast(t('lib.queued', { n: res.ids.length }), 'info')
+    }
     await load()
   }
 
@@ -234,6 +257,30 @@ export function LibraryScreen(): React.JSX.Element {
       {pasteOpen && (
         <Modal title={t('lib.pasteTitle')} onClose={() => setPasteOpen(false)} className="load-modal">
           <p className="muted small">{t('lib.pasteHelp')}</p>
+          <div className="import-options">
+            <label className="field" style={{ margin: 0 }}>
+              <span>{t('lib.myName')}</span>
+              <input
+                value={importPrefs.myName}
+                maxLength={60}
+                onChange={(e) => savePrefs({ ...importPrefs, myName: e.target.value })}
+                data-testid="lib-my-name"
+              />
+            </label>
+            <button className="btn" onClick={() => { setPasteOpen(false); void importFile() }} data-testid="lib-modal-file">
+              <Icon name="upload" size={16} /> {t('lib.importFile')}
+            </button>
+          </div>
+          <p className="muted small" style={{ margin: '4px 0 8px' }}>{t('lib.myNameHint')}</p>
+          <label className="row gap small" style={{ marginBottom: 10 }}>
+            <input
+              type="checkbox"
+              checked={importPrefs.review}
+              onChange={(e) => savePrefs({ ...importPrefs, review: e.target.checked })}
+              data-testid="lib-review-after"
+            />
+            {t('lib.reviewAfter')}
+          </label>
           <textarea
             className="input textarea mono"
             rows={10}

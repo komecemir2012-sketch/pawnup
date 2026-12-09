@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
 import { isProvisional } from '@shared/rating/glicko2'
-import { Icon } from '@/components/Icon'
+import { dailyPlan, planMinutes, type PlanTask } from '@shared/insights'
+import { Icon, type IconName } from '@/components/Icon'
+import { Sparkline } from '@/components/Sparkline'
+import { themeName } from '@/features/puzzles/themes'
 import { useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
 import { useProfile } from '@/store/profile'
@@ -16,6 +19,7 @@ export function HomeScreen(): React.JSX.Element {
   const t = useT()
   const nav = useNavigate()
   const name = useSettings((s) => s.playerName)
+  const lang = useSettings((s) => s.language)
   const ratings = useProfile((s) => s.ratings)
   const [games, setGames] = useState<GameRecord[]>([])
   const stats = useStats()
@@ -26,6 +30,21 @@ export function HomeScreen(): React.JSX.Element {
       .then(setGames)
       .catch(() => setGames([]))
   }, [])
+
+  const taskLabel = (task: PlanTask): string => {
+    switch (task.kind) {
+      case 'theme':
+        return t('ins.plan.theme', { theme: themeName(task.theme ?? '', lang), n: task.count ?? 0 })
+      case 'lesson':
+        return t('ins.plan.lesson', { title: stats.data?.nextLesson?.title ?? '' })
+      case 'daily':
+      case 'game':
+      case 'endgame':
+        return t(`ins.plan.${task.kind}`)
+      default:
+        return t(`ins.plan.${task.kind}`, { n: task.count ?? 0 })
+    }
+  }
 
   const goPlay = (mode: 'bot' | 'friend'): void => {
     useSetup.getState().update({ mode })
@@ -41,10 +60,25 @@ export function HomeScreen(): React.JSX.Element {
     return { label: won ? '1' : '0', cls: won ? 'win' : 'loss' }
   }
 
+  const plan = stats.data ? dailyPlan(stats.data.raw, stats.data.nextLesson?.id ?? null, stats.data.goal) : []
+  const planDone = plan.filter((x) => x.done).length
+  const planMin = plan.filter((x) => !x.done).reduce((a, x) => a + planMinutes(x), 0)
+  const nextTask = plan.find((x) => !x.done) ?? null
+  const pct = plan.length ? Math.round((planDone / plan.length) * 100) : 0
+  const history = stats.data?.raw.ratingHistory
+
+  const QUICK: { id: string; icon: IconName; title: TKey; desc: TKey; go: () => void }[] = [
+    { id: 'play-bot', icon: 'bot', title: 'dash.quick.play', desc: 'dash.quick.playDesc', go: () => goPlay('bot') },
+    { id: 'puzzles', icon: 'puzzle', title: 'dash.quick.puzzles', desc: 'dash.quick.puzzlesDesc', go: () => nav('/puzzles/rated') },
+    { id: 'mate', icon: 'bolt', title: 'dash.quick.mate', desc: 'dash.quick.mateDesc', go: () => nav('/tools/mate') },
+    { id: 'import', icon: 'upload', title: 'dash.quick.import', desc: 'dash.quick.importDesc', go: () => nav('/library?import=1') }
+  ]
+
   return (
     <div className="page">
       <header className="page-head">
         <div>
+          <div className="eyebrow">{new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
           <h1>{t('home.greeting', { name: name || 'Oyuncu' })}</h1>
           <p className="muted">{t('home.subtitle')}</p>
         </div>
@@ -53,47 +87,69 @@ export function HomeScreen(): React.JSX.Element {
         </div>
       </header>
 
-      <div className="grid-3 home-grid">
-        <div className="card stat">
-          <div className="stat-label">{t('home.gameRating')}</div>
-          <div className="stat-value" data-testid="game-rating">
-            {Math.round(ratings.game.rating)}
-            {isProvisional(ratings.game) && <span className="provisional">{t('home.provisional')}</span>}
+      <div className="dash-hero">
+        <section className="card dash-continue" data-testid="home-continue">
+          <div className="eyebrow">{t('dash.eyebrow')}</div>
+          <div className="dash-progress">
+            <div className="ring" style={{ ['--p' as string]: pct }}>
+              <span>{pct}%</span>
+            </div>
+            <div className="grow">
+              <h2>{nextTask ? t('dash.next', { task: taskLabel(nextTask) }) : t('dash.allDone')}</h2>
+              <div className="muted small">{t('dash.planLine', { done: planDone, total: plan.length, min: planMin })}</div>
+            </div>
           </div>
-          <div className="muted small">{t('home.gamesCount', { n: ratings.game.count })}</div>
+          <div className="row gap">
+            <button className="btn primary" disabled={!nextTask} onClick={() => nextTask && nav(nextTask.route)} data-testid="home-continue-go">
+              <Icon name="play" size={16} /> {t('dash.continue')}
+            </button>
+            <button className="btn" onClick={() => nav('/report')} data-testid="home-report">
+              <Icon name="report" size={16} /> {t('dash.report')}
+            </button>
+            <button className="btn ghost" onClick={() => nav('/puzzles/daily')} data-testid="home-daily">
+              <Icon name="calendar" size={16} /> {t('home.dailyPuzzle')}
+            </button>
+          </div>
+        </section>
+        <div className="dash-ratings">
+          <button className="card rating-tile" onClick={() => nav('/insights')} data-testid="home-game-rating">
+            <div>
+              <div className="stat-label">{t('home.gameRating')}</div>
+              <div className="stat-value" data-testid="game-rating">
+                {Math.round(ratings.game.rating)}
+                {isProvisional(ratings.game) && <span className="provisional">{t('home.provisional')}</span>}
+              </div>
+              <div className="muted small">{t('home.gamesCount', { n: ratings.game.count })}</div>
+            </div>
+            {history && <Sparkline points={history.game} />}
+          </button>
+          <button className="card rating-tile" onClick={() => nav('/puzzles/rated')} data-testid="home-puzzle-rating">
+            <div>
+              <div className="stat-label">{t('home.puzzleRating')}</div>
+              <div className="stat-value">
+                {Math.round(ratings.puzzle.rating)}
+                {isProvisional(ratings.puzzle) && <span className="provisional">{t('home.provisional')}</span>}
+              </div>
+              <div className="muted small">{t('home.puzzlesCount', { n: ratings.puzzle.count })}</div>
+            </div>
+            {history && <Sparkline points={history.puzzle} />}
+          </button>
         </div>
-        <button className="card stat action-stat" onClick={() => nav('/puzzles/rated')} data-testid="home-puzzle-rating">
-          <div className="stat-label">{t('home.puzzleRating')}</div>
-          <div className="stat-value">
-            {Math.round(ratings.puzzle.rating)}
-            {isProvisional(ratings.puzzle) && <span className="provisional">{t('home.provisional')}</span>}
-          </div>
-          <div className="muted small">{t('home.puzzlesCount', { n: ratings.puzzle.count })}</div>
-        </button>
-        <button className="card action" onClick={() => nav('/puzzles/daily')} data-testid="home-daily">
-          <Icon name="calendar" size={32} />
-          <div>
-            <div className="action-title">{t('home.dailyPuzzle')}</div>
-            <div className="muted small">{t('home.dailyPuzzleDesc')}</div>
-          </div>
-        </button>
-        <button className="card action" onClick={() => goPlay('bot')} data-testid="home-play-bot">
-          <Icon name="bot" size={32} />
-          <div>
-            <div className="action-title">{t('home.playBot')}</div>
-            <div className="muted small">{t('home.playBotDesc')}</div>
-          </div>
-        </button>
-        <button className="card action" onClick={() => goPlay('friend')} data-testid="home-play-friend">
-          <Icon name="users" size={32} />
-          <div>
-            <div className="action-title">{t('home.playFriend')}</div>
-            <div className="muted small">{t('home.playFriendDesc')}</div>
-          </div>
-        </button>
       </div>
 
-      <div className="grid-2">
+      <div className="dash-quick">
+        {QUICK.map((q) => (
+          <button key={q.id} className="card quick-card" onClick={q.go} data-testid={`home-${q.id}`}>
+            <span className="q-icon">
+              <Icon name={q.icon} size={20} />
+            </span>
+            <strong>{t(q.title)}</strong>
+            <span className="muted">{t(q.desc)}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="dash-cols">
         <section className="card">
           <h2>{t('home.recentGames')}</h2>
           {games.length === 0 ? (

@@ -175,6 +175,15 @@ export function SetupPanel(): React.JSX.Element {
               </button>
             </div>
             <p className="hint-text">{d.rated ? t('play.ratedHelp') : t('play.trainingHelp')}</p>
+            {!d.rated && (
+              <>
+                <label className="check">
+                  <input type="checkbox" checked={d.blind} onChange={(e) => d.update({ blind: e.target.checked })} data-testid="blind" />
+                  <span>{t('setup.blind')}</span>
+                </label>
+                <p className="hint-text">{t('setup.blindHint')}</p>
+              </>
+            )}
           </>
         ) : (
           <>

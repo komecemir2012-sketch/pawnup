@@ -6,6 +6,7 @@ import { api } from '@/lib/api'
 import { useFocus } from './toolStore'
 
 const TOOLS: { id: string; route: string; icon: IconName; title: TKey; desc: TKey; bestKey?: string }[] = [
+  { id: 'mate', route: '/tools/mate', icon: 'bolt', title: 'tool.mate', desc: 'tool.mateDesc', bestKey: 'tool:mate-race' },
   { id: 'coords', route: '/tools/coords', icon: 'target', title: 'tool.coords', desc: 'tool.coordsDesc', bestKey: 'tool:coords-white' },
   { id: 'vision', route: '/tools/vision', icon: 'evalbar', title: 'tool.vision', desc: 'tool.visionDesc', bestKey: 'tool:vision-follow' },
   { id: 'guess', route: '/tools/guess', icon: 'users', title: 'tool.guess', desc: 'tool.guessDesc' },

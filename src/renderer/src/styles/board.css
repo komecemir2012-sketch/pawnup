@@ -23,6 +23,18 @@
   --sq-light: #f6e3de;
   --sq-dark: #c0796e;
 }
+.board-theme-walnut {
+  --sq-light: #e6cfa7;
+  --sq-dark: #8a5a3b;
+}
+.board-theme-slate {
+  --sq-light: #c9d1d9;
+  --sq-dark: #56657a;
+}
+.board-theme-ice {
+  --sq-light: #eef4f8;
+  --sq-dark: #9bb7cc;
+}
 
 .board-root {
   position: relative;

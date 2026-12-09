@@ -54,6 +54,8 @@ export interface StatsRaw {
   ratings: Record<RatingKind, { rating: number; count: number }>
   ratingHistory: Record<RatingKind, RatingPoint[]>
   games: StatsGame[]
+  /** İçe aktarılmış ve rengin bilindiği oyunlar (yalnızca zayıf yön raporunda kullanılır) */
+  importedGames?: StatsGame[]
   themes: ThemeStat[]
   days: StatsDay[]
   due: { puzzles: number; mine: number; openings: number }
@@ -267,7 +269,7 @@ export const dayOf = (raw: Pick<StatsRaw, 'days'>, key: string): StatsDay => raw
 // ---------------------------------------------------------------------------
 // Otomatik günlük plan
 
-export type PlanKind = 'daily' | 'review' | 'theme' | 'puzzles' | 'mine' | 'opening' | 'lesson' | 'game'
+export type PlanKind = 'daily' | 'review' | 'theme' | 'puzzles' | 'mine' | 'opening' | 'lesson' | 'endgame' | 'game'
 
 export interface PlanTask {
   kind: PlanKind
@@ -296,8 +298,32 @@ export function dailyPlan(raw: StatsRaw, nextLessonId: string | null, goal: Dail
   if (raw.due.mine > 0) tasks.push({ kind: 'mine', route: '/puzzles/mine', done: false, count: raw.due.mine })
   if (raw.due.openings > 0) tasks.push({ kind: 'opening', route: '/openings', done: false, count: raw.due.openings })
   if (nextLessonId) tasks.push({ kind: 'lesson', route: `/lessons/${nextLessonId}`, done: today.lessons > 0, lessonId: nextLessonId })
+  // incelenen oyunlarda en zayıf evre oyun sonuysa bir oyun sonu alıştırması
+  if (phaseStats(raw.games).weakest === 'endgame') tasks.push({ kind: 'endgame', route: '/endgames', done: today.endgames > 0 })
   tasks.push({ kind: 'game', route: '/play', done: today.games >= Math.max(1, goal.games) })
   return tasks
+}
+
+/** Görevin yaklaşık süresi (dakika); planın toplam süresini göstermek için. */
+export function planMinutes(task: PlanTask): number {
+  switch (task.kind) {
+    case 'daily':
+      return 2
+    case 'review':
+    case 'mine':
+      return Math.max(2, Math.ceil((task.count ?? 5) * 0.6))
+    case 'theme':
+    case 'puzzles':
+      return Math.max(3, Math.ceil((task.count ?? 5) * 0.8))
+    case 'opening':
+      return 3
+    case 'lesson':
+      return 5
+    case 'endgame':
+      return 4
+    case 'game':
+      return 10
+  }
 }
 
 // ---------------------------------------------------------------------------

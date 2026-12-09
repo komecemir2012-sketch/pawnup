@@ -32,7 +32,7 @@ export function createStatsStore(db: DB, themesOf: (ids: string[]) => Map<string
              WHEN user_color = 'w' THEN json_extract(review, '$.white.phases')
              ELSE json_extract(review, '$.black.phases') END AS phases
       FROM games
-      WHERE mode = 'bot' AND user_color IN ('w', 'b') AND result != '*'
+      WHERE mode = ? AND user_color IN ('w', 'b') AND result != '*'
       ORDER BY created_at, id`),
     gameDays: db.prepare("SELECT created_at FROM games WHERE mode IN ('bot', 'friend') AND result != '*'"),
     attemptDays: db.prepare('SELECT created_at, success FROM puzzle_attempts'),
@@ -61,8 +61,8 @@ export function createStatsStore(db: DB, themesOf: (ids: string[]) => Map<string
       const historyOf = (kind: RatingKind): { t: number; rating: number }[] =>
         (q.history.all(kind, HISTORY_LIMIT) as { rating: number; created_at: number }[]).map((r) => ({ t: r.created_at, rating: r.rating }))
 
-      const games: StatsGame[] = (
-        q.games.all() as {
+      const gamesOf = (mode: 'bot' | 'import'): StatsGame[] => (
+        q.games.all(mode) as {
           id: number
           created_at: number
           rated: number
@@ -102,6 +102,8 @@ export function createStatsStore(db: DB, themesOf: (ids: string[]) => Map<string
           phases
         }
       })
+      const games = gamesOf('bot')
+      const importedGames = gamesOf('import')
 
       // gün gün sayaçlar (yerel tarih JS'te hesaplanır: arayüzle aynı gün sınırı)
       const days = new Map<string, StatsDay>()
@@ -154,6 +156,7 @@ export function createStatsStore(db: DB, themesOf: (ids: string[]) => Map<string
         ratings,
         ratingHistory: { game: historyOf('game'), puzzle: historyOf('puzzle') },
         games,
+        importedGames,
         themes: [...themes.values()].sort((a, b) => b.attempts - a.attempts),
         days: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)),
         due: { puzzles: n(q.due, 'puzzle', now), mine: n(q.due, 'mine', now), openings: n(q.dueLike, now) },

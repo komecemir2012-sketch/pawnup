@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { api } from '@/lib/api'
 
 export type Lang = 'tr' | 'en'
-export type BoardTheme = 'green' | 'brown' | 'blue' | 'gray' | 'purple' | 'rose'
+export type BoardTheme = 'green' | 'brown' | 'blue' | 'gray' | 'purple' | 'rose' | 'walnut' | 'slate' | 'ice'
 export type PieceSetId = 'cburnett' | 'wood' | 'glyph' | 'letter'
 export type ReviewDepth = 'fast' | 'normal' | 'deep'
 
@@ -43,7 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reviewDepth: 'normal'
 }
 
-export const BOARD_THEMES: readonly BoardTheme[] = ['green', 'brown', 'blue', 'gray', 'purple', 'rose']
+export const BOARD_THEMES: readonly BoardTheme[] = ['green', 'brown', 'blue', 'gray', 'purple', 'rose', 'walnut', 'slate', 'ice']
 export const PIECE_SETS: readonly PieceSetId[] = ['cburnett', 'wood', 'glyph', 'letter']
 
 interface SettingsStore extends Settings {

@@ -2,6 +2,7 @@ import { trInsights } from './parts/insights'
 import { trLessons } from './parts/lessons'
 import { trOpenings } from './parts/openings'
 import { trPolish } from './parts/polish'
+import { trPro } from './parts/pro'
 import { trReview } from './parts/review'
 // Türkçe (varsayılan) sözlük. Yeni metin eklerken önce buraya, sonra en.ts'e ekleyin —
 // en.ts bu dosyanın tüm anahtarlarını içermek zorundadır (TypeScript denetler).
@@ -281,6 +282,7 @@ export const tr = {
   ...trOpenings,
   ...trLessons,
   ...trInsights,
+  ...trPro,
   ...trPolish
 } as const
 

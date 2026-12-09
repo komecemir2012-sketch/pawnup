@@ -22,6 +22,8 @@ import { SetupPanel } from './SetupPanel'
 import { useSetup } from './setupStore'
 
 const EVAL_W = 26
+const PEEKS = 3
+const PEEK_MS = 2000
 
 function destsOf(fen: string): Map<Key, Key[]> {
   const chess = new Chess(fen)
@@ -45,6 +47,20 @@ export function PlayScreen(): React.JSX.Element {
   const gameRating = useProfile((st) => st.ratings.game)
   const setup = useSetup()
   const [modalOpen, setModalOpen] = useState(false)
+  // kör satranç: taşlar gizli; oyun başına sınırlı "göz at"
+  const blind = !!s.config?.blind && s.status === 'playing'
+  const [peeks, setPeeks] = useState(PEEKS)
+  const [peeking, setPeeking] = useState(false)
+  useEffect(() => {
+    setPeeks(PEEKS)
+    setPeeking(false)
+  }, [s.config])
+  const peek = (): void => {
+    if (peeks <= 0 || peeking) return
+    setPeeks((n) => n - 1)
+    setPeeking(true)
+    setTimeout(() => setPeeking(false), PEEK_MS)
+  }
 
   const evalOn = s.evalBar && s.status !== 'idle' && (isTraining(s) || s.status === 'over')
   const [colRef, size] = useBoardSize(evalOn ? EVAL_W + 6 : 0)
@@ -133,8 +149,14 @@ export function PlayScreen(): React.JSX.Element {
   }
 
   const autoShapes = useMemo<DrawShape[]>(
-    () => (s.hint && s.viewPly === null ? [{ orig: s.hint.from as Key, dest: s.hint.to as Key, brush: 'paleBlue' }] : []),
-    [s.hint, s.viewPly]
+    () => {
+      if (s.viewPly !== null) return []
+      const out: DrawShape[] = []
+      if (s.hint) out.push({ orig: s.hint.from as Key, dest: s.hint.to as Key, brush: 'paleBlue' })
+      if (s.threat) out.push({ orig: s.threat.from as Key, dest: s.threat.to as Key, brush: 'red' })
+      return out
+    },
+    [s.hint, s.threat, s.viewPly]
   )
 
   // oyuncu çubukları
@@ -189,6 +211,7 @@ export function PlayScreen(): React.JSX.Element {
           {bar(topSide, 'bar-top')}
           <div className="board-row">
             {evalOn && <EvalBar score={score} orientation={s.orientation} height={size} />}
+            <div className={blind ? `blind-pieces ${peeking ? 'peek' : ''}` : undefined} data-testid="board-wrap" data-blind={blind ? '1' : '0'}>
             <Board
               size={size}
               fen={fen}
@@ -203,6 +226,7 @@ export function PlayScreen(): React.JSX.Element {
               premovable={premoves && mode === 'bot' && !confirmMove}
               viewOnly={!playing}
             />
+            </div>
             {pending && (
               <div className="confirm-bar" data-testid="confirm-bar">
                 <button className="btn primary" onClick={commitPending} data-testid="confirm-move">
@@ -215,6 +239,15 @@ export function PlayScreen(): React.JSX.Element {
             )}
           </div>
           {bar(bottomSide, 'bar-bottom')}
+          {blind && (
+            <div className="blind-bar" data-testid="blind-bar">
+              <Icon name="eyeOff" size={16} />
+              <span className="grow">{t('play.blindOn')}</span>
+              <button className="btn small" onClick={peek} disabled={peeks <= 0 || peeking} data-testid="peek">
+                <Icon name="eye" size={14} /> {t('play.peek', { n: peeks })}
+              </button>
+            </div>
+          )}
         </div>
       </div>
       <aside className="side-panel">{s.status === 'idle' ? <SetupPanel /> : <GamePanel />}</aside>
