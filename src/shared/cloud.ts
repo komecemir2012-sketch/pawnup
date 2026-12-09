@@ -93,10 +93,10 @@ export interface CloudApi {
    * Kayıt. E-posta doğrulaması açıksa 6 haneli kod gider (`verified: false`, sonra `verifySignup`);
    * Supabase'de doğrulama kapalıysa hesap hemen açılır (`verified: true`, oturum açık).
    */
-  signUp(email: string, password: string, username: string): Promise<CloudResult<{ verified: boolean }>>
+  signUp(email: string, password: string, username: string, lang?: string): Promise<CloudResult<{ verified: boolean }>>
   verifySignup(email: string, code: string): Promise<CloudResult<CloudUser>>
   resendSignup(email: string): Promise<CloudResult>
-  signIn(email: string, password: string): Promise<CloudResult<CloudUser>>
+  signIn(email: string, password: string, lang?: string): Promise<CloudResult<CloudUser>>
   signOut(): Promise<void>
   /** Şifre sıfırlama kodu gönderir (e-posta kayıtlı olmasa da başarılı döner) */
   requestPasswordReset(email: string): Promise<CloudResult>

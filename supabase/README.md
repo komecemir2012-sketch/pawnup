@@ -17,8 +17,10 @@ npx supabase functions deploy live-game   # canlı oyun fonksiyonu
 
 Supabase panelinde **Authentication → Emails → Templates**:
 
-- **Confirm signup**: konu "PawnUp doğrulama kodun", gövde `templates/confirmation.html`
-- **Reset password**: konu "PawnUp şifre sıfırlama kodun", gövde `templates/recovery.html`
+- **Confirm signup**: konu "PawnUp code / kod / Code", gövde `templates/confirmation.html`
+- **Reset password**: konu "PawnUp password reset / şifre sıfırlama", gövde `templates/recovery.html`
+- Gövdeler dili `user_metadata.lang`'tan (`.Data.lang`: tr/de, diğerleri İngilizce) seçer. Uygulama kayıtta `lang`'ı yazar,
+  girişte uygulama diliyle eşitler (`src/main/cloud/auth.ts` → `emailLang`).
 
 Şablonlarda bağlantı değil `{{ .Token }}` (6 haneli kod) kullanılır; uygulama kodu ister.
 
