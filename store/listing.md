@@ -8,13 +8,13 @@ Arama terimi en çok 7 adet. Sayılar uygulamanın şu anki içeriğine göredir
 
 ## Türkçe (tr-TR)
 
-**Ürün adı:** Hamle
+**Ürün adı:** PawnUp
 
 **Kısa açıklama:**
-İnternetsiz satranç antrenmanı: 15 seviyeli bota karşı oyna, 220 bini aşkın bulmaca çöz, açılış repertuvarını ezberle ve oyunlarını motor analiziyle incele. Hesap yok, reklam yok, veri toplama yok.
+Satranç antrenmanı: 15 seviyeli bota karşı oyna, 220 bini aşkın bulmaca çöz, açılış repertuvarını ezberle ve oyunlarını motor analiziyle incele. İstersen hesap aç, arkadaşınla çevrimiçi oyna. Reklam yok.
 
 **Açıklama:**
-Hamle, satrancı ciddi ciddi geliştirmek isteyenler için tamamen çevrimdışı çalışan bir eğitim uygulamasıdır. Bütün içerik ve satranç motoru bilgisayarında çalışır; internet bağlantısı gerekmez, hesap açman gerekmez, verilerin hiçbir yere gönderilmez.
+PawnUp, satrancı ciddi ciddi geliştirmek isteyenler için bir eğitim uygulamasıdır. Bütün içerik ve satranç motoru bilgisayarında çalışır; antrenman için hesap açman gerekmez. İstersen ücretsiz bir PawnUp hesabıyla arkadaşınla çevrimiçi oynayabilirsin.
 
 Oyna: Başlangıçtan ustaya 15 seviyeli bota karşı istediğin süre kontrolüyle oyna ya da aynı bilgisayarda bir arkadaşınla karşılaş. Puanın her oyundan sonra güncellenir.
 
@@ -32,10 +32,10 @@ Profiller: Aynı bilgisayarda birden fazla yerel profil; her profilin kendi puan
 
 Türkçe, İngilizce ve Almanca arayüz; koyu ve açık tema; klavyeyle kullanım.
 
-Hamle özgür yazılımdır (GPL-3.0). Stockfish satranç motorunu kullanır. Kaynak kodu uygulamanın "Lisanslar / Hakkında" ekranındaki adreste herkese açıktır.
+PawnUp özgür yazılımdır (GPL-3.0). Stockfish satranç motorunu kullanır. Kaynak kodu uygulamanın "Lisanslar / Hakkında" ekranındaki adreste herkese açıktır.
 
 **Özellikler:**
-- Tamamen çevrimdışı: internet, hesap ve reklam yok
+- Antrenman için hesap gerekmez, reklam yok
 - 15 seviyeli bota karşı oyna, puanını takip et
 - 220.000+ gerçek oyun bulmacası, tema ve açılışa göre
 - Süreli bulmaca yarışları ve hayatta kalma modu
@@ -46,19 +46,19 @@ Hamle özgür yazılımdır (GPL-3.0). Stockfish satranç motorunu kullanır. Ka
 - Birden fazla yerel profil ve misafir modu
 - Türkçe, İngilizce ve Almanca; koyu ve açık tema
 
-**Arama terimleri:** satranç, satranç bulmacası, satranç eğitimi, çevrimdışı satranç, stockfish, açılış, şah mat
+**Arama terimleri:** satranç, satranç bulmacası, satranç eğitimi, satranç oyna, stockfish, açılış, şah mat
 
 ---
 
 ## English (en-US)
 
-**Product name:** Hamle
+**Product name:** PawnUp
 
 **Short description:**
 Offline chess training: play a bot with 15 levels, solve 220,000+ puzzles, drill your opening repertoire and review your games with engine analysis. No account, no ads, no data collection.
 
 **Description:**
-Hamle is a chess training app that works completely offline. All content and the chess engine run on your computer — no internet connection, no account and no data ever leaves your device.
+PawnUp is a chess training app. All content and the chess engine run on your computer, and training needs no account. Create a free PawnUp account if you want to play friends online.
 
 Play: Face a bot with 15 levels, from beginner to master, at any time control, or play a friend on the same computer. Your rating updates after every game.
 
@@ -76,10 +76,10 @@ Profiles: Several local profiles on one computer, each with its own rating, stat
 
 English, German and Turkish interface; dark and light themes; full keyboard navigation.
 
-Hamle is free software (GPL-3.0) and uses the Stockfish chess engine. The source code is publicly available at the address shown on the app's "Licenses / About" screen.
+PawnUp is free software (GPL-3.0) and uses the Stockfish chess engine. The source code is publicly available at the address shown on the app's "Licenses / About" screen.
 
 **Features:**
-- Completely offline: no internet, no account, no ads
+- No account needed for training, no ads
 - Play a bot with 15 levels and track your rating
 - 220,000+ puzzles from real games, by theme and opening
 - Timed puzzle runs and survival mode
@@ -90,19 +90,19 @@ Hamle is free software (GPL-3.0) and uses the Stockfish chess engine. The source
 - Multiple local profiles and guest mode
 - English, German and Turkish; dark and light themes
 
-**Search terms:** chess, chess puzzles, chess training, offline chess, stockfish, chess openings, checkmate
+**Search terms:** chess, chess puzzles, chess training, play chess, stockfish, chess openings, checkmate
 
 ---
 
 ## Deutsch (de-DE)
 
-**Produktname:** Hamle
+**Produktname:** PawnUp
 
 **Kurzbeschreibung:**
-Schachtraining komplett offline: Spiele gegen einen Bot mit 15 Stufen, löse über 220.000 Aufgaben, trainiere dein Eröffnungsrepertoire und analysiere deine Partien mit der Engine. Kein Konto, keine Werbung, keine Datenerhebung.
+Schachtraining: Spiele gegen einen Bot mit 15 Stufen, löse über 220.000 Aufgaben, trainiere dein Eröffnungsrepertoire und analysiere deine Partien mit der Engine. Mit einem optionalen Konto spielst du online gegen Freunde. Keine Werbung.
 
 **Beschreibung:**
-Hamle ist eine Schach-Trainings-App, die vollständig offline funktioniert. Alle Inhalte und die Schach-Engine laufen auf deinem Computer – ohne Internetverbindung, ohne Konto, und keine Daten verlassen dein Gerät.
+PawnUp ist eine Schach-Trainings-App. Alle Inhalte und die Schach-Engine laufen auf deinem Computer; fürs Training brauchst du kein Konto. Mit einem kostenlosen PawnUp-Konto kannst du online gegen Freunde spielen.
 
 Spielen: Tritt gegen einen Bot mit 15 Stufen an, vom Anfänger bis zum Meister, mit beliebiger Bedenkzeit, oder spiele gegen Freunde am selben Computer. Deine Wertung wird nach jeder Partie aktualisiert.
 
@@ -120,10 +120,10 @@ Profile: Mehrere lokale Profile auf einem Computer, jedes mit eigener Wertung, S
 
 Oberfläche auf Deutsch, Englisch und Türkisch; dunkles und helles Design; vollständige Tastaturbedienung.
 
-Hamle ist freie Software (GPL-3.0) und verwendet die Schach-Engine Stockfish. Der Quellcode ist unter der im Bildschirm „Lizenzen / Über“ angegebenen Adresse öffentlich verfügbar.
+PawnUp ist freie Software (GPL-3.0) und verwendet die Schach-Engine Stockfish. Der Quellcode ist unter der im Bildschirm „Lizenzen / Über“ angegebenen Adresse öffentlich verfügbar.
 
 **Funktionen:**
-- Komplett offline: kein Internet, kein Konto, keine Werbung
+- Kein Konto fürs Training nötig, keine Werbung
 - Spiele gegen einen Bot mit 15 Stufen und verfolge deine Wertung
 - Über 220.000 Aufgaben aus echten Partien, nach Motiv und Eröffnung
 - Aufgaben auf Zeit und Survival-Modus
