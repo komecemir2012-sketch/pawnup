@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { CLOUD_PASSWORD_MIN, OTP_RE, USERNAME_RE, type CloudError, type CloudStatus } from '@shared/cloud'
+import { Link, useNavigate } from 'react-router-dom'
+import { CLOUD_PASSWORD_MIN, OTP_RE, USERNAME_RE, type CloudError, type CloudStatus, type LiveColorChoice, type LiveGame } from '@shared/cloud'
+import { LIVE_TIME_CONTROLS, normalizeInviteCode } from '@shared/liveGame'
 import { useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/store/toast'
@@ -65,11 +66,134 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
           </button>
         </div>
       </section>
+      <MyGames />
+      <FriendPlay />
       <section className="card">
         <h2>{t('online.soonTitle')}</h2>
         <p className="muted">{t('online.soonBody')}</p>
       </section>
     </>
+  )
+}
+
+/** Süren / bekleyen oyunlar: uygulama kapanıp açılsa da oyuna geri dönülür. */
+function MyGames(): React.JSX.Element | null {
+  const t = useT()
+  const nav = useNavigate()
+  const [games, setGames] = useState<LiveGame[]>([])
+  useEffect(() => {
+    void api()
+      .cloud.live.mine()
+      .then((r) => r.ok && setGames(r.value))
+  }, [])
+  if (games.length === 0) return null
+  return (
+    <section className="card" data-testid="live-mine">
+      <h2>{t('live.myGames')}</h2>
+      <ul className="plain-list">
+        {games.map((g) => (
+          <li key={g.id} className="field-row" style={{ alignItems: 'center' }}>
+            <span className="grow">
+              {g.status === 'waiting'
+                ? `${t('live.waitingShort')} · ${g.invite_code ?? ''}`
+                : t('live.vs', { white: g.white?.username ?? '?', black: g.black?.username ?? '?' })}
+            </span>
+            <button className="btn small" onClick={() => nav(`/online/game/${g.id}`)} data-testid="live-resume">
+              {t('live.resume')}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function FriendPlay(): React.JSX.Element {
+  const t = useT()
+  const nav = useNavigate()
+  const [tc, setTc] = useState('5+3')
+  const [color, setColor] = useState<LiveColorChoice>('random')
+  const [code, setCode] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const create = async (): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    const r = await api().cloud.live.create(tc, color)
+    setBusy(false)
+    if (r.ok) nav(`/online/game/${r.value.gameId}`)
+    else setError(t(errKey(r.error)))
+  }
+  const join = async (e: React.FormEvent): Promise<void> => {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    const r = await api().cloud.live.join(code)
+    setBusy(false)
+    if (r.ok) nav(`/online/game/${r.value.gameId}`)
+    else setError(t(errKey(r.error)))
+  }
+
+  return (
+    <div className="grid-2">
+      <section className="card" data-testid="live-create">
+        <h2>{t('live.friendTitle')}</h2>
+        <p className="muted">{t('live.friendIntro')}</p>
+        <div className="field">
+          <span>{t('live.timeControl')}</span>
+          <div className="segmented small" role="radiogroup">
+            {LIVE_TIME_CONTROLS.map((x) => (
+              <button key={x.id} className={tc === x.id ? 'active' : ''} aria-pressed={tc === x.id} onClick={() => setTc(x.id)} data-testid={`live-tc-${x.id}`}>
+                {x.id}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="field">
+          <span>{t('live.color')}</span>
+          <div className="segmented small" role="radiogroup">
+            {(['w', 'random', 'b'] as const).map((c) => (
+              <button key={c} className={color === c ? 'active' : ''} aria-pressed={color === c} onClick={() => setColor(c)} data-testid={`live-color-${c}`}>
+                {t(`live.color.${c}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="form-actions">
+          <button className="btn primary" disabled={busy} onClick={() => void create()} data-testid="live-create-btn">
+            {t('live.createInvite')}
+          </button>
+        </div>
+      </section>
+      <section className="card" data-testid="live-join">
+        <h2>{t('live.joinTitle')}</h2>
+        <p className="muted">{t('live.joinIntro')}</p>
+        <form onSubmit={(e) => void join(e)}>
+          <label className="field">
+            <span>{t('live.code')}</span>
+            <input
+              className="input"
+              value={code}
+              maxLength={7}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              style={{ letterSpacing: 4, textTransform: 'uppercase' }}
+              data-testid="live-join-code"
+            />
+          </label>
+          <div className="form-actions">
+            <button type="submit" className="btn primary" disabled={busy || !normalizeInviteCode(code)} data-testid="live-join-btn">
+              {t('live.join')}
+            </button>
+          </div>
+        </form>
+      </section>
+      {error && (
+        <p className="form-error" role="alert" data-testid="live-error">
+          {error}
+        </p>
+      )}
+    </div>
   )
 }
 

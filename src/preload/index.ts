@@ -118,7 +118,22 @@ const api: HamleApi = {
     signIn: (email, password) => ipcRenderer.invoke('cloud:signIn', email, password),
     signOut: () => ipcRenderer.invoke('cloud:signOut'),
     requestPasswordReset: (email) => ipcRenderer.invoke('cloud:requestPasswordReset', email),
-    resetPassword: (email, code, password) => ipcRenderer.invoke('cloud:resetPassword', email, code, password)
+    resetPassword: (email, code, password) => ipcRenderer.invoke('cloud:resetPassword', email, code, password),
+    live: {
+      create: (tc, color) => ipcRenderer.invoke('cloud:live:create', tc, color),
+      join: (code) => ipcRenderer.invoke('cloud:live:join', code),
+      cancel: (gameId) => ipcRenderer.invoke('cloud:live:cancel', gameId),
+      act: (gameId, action) => ipcRenderer.invoke('cloud:live:act', gameId, action),
+      get: (gameId) => ipcRenderer.invoke('cloud:live:get', gameId),
+      mine: () => ipcRenderer.invoke('cloud:live:mine'),
+      watch: (gameId) => ipcRenderer.invoke('cloud:live:watch', gameId),
+      unwatch: (gameId) => ipcRenderer.invoke('cloud:live:unwatch', gameId),
+      onGame: (cb) => {
+        const h = (_e: Electron.IpcRendererEvent, g: Parameters<typeof cb>[0]): void => cb(g)
+        ipcRenderer.on('cloud:game', h)
+        return () => ipcRenderer.removeListener('cloud:game', h)
+      }
+    }
   }
 }
 

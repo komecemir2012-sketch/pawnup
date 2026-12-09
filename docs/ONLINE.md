@@ -46,9 +46,26 @@ oyun/puan/kuyruk yazımları ileride Edge Function'larla (service_role) yapılac
 
 Bkz. `supabase/README.md`.
 
+## Canlı oyun (aşama 2: arkadaşla)
+
+- **Kurallar tek yerde:** `supabase/functions/_shared/liveGame.ts` (saf TS, chess.js). Edge Function ve uygulama
+  (`src/shared/liveGame.ts` yeniden dışa aktarır) aynı dosyayı kullanır; `tests/liveGame.test.ts` denetler.
+- **Tek yazar Edge Function:** `supabase/functions/live-game` (`op: create | join | cancel | act`). Kullanıcıyı belirteçten
+  doğrular, satırı service_role ile yazar. Hamle yazımı `ply` ile koşulludur: aynı anda gelen iki istekten biri `stale` olur.
+- **Saat sunucuda:** `white_ms/black_ms` son hamle anındaki kalan süre, `last_move_at` saatin başladığı an. Sıradaki tarafın
+  kalanı = kayıtlı − (şimdi − last_move_at). Süresi biten taraf hamle yapamaz; her iki oyuncu da `claimTimeout` diyebilir
+  (uygulama saat sıfırlanınca kendiliğinden der). Rakip mat edemiyorsa süre bitince berabere.
+- **Saat farkı:** her fonksiyon yanıtında `server_now`; ana süreç `clockSkewMs` hesaplar, arayüz saatleri buna göre gösterir.
+- **Güncellemeler:** ana süreç oyunu Realtime (`postgres_changes`, RLS'li) ile dinler ve arayüze `cloud:game` olayıyla iletir.
+  Kaçan ileti / kopukluk için yoklama: Realtime bağlıyken 15 sn, değilken 3 sn.
+- **Yeniden bağlanma:** durum tamamen veritabanında. Çevrimiçi ekranındaki "Süren oyunların" listesinden geri dönülür.
+- Arkadaş oyunları **puansız**; biten oyun yerel kütüphaneye `mode: 'friend'` olarak kaydedilir (istatistiklere girmez,
+  analiz tahtasında açılabilir). Çevrimiçi oyunda motor/ipucu yok.
+- Süre kontrolleri `LIVE_TIME_CONTROLS` (3+0 … 30+0). Fonksiyon gecikmesi (~0,1–0,3 sn) yüzünden 3 dakikanın altı yok.
+- E2E (`e2e/online.spec.ts`) gerçek kural dosyasını kullanan sahte bir Supabase ile çalışır (auth, rest, functions).
+
 ## Sıradaki aşamalar
 
-2. Arkadaşla canlı oyun (davet kodu, `hamle-yap` Edge Function, sunucu saati, yeniden bağlanma)
 3. Eşleşme + çevrimiçi puan + profil/oyun geçmişi
 4. İzle bölümü (canlı liste, Presence ile izleyici sayısı, tekrar)
 5. Yayın: Store paketine `internetClient`, gizlilik metni güncellemesi

@@ -159,3 +159,6 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
 - Oturum profil başına `profiles/<id>/cloud-session.bin` (safeStorage). Misafirde çevrimiçi yok. `HAMLE_FORCE_OFFLINE=1` → kapalı.
 - Uygulamada yalnızca publishable anahtar; service_role asla. Şema `supabase/migrations/`, kurulum `supabase/README.md`.
 - Kayıt/şifre sıfırlama e-postaya giden 6 haneli kodla (OTP), bağlantı yok.
+- Canlı oyun: kurallar `supabase/functions/_shared/liveGame.ts` (uygulama `@shared/liveGame` ile aynı dosyayı kullanır),
+  tek yazar `supabase/functions/live-game` Edge Function; koşullu yazım `ply` ile. Ekran `/online/game/:id`.
+  Deno denetimi: `deno check --config supabase/functions/live-game/deno.json supabase/functions/live-game/index.ts`.

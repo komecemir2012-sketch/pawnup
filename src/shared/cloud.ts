@@ -4,6 +4,7 @@
  * (her profilin kendi çevrimiçi hesabı olabilir; misafirde çevrimiçi hesap yoktur).
  * Ayrıntı: docs/ONLINE.md
  */
+import type { GameAction, GameRow } from './liveGame'
 
 export const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/
 export const CLOUD_PASSWORD_MIN = 8
@@ -37,9 +38,52 @@ export type CloudError =
   | 'rateLimit'
   | 'noProfile'
   | 'disabled'
+  | 'notSignedIn'
+  // canlı oyun
+  | 'badCode'
+  | 'ownGame'
+  | 'notFound'
+  | 'stale'
+  | 'illegal'
+  | 'notYourTurn'
+  | 'notActive'
+  | 'gameError'
   | 'unknown'
 
 export type CloudResult<T = void> = { ok: true; value: T } | { ok: false; error: CloudError }
+
+export interface LivePlayer {
+  id: string
+  username: string
+}
+
+/** Uygulamanın gördüğü canlı oyun: `games` satırı + oyuncu adları + sunucu saatine göre düzeltme. */
+export interface LiveGame extends GameRow {
+  invite_code: string | null
+  category: 'blitz' | 'rapid' | 'classical'
+  white: LivePlayer | null
+  black: LivePlayer | null
+  /** yerel saat − sunucu saati (ms, yaklaşık); saat gösteriminde kullanılır */
+  clockSkewMs: number
+}
+
+export type LiveColorChoice = 'w' | 'b' | 'random'
+
+export interface LiveApi {
+  /** Davet oluşturur: arkadaşına verilecek 6 karakterlik kod */
+  create(tc: string, color: LiveColorChoice): Promise<CloudResult<{ gameId: string; code: string }>>
+  join(code: string): Promise<CloudResult<{ gameId: string }>>
+  cancel(gameId: string): Promise<CloudResult>
+  act(gameId: string, action: GameAction): Promise<CloudResult<LiveGame>>
+  get(gameId: string): Promise<CloudResult<LiveGame>>
+  /** Bekleyen ve süren oyunlarım (yeniden bağlanmak için) */
+  mine(): Promise<CloudResult<LiveGame[]>>
+  /** Oyunun canlı güncellemelerini dinlemeye başla / bırak (`onGame` olayı gelir) */
+  watch(gameId: string): Promise<void>
+  unwatch(gameId: string): Promise<void>
+  /** Ana süreçten gelen güncellemeler; dönen fonksiyon aboneliği kaldırır */
+  onGame(cb: (game: LiveGame) => void): () => void
+}
 
 export interface CloudApi {
   status(): Promise<CloudStatus>
@@ -55,6 +99,7 @@ export interface CloudApi {
   requestPasswordReset(email: string): Promise<CloudResult>
   /** Kodla giriş yapar ve şifreyi değiştirir */
   resetPassword(email: string, code: string, newPassword: string): Promise<CloudResult<CloudUser>>
+  live: LiveApi
 }
 
 export const isValidEmail = (v: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 254

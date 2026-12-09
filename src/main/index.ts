@@ -104,7 +104,7 @@ if (!app.requestSingleInstanceLock()) {
     registerExtraIpc(cur('extra'), cur('stats'))
     registerBackupIpc(cur('backup'), () => mainWindow, dataDir)
     registerUpdater(() => mainWindow)
-    registerCloudIpc(() => sessions.get(), process.env.HAMLE_FORCE_OFFLINE === '1')
+    registerCloudIpc(() => sessions.get(), process.env.HAMLE_FORCE_OFFLINE === '1', () => mainWindow)
     app.on('will-quit', () => {
       puzzleSource.close()
       sessions.close()

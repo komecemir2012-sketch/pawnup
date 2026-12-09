@@ -10,6 +10,7 @@ PowerShell'de proje klasöründe:
 npx supabase login            # tarayıcıda giriş; anahtar yazmana gerek yok
 npx supabase link --project-ref rcdlcuzkqwauixuyugff   # veritabanı şifresini sorar
 npx supabase db push          # migrations/ klasöründeki SQL'leri uygular
+npx supabase functions deploy live-game   # canlı oyun fonksiyonu
 ```
 
 ## 2. E-posta şablonları (kodla doğrulama)
