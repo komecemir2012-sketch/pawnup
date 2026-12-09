@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CLOUD_PASSWORD_MIN, OTP_RE, USERNAME_RE, type CloudError, type CloudStatus } from '@shared/cloud'
-import { useT, type TKey } from '@/i18n'
+import { useLang, useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/store/toast'
 
@@ -77,6 +77,7 @@ type View = { kind: 'signIn' } | { kind: 'signUp' } | { kind: 'verify'; email: s
 
 function AuthForms({ onDone }: { onDone: () => Promise<void> }): React.JSX.Element {
   const t = useT()
+  const lang = useLang()
   const [view, setView] = useState<View>({ kind: 'signIn' })
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -131,7 +132,7 @@ function AuthForms({ onDone }: { onDone: () => Promise<void> }): React.JSX.Eleme
           onSubmit={(e) => {
             e.preventDefault()
             void run(
-              () => cloud.signIn(email, password),
+              () => cloud.signIn(email, password, lang),
               async () => {
                 setPassword('')
                 await onDone()
@@ -161,7 +162,7 @@ function AuthForms({ onDone }: { onDone: () => Promise<void> }): React.JSX.Eleme
           onSubmit={(e) => {
             e.preventDefault()
             void run(
-              () => cloud.signUp(email, password, username),
+              () => cloud.signUp(email, password, username, lang),
               async ({ verified }) => {
                 setPassword('')
                 if (verified) {

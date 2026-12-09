@@ -33,9 +33,14 @@ export interface AuthClientLike {
     signInWithPassword(c: { email: string; password: string }): Res<{ user: UserLike | null }>
     signOut(o?: { scope?: 'local' | 'global' | 'others' }): Promise<{ error: AuthErrorLike | null }>
     resetPasswordForEmail(email: string): Res<unknown>
-    updateUser(a: { password: string }): Res<{ user: UserLike | null }>
+    updateUser(a: { password?: string; data?: Record<string, unknown> }): Res<{ user: UserLike | null }>
   }
   rpc(fn: 'username_available', args: { name: string }): PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }>
+}
+
+/** E-posta şablonlarının dili (Supabase şablonu `.Data.lang`); bilinmeyen → İngilizce. */
+export function emailLang(lang: unknown): 'tr' | 'en' | 'de' {
+  return lang === 'tr' || lang === 'de' ? lang : 'en'
 }
 
 /** Supabase hata kodunu arayüzün bildiği hataya çevirir. */
@@ -110,7 +115,7 @@ export function createCloudAuth(client: AuthClientLike) {
         return okv(data === true)
       }),
 
-    signUp: (email: unknown, password: unknown, username: unknown) =>
+    signUp: (email: unknown, password: unknown, username: unknown, lang?: unknown) =>
       guard(async () => {
         const mail = cleanEmail(email)
         if (!mail) return fail<{ verified: boolean }>('invalidEmail')
@@ -118,7 +123,7 @@ export function createCloudAuth(client: AuthClientLike) {
         if (!USERNAME_RE.test(name)) return fail<{ verified: boolean }>('username')
         const pass = str(password)
         if (pass.length < CLOUD_PASSWORD_MIN || pass.length > 72) return fail<{ verified: boolean }>('weakPassword')
-        const { data, error } = await client.auth.signUp({ email: mail, password: pass, options: { data: { username: name } } })
+        const { data, error } = await client.auth.signUp({ email: mail, password: pass, options: { data: { username: name, lang: emailLang(lang) } } })
         if (error) return fail<{ verified: boolean }>(mapAuthError(error))
         // E-posta zaten kayıtlıysa Supabase sahte bir kullanıcı döner (kimlik listesi boş): yeni kod gitmez.
         if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) return fail<{ verified: boolean }>('emailTaken')
@@ -145,12 +150,20 @@ export function createCloudAuth(client: AuthClientLike) {
         return error ? fail<void>(mapAuthError(error)) : okv(undefined)
       }),
 
-    signIn: (email: unknown, password: unknown) =>
+    signIn: (email: unknown, password: unknown, lang?: unknown) =>
       guard(async () => {
         const mail = cleanEmail(email)
         if (!mail) return fail<CloudUser>('invalidEmail')
         const { data, error } = await client.auth.signInWithPassword({ email: mail, password: str(password) })
         if (error || !data.user) return fail<CloudUser>(error ? mapAuthError(error) : 'unknown')
+        // E-posta dili (şifre sıfırlama şablonu .Data.lang okur) uygulama diliyle eşitlenir; başarısızlık girişi bozmaz.
+        if (lang !== undefined && data.user.user_metadata?.lang !== emailLang(lang)) {
+          try {
+            await client.auth.updateUser({ data: { lang: emailLang(lang) } })
+          } catch {
+            /* önemsiz */
+          }
+        }
         return okv(toCloudUser(data.user))
       }),
 

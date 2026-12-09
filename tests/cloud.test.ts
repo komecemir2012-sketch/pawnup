@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { createCloudAuth, mapAuthError, type AuthClientLike } from '../src/main/cloud/auth'
+import { createCloudAuth, emailLang, mapAuthError, type AuthClientLike } from '../src/main/cloud/auth'
 import { isCloudUrl } from '../src/main/cloud/config'
 import { createEncryptedFileStorage, type Cipher } from '../src/main/cloud/storage'
 
@@ -70,9 +70,25 @@ describe('createCloudAuth', () => {
     expect(await a.signUp('a@b.co', 'kisa', 'emir_k')).toEqual({ ok: false, error: 'weakPassword' })
     expect(signUp).not.toHaveBeenCalled()
     expect(await a.signUp('  Emir@Ornek.com ', 'uzunsifre1', 'emir_k')).toEqual({ ok: true, value: { verified: false } })
-    expect(signUp).toHaveBeenCalledWith({ email: 'emir@ornek.com', password: 'uzunsifre1', options: { data: { username: 'emir_k' } } })
+    expect(signUp).toHaveBeenCalledWith({ email: 'emir@ornek.com', password: 'uzunsifre1', options: { data: { username: 'emir_k', lang: 'en' } } })
   })
 
+  it('e-posta dili: kayıtta metadata, girişte farklıysa güncellenir', async () => {
+    expect([emailLang('tr'), emailLang('de'), emailLang('en'), emailLang('fr'), emailLang(undefined)]).toEqual(['tr', 'de', 'en', 'en', 'en'])
+    const signUp = vi.fn(() => ok({ user }))
+    const updateUser = vi.fn(() => ok({ user }))
+    const a = createCloudAuth(fakeClient({ signUp, updateUser }))
+    await a.signUp('a@b.co', 'uzunsifre1', 'emir_k', 'tr')
+    expect(signUp).toHaveBeenCalledWith({ email: 'a@b.co', password: 'uzunsifre1', options: { data: { username: 'emir_k', lang: 'tr' } } })
+    expect((await a.signIn('a@b.co', 'uzunsifre1', 'de')).ok).toBe(true)
+    expect(updateUser).toHaveBeenCalledWith({ data: { lang: 'de' } })
+    updateUser.mockClear()
+    const same = createCloudAuth(fakeClient({ signInWithPassword: () => ok({ user: { ...user, user_metadata: { lang: 'tr' } } }), updateUser }))
+    await same.signIn('a@b.co', 'uzunsifre1', 'tr')
+    expect(updateUser).not.toHaveBeenCalled()
+    const failing = createCloudAuth(fakeClient({ updateUser: () => Promise.reject(new Error('x')) }))
+    expect((await failing.signIn('a@b.co', 'uzunsifre1', 'tr')).ok).toBe(true)
+  })
   it('doğrulama kapalıysa kayıt hemen oturum açar', async () => {
     const a = createCloudAuth(fakeClient({ signUp: () => ok({ user, session: { access_token: 'x' } }) }))
     expect(await a.signUp('emir@ornek.com', 'uzunsifre1', 'emir_k')).toEqual({ ok: true, value: { verified: true } })
