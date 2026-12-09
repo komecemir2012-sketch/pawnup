@@ -16,13 +16,14 @@ import { api } from '@/lib/api'
 import { playSound, soundForMove } from '@/lib/sound'
 import { toast } from '@/store/toast'
 import { useBoardSize, useNow } from '@/features/play/hooks'
-import { deltaText, tcLabel } from './parts'
+import { deltaText, tcLabel, useDisplayName } from './parts'
 
 const errKey = (e: CloudError): TKey => `online.err.${e}` as TKey
 
 /** Canlı (çevrimiçi) oyun ekranı: tahta, iki saat, hamle listesi, terk/beraberlik. Sunucu tek yetkili. */
 export function LiveGameScreen(): React.JSX.Element {
   const t = useT()
+  const show = useDisplayName()
   const nav = useNavigate()
   const { id = '' } = useParams()
   const [game, setGame] = useState<LiveGame | null>(null)
@@ -153,7 +154,7 @@ export function LiveGameScreen(): React.JSX.Element {
   const bar = (side: Color, testId: string): React.JSX.Element => {
     const p = side === 'w' ? game.white : game.black
     const r = side === 'w' ? game.white_rating : game.black_rating
-    const username = p?.username ?? '?'
+    const username = show(p?.username)
     const name = `${username}${game.rated && r !== null ? ` (${Math.round(r)})` : ''}`
     return (
       <PlayerBar
@@ -197,7 +198,7 @@ export function LiveGameScreen(): React.JSX.Element {
           <div className="game-head">
             <div className="grow">
               <div className="game-head-title">
-                {t('live.vs', { white: game.white?.username ?? '?', black: game.black?.username ?? '?' })}
+                {t('live.vs', { white: show(game.white?.username), black: show(game.black?.username) })}
               </div>
               <div className="muted small">
                 {tcLabel(game)} · {game.rated ? t('live.rated') : t('live.unrated')}

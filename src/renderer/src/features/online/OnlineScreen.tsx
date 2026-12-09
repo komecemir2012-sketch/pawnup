@@ -6,7 +6,7 @@ import { useLang, useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
 import { ConfirmDialog } from '@/components/Modal'
 import { toast } from '@/store/toast'
-import { RatingsRow } from './parts'
+import { RatingsRow, useDisplayName } from './parts'
 import { HAS_PROFILES } from '@/lib/platform'
 import { CUSTOM_BOT_ID } from '@/engine/personalities'
 import { usePlay } from '@/features/play/playStore'
@@ -59,6 +59,7 @@ export const asciiUsername = (v: string): string => v.replace(/[ıİşŞğĞüÜ
 
 function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 'signedIn' }>; onChange: () => Promise<void> }): React.JSX.Element {
   const t = useT()
+  const show = useDisplayName()
   const signOut = async (): Promise<void> => {
     await api().cloud.signOut()
     toast(t('online.signedOut'))
@@ -89,7 +90,7 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
     <>
       <section className="card" data-testid="online-account">
         <p className="muted small">{t(guest ? 'online.guestPlaying' : 'online.signedInAs')}</p>
-        <h2 data-testid="online-username">{status.user.username}</h2>
+        <h2 data-testid="online-username">{show(status.user.username)}</h2>
         {guest ? <p className="muted" data-testid="online-guest-note">{t('online.guestNote')}</p> : <p className="muted">{status.user.email}</p>}
         {profile && !guest && <RatingsRow ratings={profile.ratings} testId="online-ratings" />}
         {HAS_PROFILES && <p className="muted small">{t('online.profileNote')}</p>}
@@ -129,7 +130,7 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
         />
       )}
       <MyGames />
-      <Seek profile={profile} username={status.user.username} guest={guest} />
+      <Seek profile={profile} username={show(status.user.username)} guest={guest} />
       <FriendPlay />
     </>
   )
@@ -138,6 +139,7 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
 /** Süren / bekleyen oyunlar: uygulama kapanıp açılsa da oyuna geri dönülür. */
 function MyGames(): React.JSX.Element | null {
   const t = useT()
+  const show = useDisplayName()
   const nav = useNavigate()
   const [games, setGames] = useState<LiveGame[]>([])
   useEffect(() => {
@@ -155,7 +157,7 @@ function MyGames(): React.JSX.Element | null {
             <span className="grow">
               {g.status === 'waiting'
                 ? `${t('live.waitingShort')} · ${g.invite_code ?? ''}`
-                : t('live.vs', { white: g.white?.username ?? '?', black: g.black?.username ?? '?' })}
+                : t('live.vs', { white: show(g.white?.username), black: show(g.black?.username) })}
             </span>
             <button className="btn small" onClick={() => nav(`/online/game/${g.id}`)} data-testid="live-resume">
               {t('live.resume')}

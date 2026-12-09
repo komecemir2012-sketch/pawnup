@@ -3,11 +3,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { CloudError, OnlineProfile } from '@shared/cloud'
 import { useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
-import { deltaText, RatingsRow, tcLabel } from './parts'
+import { deltaText, RatingsRow, tcLabel, useDisplayName } from './parts'
 
 /** Çevrimiçi oyuncu profili: üç kategoride puan ve son biten oyunlar. */
 export function PlayerScreen(): React.JSX.Element {
   const t = useT()
+  const show = useDisplayName()
   const nav = useNavigate()
   const { id = '' } = useParams()
   const [p, setP] = useState<OnlineProfile | null>(null)
@@ -26,7 +27,7 @@ export function PlayerScreen(): React.JSX.Element {
       <header className="page-head">
         <div>
           <p className="muted small">{t('player.title')}</p>
-          <h1 data-testid="player-name">{p.username}</h1>
+          <h1 data-testid="player-name">{show(p.username)}</h1>
           <p className="muted small">{t('player.joined', { date: new Date(p.createdAt).toLocaleDateString() })}</p>
         </div>
         <Link className="btn" to="/online">
@@ -51,7 +52,7 @@ export function PlayerScreen(): React.JSX.Element {
               return (
                 <li key={g.id} className="field-row" style={{ alignItems: 'center' }}>
                   <span className="grow">
-                    <strong>{t(outcome)}</strong> · {opp ? <Link to={`/online/player/${opp.id}`}>{opp.username}</Link> : '?'}
+                    <strong>{t(outcome)}</strong> · {opp ? <Link to={`/online/player/${opp.id}`}>{show(opp.username)}</Link> : '?'}
                     <span className="muted small">
                       {' '}
                       · {tcLabel(g)} · {g.rated ? `${t('live.rated')} ${deltaText(delta)}` : t('player.friendly')}

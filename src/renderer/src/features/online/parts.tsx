@@ -2,6 +2,20 @@ import { Link } from 'react-router-dom'
 import type { LiveGame, OnlineRating, RatingCategory } from '@shared/cloud'
 import { useT, type TKey } from '@/i18n'
 
+/** Misafir adı (Misafir_12345 / Guest_12345 / Gast_12345): her izleyici kendi dilinde görür */
+const GUEST_NAME = /^(?:Misafir|Guest|Gast)_(\d{5})$/
+export function guestNumber(name: string | null | undefined): string | null {
+  return name ? (GUEST_NAME.exec(name)?.[1] ?? null) : null
+}
+/** Kullanıcı adını ekranda gösterilecek hale getirir (misafir önekini dile çevirir) */
+export function useDisplayName(): (name: string | null | undefined) => string {
+  const t = useT()
+  return (name) => {
+    const n = guestNumber(name)
+    return n ? t('online.guestName', { n }) : (name ?? '?')
+  }
+}
+
 export const CATEGORIES: readonly RatingCategory[] = ['bullet', 'blitz', 'rapid']
 
 /** "5+3" biçiminde süre */
@@ -37,10 +51,11 @@ export function RatingsRow({ ratings, testId }: { ratings: Record<RatingCategory
 export function PlayerLink({ game, side }: { game: LiveGame; side: 'w' | 'b' }): React.JSX.Element {
   const p = side === 'w' ? game.white : game.black
   const r = side === 'w' ? game.white_rating : game.black_rating
+  const show = useDisplayName()
   if (!p) return <span>?</span>
   return (
     <Link to={`/online/player/${p.id}`} className="link">
-      {p.username}
+      {show(p.username)}
       {game.rated && r !== null ? ` (${Math.round(r)})` : ''}
     </Link>
   )
