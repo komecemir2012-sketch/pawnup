@@ -1,0 +1,15 @@
+/** Web sürümünde açık bölümler (Emir, 2026-12-09: tarayıcıda yalnızca oyun) */
+import { describe, expect, it } from 'vitest'
+import { webAllows } from '../src/renderer/src/lib/platform'
+import { STORE_URL } from '../src/shared/appMeta'
+
+describe('web kilidi', () => {
+  it('oyun, çevrimiçi, profil ve ayarlar açık; çalışma araçları kapalı', () => {
+    for (const p of ['/play', '/online', '/online/game/abc', '/online/watch', '/profile', '/settings', '/about']) expect(webAllows(p)).toBe(true)
+    for (const p of ['/puzzles', '/puzzles/rated', '/lessons', '/openings', '/endgames', '/analysis', '/review/3', '/library', '/insights', '/tools', '/report', '/playground'])
+      expect(webAllows(p)).toBe(false)
+  })
+  it('Store bağlantısı ürün sayfasına gider', () => {
+    expect(STORE_URL).toBe('https://apps.microsoft.com/detail/9PMF2GCRSSBM')
+  })
+})

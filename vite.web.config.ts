@@ -50,6 +50,7 @@ export default defineConfig({
   },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    __PAWNUP_WEB_FULL__: JSON.stringify(process.env.PAWNUP_WEB_FULL === '1'),
     'process.env': JSON.stringify({
       NODE_ENV: process.env.NODE_ENV ?? 'production',
       PAWNUP_SUPABASE_URL: process.env.PAWNUP_SUPABASE_URL ?? '',

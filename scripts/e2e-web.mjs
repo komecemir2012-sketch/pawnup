@@ -15,7 +15,13 @@ const TYPES = {
 const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx'
 
 if (!process.argv.includes('--no-build')) {
-  const b = spawnSync(npx, ['vite', 'build', '-c', 'vite.web.config.ts'], { cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32' })
+  // Testler bütün bölümleri dener: kilitsiz web derlemesi (yayın derlemesinde yalnızca oyun açık)
+  const b = spawnSync(npx, ['vite', 'build', '-c', 'vite.web.config.ts'], {
+    cwd: ROOT,
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+    env: { ...process.env, PAWNUP_WEB_FULL: '1' }
+  })
   if (b.status !== 0) process.exit(b.status ?? 1)
 }
 

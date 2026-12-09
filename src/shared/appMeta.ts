@@ -13,5 +13,12 @@ export const APP_META = {
   WEBSITE: 'https://pawnup.net',
   // store/privacy-policy.html bu adreste yayınlanmalı
   PRIVACY_URL: 'https://pawnup.net/privacy',
+  /** Microsoft Store ürün kimliği (Partner Center → Ürün kimliği → Store ID); boşsa mağaza araması açılır */
+  STORE_ID: '9PMF2GCRSSBM',
   license: 'GPL-3.0-or-later'
 } as const
+
+/** Web sürümündeki "Uygulamayı indir" düğmelerinin adresi */
+export const STORE_URL: string = APP_META.STORE_ID
+  ? `https://apps.microsoft.com/detail/${APP_META.STORE_ID}`
+  : 'https://apps.microsoft.com/search?query=PawnUp'

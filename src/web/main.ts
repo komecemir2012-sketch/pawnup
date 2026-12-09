@@ -11,6 +11,7 @@ import { requestPersistence } from './idb'
  * (`src/renderer/src/main.tsx`) yüklenir.
  */
 declare const __APP_VERSION__: string
+declare const __PAWNUP_WEB_FULL__: boolean
 declare global {
   interface Window {
     __pawnupWeb?: { flush(): Promise<void> }
@@ -66,6 +67,8 @@ async function boot(): Promise<void> {
   await runtime.restore(params.get('autoProfile'))
   window.hamle = createWebApi({ runtime, ensurePuzzles: puzzles.ensure, version: __APP_VERSION__ })
   window.__pawnupWeb = { flush: () => runtime.flush() }
+  // Yalnızca oyun bölümleri açık (Emir); testler her şeyi açık derlemeyle çalışır (PAWNUP_WEB_FULL=1)
+  ;(globalThis as { __PAWNUP_WEB__?: string }).__PAWNUP_WEB__ = __PAWNUP_WEB_FULL__ ? 'full' : 'locked'
 
   // Sekme gizlenince / kapanırken bekleyen yazmaları hemen kaydet
   document.addEventListener('visibilitychange', () => {

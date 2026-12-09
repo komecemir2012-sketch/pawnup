@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { AppOnly } from '@/features/web/AppOnly'
+import { isLocked, WEB_LOCKED } from '@/lib/platform'
 import { LogoMark } from '@/components/Logo'
 import { Toasts } from '@/components/Toasts'
 import { UpdateBanner } from '@/components/UpdateBanner'
@@ -158,8 +160,9 @@ function MainApp(): React.JSX.Element {
           </button>
         )}
         <main className="main">
+          <WebGate>
           <Routes>
-            <Route path="/" element={<HomeScreen />} />
+            <Route path="/" element={WEB_LOCKED ? <Navigate to="/play" replace /> : <HomeScreen />} />
             <Route path="/play" element={<PlayScreen />} />
             <Route path="/settings" element={<SettingsScreen />} />
             <Route path="/about" element={<AboutScreen />} />
@@ -203,10 +206,17 @@ function MainApp(): React.JSX.Element {
             <Route path="/report" element={<WeaknessReportScreen />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </WebGate>
         </main>
         <Toasts />
         <UpdateBanner />
       </div>
     </HashRouter>
   )
+}
+
+/** Web sürümü (pawnup.net/play): yalnızca oyun bölümleri açık, gerisi "uygulamada" ekranı. */
+function WebGate({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const { pathname } = useLocation()
+  return isLocked(pathname) ? <AppOnly /> : <>{children}</>
 }

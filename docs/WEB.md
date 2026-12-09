@@ -21,6 +21,14 @@ puanlar masaüstüyle ortaktır (aynı Supabase projesi), yani web ve masaüstü
 - Dar ekranda (≤ 760 px) menü üst çubukta bir çekmece olur, tahta ile panel alt alta dizilir (`styles/pro.css` sonu).
   Masaüstü penceresi en az 1024 px olduğundan bu kurallar masaüstünü etkilemez.
 
+## Yalnızca oyun (Emir, 2026-12-09)
+
+Yayındaki web sürümünde yalnızca **Oyna, Çevrimiçi, Profil, Ayarlar, Hakkında** açık (`lib/platform.ts → webAllows`).
+Diğer bölümler menüde kilit simgesiyle durur ve açılınca "Bu bölüm PawnUp uygulamasında" ekranı + Microsoft Store
+düğmesi gösterir (`features/web/AppOnly.tsx`, adres `APP_META.STORE_ID` → apps.microsoft.com/detail/9PMF2GCRSSBM).
+Sebep: insanları uygulamayı indirmeye yönlendirmek; telefon uygulaması da gelecek. Testler bütün bölümleri denediği için
+`npm run test:e2e:web` kilitsiz derler (`PAWNUP_WEB_FULL=1`).
+
 ## Komutlar
 
 | Ne | Komut |

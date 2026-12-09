@@ -600,48 +600,112 @@ textarea {
   }
 }
 
+/* ---------- web sürümü: kilitli bölümler ve indirme ---------- */
+.nav-lock {
+  margin-left: auto;
+  opacity: 0.55;
+}
+.nav-store {
+  margin: 0 4px 4px;
+  text-decoration: none;
+}
+a.btn {
+  text-decoration: none;
+}
+.app-only-card {
+  text-align: center;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.app-only-card h1 {
+  margin: 6px 0 0;
+  font-size: 24px;
+}
+.app-only-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+}
+.app-only-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.app-only-list li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.app-only-list svg {
+  color: var(--accent-text);
+  flex: none;
+}
+.app-only .small {
+  font-size: 13px;
+}
+
 /* ---------- dar ekran (telefon; web sürümü) ----------
    Masaüstü penceresi en az 1024 px olduğu için bu kurallar yalnızca tarayıcıda devreye girer.
-   Menü üst çubukta bir düğmeyle açılan çekmece olur; tahta + panel alt alta dizilir. */
+   Üstte ince logo çubuğu, altta başparmak sekmeleri (Ana sayfa, Oyna, Bulmaca, Çevrimiçi, Menü);
+   "Menü" tüm bölümlerin çekmecesini açar. Tahta tam genişlik, panel altında. */
 .sidebar-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.nav-toggle {
+.nav-toggle,
+.tabbar {
   display: none;
 }
 @media (max-width: 760px) {
+  :root {
+    --tabbar-h: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+  html,
+  body {
+    -webkit-tap-highlight-color: transparent;
+  }
   .app {
     flex-direction: column;
   }
   .sidebar {
     width: auto;
+    padding: 4px 12px;
+    padding-top: calc(4px + env(safe-area-inset-top, 0px));
+    gap: 0;
     border-right: 0;
     border-bottom: 1px solid var(--border);
-    padding: 6px 10px;
-    gap: 0;
     position: relative;
     z-index: 60;
   }
   .sidebar .logo {
-    padding: 4px 4px;
+    padding: 4px 0;
   }
   .sidebar .logo-word {
-    font-size: 20px;
-  }
-  .nav-toggle {
-    display: inline-flex;
+    font-size: 19px;
   }
   .sidebar .nav-items,
   .sidebar .nav-bottom {
     display: none;
   }
+  /* çekmece: sekme çubuğunun üstünde tam ekran */
   .sidebar.open {
     position: fixed;
-    inset: 0;
+    inset: 0 0 var(--tabbar-h) 0;
     overflow-y: auto;
     gap: 8px;
+    padding-bottom: 16px;
   }
   .sidebar.open .nav-items,
   .sidebar.open .nav-bottom {
@@ -651,22 +715,81 @@ textarea {
     flex: none;
     overflow: visible;
   }
+  .sidebar.open .nav-item {
+    padding: 12px 12px;
+    font-size: 16px;
+  }
+  .tabbar {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--tabbar-h);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--bg-sidebar);
+    border-top: 1px solid var(--border);
+    z-index: 70;
+  }
+  .tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    background: none;
+    border: 0;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .tab.active {
+    color: var(--accent-text);
+  }
+  .tab-store {
+    color: var(--accent-text);
+  }
+  .nav-store {
+    display: none;
+  }
   .main {
     flex: 1;
     min-height: 0;
     height: auto;
+    padding-bottom: var(--tabbar-h);
   }
   .page {
-    padding: 16px 14px;
+    padding: 14px 12px 20px;
   }
   .page-head {
     flex-wrap: wrap;
+  }
+  .page-head h1 {
+    font-size: 22px;
+  }
+  /* başparmak için büyük dokunma alanları */
+  .btn {
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+  .btn.small {
+    min-height: 38px;
+  }
+  .icon-btn {
+    min-width: 40px;
+    min-height: 40px;
   }
   .grid-2,
   .grid-3,
   .dash-hero,
   .dash-cols,
-  .acc-row {
+  .acc-row,
+  .report-summary {
     grid-template-columns: 1fr;
   }
   .dash-quick {
@@ -678,26 +801,41 @@ textarea {
   .about {
     grid-template-columns: 1fr;
   }
-  /* tahta ekranları: tahta üstte tam genişlik, panel altında */
+  /* tahta ekranları: tahta üstte kenardan kenara, panel altında */
   .play-screen {
     flex-direction: column;
     height: auto;
-    padding: 8px 6px 16px;
-    gap: 12px;
+    padding: 4px 2px 16px;
+    gap: 10px;
   }
   .board-column {
     flex: none;
-    height: calc(100vw + 140px);
+    height: calc(100vw + 132px);
     max-height: 760px;
+  }
+  .cg-wrap {
+    touch-action: none;
   }
   .side-panel {
     width: auto;
     height: auto;
+    padding: 0 8px;
   }
   .panel {
     height: auto;
   }
   .panel-scroll {
-    max-height: 60vh;
+    max-height: none;
+    overflow: visible;
+  }
+  .toasts {
+    bottom: calc(var(--tabbar-h) + 8px);
+  }
+  /* "Oyunu başlat" her zaman başparmağın altında */
+  [data-testid='start-game'] {
+    position: sticky;
+    bottom: 8px; /* kaydırma alanının alt dolgusu (sekme çubuğu) zaten düşülür */
+    z-index: 5;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
   }
 }

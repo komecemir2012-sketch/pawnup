@@ -5,6 +5,9 @@ import { Logo } from '@/components/Logo'
 import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { useT, type TKey } from '@/i18n'
 import { useAccount } from '@/store/account'
+import { IS_WEB, isLocked, WEB_LOCKED } from '@/lib/platform'
+import { StoreButton } from '@/features/web/AppOnly'
+import { STORE_URL } from '@shared/appMeta'
 
 /** Tamamlanan son geliştirme aşaması; bu ve öncesindeki bölümler hazırdır. */
 export const CURRENT_PHASE = 7
@@ -67,7 +70,7 @@ export function Sidebar(): React.JSX.Element {
           <div key={`g-${g.id}`} className="nav-group-label">
             {t(g.label)}
           </div>,
-          ...NAV_ITEMS.filter((item) => item.group === g.id).map((item) => (
+          ...NAV_ITEMS.filter((item) => item.group === g.id && !(WEB_LOCKED && item.to === '/')).map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
@@ -78,11 +81,14 @@ export function Sidebar(): React.JSX.Element {
             <Icon name={item.icon} size={22} />
             <span>{t(item.label)}</span>
             {item.phase > CURRENT_PHASE && <span className="soon-dot" title={t('common.soon')} />}
+            {isLocked(item.to) && <Icon name="lock" size={14} className="nav-lock" />}
           </NavLink>
           ))
         ])}
       </div>
+      <TabBar open={open} onMore={() => setOpen((o) => !o)} />
       <div className="nav-bottom">
+        {IS_WEB && <StoreButton className="btn primary nav-store" />}
         <ProfileChip />
         <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`} data-testid="nav-settings">
           <Icon name="settings" size={22} />
@@ -105,5 +111,49 @@ function ProfileChip(): React.JSX.Element | null {
       <span className="profile-chip-name">{name}</span>
       {current.guest && <span className="badge">{t('profile.guestName')}</span>}
     </NavLink>
+  )
+}
+
+/** Telefon: ekranın altında başparmakla ulaşılan sekmeler; "Menü" tüm bölümlerin çekmecesini açar. */
+const TABS: readonly { to: string; icon: IconName; label: TKey; id: string }[] = WEB_LOCKED
+  ? [
+      { to: '/play', icon: 'play', label: 'nav.play', id: 'play' },
+      { to: '/online', icon: 'users', label: 'nav.online', id: 'online' },
+      { to: '/profile', icon: 'user', label: 'profile.title', id: 'profile' }
+    ]
+  : [
+      { to: '/', icon: 'home', label: 'nav.home', id: 'home' },
+      { to: '/play', icon: 'play', label: 'nav.play', id: 'play' },
+      { to: '/puzzles', icon: 'puzzle', label: 'nav.puzzles', id: 'puzzles' },
+      { to: '/online', icon: 'users', label: 'nav.online', id: 'online' }
+    ]
+
+function TabBar({ open, onMore }: { open: boolean; onMore: () => void }): React.JSX.Element {
+  const t = useT()
+  return (
+    <div className="tabbar" role="navigation">
+      {TABS.map((tab) => (
+        <NavLink
+          key={tab.to}
+          to={tab.to}
+          end={tab.to === '/'}
+          className={({ isActive }) => `tab ${isActive && !open ? 'active' : ''}`}
+          data-testid={`tab-${tab.id}`}
+        >
+          <Icon name={tab.icon} size={24} />
+          <span>{t(tab.label)}</span>
+        </NavLink>
+      ))}
+      {WEB_LOCKED && (
+        <a className="tab tab-store" href={STORE_URL} target="_blank" rel="noopener noreferrer" data-testid="tab-store">
+          <Icon name="download" size={24} />
+          <span>{t('web.getAppShort')}</span>
+        </a>
+      )}
+      <button className={`tab ${open ? 'active' : ''}`} onClick={onMore} aria-expanded={open} data-testid="tab-more">
+        <Icon name={open ? 'close' : 'menu'} size={24} />
+        <span>{t('nav.menu')}</span>
+      </button>
+    </div>
   )
 }
