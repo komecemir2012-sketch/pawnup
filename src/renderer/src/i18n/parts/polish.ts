@@ -26,8 +26,8 @@ export const trPolish = {
   'data.resetAsk':
     'Tüm oyunların, puanların, bulmaca geçmişin, repertuvarların, ilerlemen ve ayarların silinecek. Önce otomatik bir kopya alınır (veri klasöründeki “backups”). Emin misin?',
   'data.resetGo': 'Evet, sıfırla',
-  'data.err.format': 'Bu dosya bir Hamle yedeği değil.',
-  'data.err.newer': 'Bu yedek daha yeni bir Hamle sürümüyle alınmış. Önce uygulamayı güncelle.',
+  'data.err.format': 'Bu dosya bir PawnUp yedeği değil.',
+  'data.err.newer': 'Bu yedek daha yeni bir PawnUp sürümüyle alınmış. Önce uygulamayı güncelle.',
   'data.err.corrupt': 'Yedek dosyası bozuk; verilerin değiştirilmedi.',
   'data.err.io': 'Dosya okunamadı ya da yazılamadı.'
 } as const

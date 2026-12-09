@@ -162,7 +162,7 @@ export const de: Record<TKey, string> = {
   'settings.version': 'Version',
   'settings.dataFolder': 'Datenordner',
   'settings.engine': 'Engine',
-  'settings.license': 'Hamle ist freie Software (GPL-3.0-or-later) und nutzt die Schach-Engine Stockfish.',
+  'settings.license': 'PawnUp ist freie Software (GPL-3.0-or-later) und nutzt die Schach-Engine Stockfish.',
 
   'board.green': 'Grün',
   'board.brown': 'Braun',

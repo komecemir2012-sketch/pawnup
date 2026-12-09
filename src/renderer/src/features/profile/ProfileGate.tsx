@@ -6,6 +6,7 @@ import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { useT } from '@/i18n'
 import { accounts, reloadApp } from '@/store/account'
 import { errorKey, ProfileForm } from './ProfileForm'
+import { APP_META } from '@shared/appMeta'
 
 type View = { kind: 'list' } | { kind: 'password'; profile: ProfileSummary } | { kind: 'create' }
 
@@ -43,7 +44,7 @@ export function ProfileGate(): React.JSX.Element {
       <div className="gate-card">
         <div className="gate-brand">
           <LogoMark size={48} />
-          <span className="gate-word">Hamle</span>
+          <span className="gate-word">{APP_META.name}</span>
         </div>
 
         {view.kind === 'list' && profiles && (

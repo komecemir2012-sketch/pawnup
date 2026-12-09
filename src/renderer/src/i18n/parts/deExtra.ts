@@ -445,21 +445,21 @@ export const deExtra = {
   'data.importGo': 'Datei wählen',
   'data.resetAsk': 'Alle Partien, Wertungen, Aufgabenhistorie, Repertoires, Fortschritt und Einstellungen werden gelöscht. Vorher wird automatisch eine Kopie angelegt („backups“ im Datenordner). Bist du sicher?',
   'data.resetGo': 'Ja, zurücksetzen',
-  'data.err.format': 'Diese Datei ist keine Hamle-Sicherung.',
-  'data.err.newer': 'Diese Sicherung stammt aus einer neueren Hamle-Version. Aktualisiere zuerst die App.',
+  'data.err.format': 'Diese Datei ist keine PawnUp-Sicherung.',
+  'data.err.newer': 'Diese Sicherung stammt aus einer neueren PawnUp-Version. Aktualisiere zuerst die App.',
   'data.err.corrupt': 'Die Sicherungsdatei ist beschädigt; deine Daten wurden nicht geändert.',
   'data.err.io': 'Die Datei konnte nicht gelesen oder geschrieben werden.',
 
-  'update.availableTitle': 'Hamle {version} ist verfügbar',
+  'update.availableTitle': 'PawnUp {version} ist verfügbar',
   'update.availableBody': 'Neue Version herunterladen und installieren? Dein Fortschritt und deine Einstellungen bleiben erhalten.',
   'update.download': 'Herunterladen und installieren',
   'update.later': 'Später',
   'update.downloading': 'Update wird heruntergeladen… {percent} %',
   'update.readyTitle': 'Update bereit',
-  'update.readyBody': 'Hamle {version} wird installiert; die App schließt sich und startet neu.',
+  'update.readyBody': 'PawnUp {version} wird installiert; die App schließt sich und startet neu.',
   'update.restart': 'Jetzt neu starten',
   'update.onQuit': 'Beim Beenden installieren',
   'update.error': 'Das Update konnte nicht heruntergeladen werden. Prüfe deine Internetverbindung und versuch es erneut.',
   'update.retry': 'Erneut versuchen',
-  'update.aboutNote': 'Mit Internetverbindung prüft Hamle über GitHub, ob es eine neue Version gibt; sonst werden keine Daten gesendet.'
+  'update.aboutNote': 'Mit Internetverbindung prüft PawnUp über GitHub, ob es eine neue Version gibt; sonst werden keine Daten gesendet.'
 } as const

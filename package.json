@@ -1,10 +1,10 @@
 {
-  "name": "hamle",
-  "productName": "Hamle",
+  "name": "pawnup",
+  "productName": "PawnUp",
   "version": "1.2.0",
   "description": "Çevrimdışı satranç eğitim ve oyun uygulaması",
   "main": "./out/main/index.js",
-  "author": "Hamle",
+  "author": "PawnUp",
   "license": "GPL-3.0-or-later",
   "private": true,
   "scripts": {

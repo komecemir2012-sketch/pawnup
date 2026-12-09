@@ -177,14 +177,14 @@ test('bozuk yedek reddedilir, veriler değişmez; otomatik güvenlik kopyaları 
   await page.getByTestId('nav-settings').click()
   await page.getByTestId('backup-import').click()
   await page.getByTestId('confirm-yes').click()
-  await expect(page.getByTestId('toast').filter({ hasText: 'Hamle yedeği değil' })).toBeVisible()
+  await expect(page.getByTestId('toast').filter({ hasText: 'PawnUp yedeği değil' })).toBeVisible()
   await expect(page.getByTestId('data-counts')).toHaveAttribute('data-games', '2')
 
   const good = JSON.parse('{"format":"hamle-backup","version":1,"schema":99,"tables":{}}')
   writeFileSync(backupFile, JSON.stringify(good), 'utf8')
   await page.getByTestId('backup-import').click()
   await page.getByTestId('confirm-yes').click()
-  await expect(page.getByTestId('toast').filter({ hasText: 'daha yeni bir Hamle' })).toBeVisible()
+  await expect(page.getByTestId('toast').filter({ hasText: 'daha yeni bir PawnUp' })).toBeVisible()
   const counts = await page.evaluate(() => (globalThis as any).hamle.backup.counts())
   expect(counts).toMatchObject({ games: 2, repertoires: 1 })
 

@@ -166,7 +166,7 @@ export const tr = {
   'settings.version': 'Sürüm',
   'settings.dataFolder': 'Veri klasörü',
   'settings.engine': 'Motor',
-  'settings.license': 'Hamle özgür yazılımdır (GPL-3.0-or-later) ve Stockfish satranç motorunu kullanır.',
+  'settings.license': 'PawnUp özgür yazılımdır (GPL-3.0-or-later) ve Stockfish satranç motorunu kullanır.',
   'board.green': 'Yeşil',
   'board.brown': 'Kahverengi',
   'board.blue': 'Mavi',

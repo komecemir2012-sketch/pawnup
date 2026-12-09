@@ -445,21 +445,21 @@ export const enExtra = {
   'data.importGo': 'Choose file',
   'data.resetAsk': 'All your games, ratings, puzzle history, repertoires, progress and settings will be deleted. An automatic copy is made first (“backups” in the data folder). Are you sure?',
   'data.resetGo': 'Yes, reset',
-  'data.err.format': 'This file is not a Hamle backup.',
-  'data.err.newer': 'This backup was made with a newer version of Hamle. Update the app first.',
+  'data.err.format': 'This file is not a PawnUp backup.',
+  'data.err.newer': 'This backup was made with a newer version of PawnUp. Update the app first.',
   'data.err.corrupt': 'The backup file is damaged; your data was not changed.',
   'data.err.io': 'The file could not be read or written.',
 
-  'update.availableTitle': 'Hamle {version} is available',
+  'update.availableTitle': 'PawnUp {version} is available',
   'update.availableBody': 'Download and install the new version? Your progress and settings are kept.',
   'update.download': 'Download and install',
   'update.later': 'Later',
   'update.downloading': 'Downloading update… {percent}%',
   'update.readyTitle': 'Update ready',
-  'update.readyBody': 'Hamle {version} will be installed; the app closes and reopens.',
+  'update.readyBody': 'PawnUp {version} will be installed; the app closes and reopens.',
   'update.restart': 'Restart now',
   'update.onQuit': 'Install on exit',
   'update.error': 'The update could not be downloaded. Check your internet connection and try again.',
   'update.retry': 'Try again',
-  'update.aboutNote': 'When online, Hamle checks GitHub for a new version; no other data is sent.'
+  'update.aboutNote': 'When online, PawnUp checks GitHub for a new version; no other data is sent.'
 } as const

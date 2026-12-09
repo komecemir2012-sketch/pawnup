@@ -10,11 +10,21 @@ import { registerBackupIpc } from './backup'
 import { createProfileManager } from './profiles'
 import { live } from './session'
 import { registerUpdater } from './updater'
+import { migrateLegacyData } from './legacyData'
+import { APP_META } from '../shared/appMeta'
 
 registerAppScheme()
 
 // Testler için ayrı veri klasörü (gerçek ilerlemeye dokunmaz).
 if (process.env.HAMLE_USER_DATA) app.setPath('userData', process.env.HAMLE_USER_DATA)
+else {
+  // Eski adla (Hamle) kaydedilmiş profilleri yeni klasöre kopyala (yalnızca ilk açılışta, yeni klasör boşsa).
+  try {
+    migrateLegacyData(app.getPath('appData'), app.getPath('userData'))
+  } catch (e) {
+    console.error('eski veri taşınamadı', e)
+  }
+}
 
 const devUrl = process.env['ELECTRON_RENDERER_URL']
 const isDev = !app.isPackaged && !!devUrl
@@ -38,7 +48,7 @@ function createWindow(): void {
     show: false,
     backgroundColor: '#302e2b',
     autoHideMenuBar: true,
-    title: 'Hamle',
+    title: APP_META.name,
     ...(app.isPackaged ? {} : { icon: join(__dirname, '../../build/icon.png') }),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

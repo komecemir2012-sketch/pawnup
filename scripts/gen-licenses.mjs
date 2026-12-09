@@ -75,8 +75,8 @@ const out = { generated: 'scripts/gen-licenses.mjs', assets: MANUAL, packages }
 writeFileSync(join(root, 'src', 'shared', 'data', 'thirdParty.json'), JSON.stringify(out, null, 1) + '\n')
 
 const lines = [
-  'Hamle — üçüncü taraf bileşenler / Third-party components / Drittanbieter-Komponenten',
-  'Hamle is licensed under GPL-3.0-or-later. Source code: see README / About screen.',
+  'PawnUp — üçüncü taraf bileşenler / Third-party components / Drittanbieter-Komponenten',
+  'PawnUp is licensed under GPL-3.0-or-later. Source code: see README / About screen.',
   ''
 ]
 for (const a of MANUAL) {

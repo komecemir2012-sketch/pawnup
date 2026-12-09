@@ -10,6 +10,7 @@ import { LANG_NAMES, SUPPORTED_LANGS, useT } from '@/i18n'
 import { api } from '@/lib/api'
 import { playSound } from '@/lib/sound'
 import { BOARD_THEMES, PIECE_SETS, useSettings } from '@/store/settings'
+import { APP_META } from '@shared/appMeta'
 
 /** Yeniden yüklemeden sonra gösterilecek bildirim (App okur) */
 export const NOTICE_KEY = 'hamle.notice'
@@ -263,7 +264,7 @@ export function SettingsScreen(): React.JSX.Element {
         <h2>{t('settings.about')}</h2>
         <dl className="about">
           <dt>{t('settings.version')}</dt>
-          <dd>Hamle {info?.version ?? '…'} · Electron {info?.electron ?? '…'}</dd>
+          <dd>{APP_META.name} {info?.version ?? '…'} · Electron {info?.electron ?? '…'}</dd>
           <dt>{t('settings.engine')}</dt>
           <dd>{engineName} (WASM, lite)</dd>
           <dt>{t('settings.dataFolder')}</dt>

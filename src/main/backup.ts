@@ -6,7 +6,7 @@ import { BackupFormatError, parseBackup, type BackupStore } from './backupStore'
 
 const MAX_BACKUP_BYTES = 300 * 1024 * 1024
 const KEEP_SAFETY_COPIES = 5
-const FILTERS = [{ name: 'Hamle yedeği', extensions: ['json'] }]
+const FILTERS = [{ name: 'PawnUp backup', extensions: ['json'] }]
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 const stamp = (d: Date, withTime: boolean): string => {

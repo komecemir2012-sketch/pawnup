@@ -1,4 +1,4 @@
-// Microsoft Store paketi (MSIX/AppX) üretir: dist/Hamle-Store-<sürüm>.appx
+// Microsoft Store paketi (MSIX/AppX) üretir: dist/PawnUp-Store-<sürüm>.appx
 // electron-builder'ın indirdiği makeappx bazı Windows sürümlerinde "yan yana yapılandırma" hatasıyla
 // açılmıyor; kurulu bir Windows SDK varsa onun araçları kullanılır (ELECTRON_BUILDER_WINDOWS_KITS_PATH).
 // Ek argümanlar electron-builder'a geçer.

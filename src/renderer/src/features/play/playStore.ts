@@ -208,7 +208,7 @@ export const usePlay = create<PlayState>((set, get) => {
     const opening = detectOpening(startFen, s.moves.map((m) => m.uci))
     const pgn = buildPgn(chess, {
       Event: pgnEvent(cfg, t),
-      Site: 'Hamle',
+      Site: APP_META.name,
       Date: pgnDate(),
       Round: '-',
       White: white,

@@ -1,8 +1,8 @@
 # Kurulum dosyası ayarları. `npm run dist` çalıştığı işletim sistemine uygun paketi üretir:
 #   Windows → NSIS kurulum .exe (Store paketi için: npm run dist:store)   |  macOS → .dmg   |  Linux → AppImage
-appId: app.hamle.chess
-productName: Hamle
-copyright: Hamle — GPL-3.0-or-later
+appId: net.pawnup.app
+productName: PawnUp
+copyright: PawnUp — GPL-3.0-or-later
 directories:
   buildResources: build
   output: dist
@@ -31,15 +31,15 @@ win:
     - target: nsis
       arch: [x64]
   icon: build/icon.ico
-  executableName: Hamle
+  executableName: PawnUp
 nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: Hamle
-  artifactName: Hamle-Kurulum-${version}.${ext}
+  shortcutName: PawnUp
+  artifactName: PawnUp-Setup-${version}.${ext}
   installerLanguages: [tr_TR, en_US]
   language: "1055"
 mac:
@@ -50,37 +50,37 @@ linux:
   target: AppImage
   category: Education
   icon: build/icon.png
-  artifactName: Hamle-${version}.${ext}
+  artifactName: PawnUp-${version}.${ext}
 # ─────────────────────────────────────────────────────────────────────────────
-# Microsoft Store paketi (MSIX/AppX). Üret: `npm run dist:store` → dist/Hamle-Store-<sürüm>.appx
+# Microsoft Store paketi (MSIX/AppX). Üret: `npm run dist:store` → dist/PawnUp-Store-<sürüm>.appx
 # Aşağıdaki "DOLDUR" alanlarını Partner Center → Uygulamanız → Ürün yönetimi → Ürün kimliği
 # (Product identity) sayfasından birebir kopyala. Ayrıntı: store/PARTNER_CENTER.md
 # Store paketi imzasız üretilir; Store yükleme sırasında Microsoft sertifikasıyla imzalar.
 # ─────────────────────────────────────────────────────────────────────────────
 appx:
-  # DOLDUR: Package/Identity/Name   (örn. 12345EmirKomec.Hamle)
-  identityName: DOLDUR.Hamle
+  # DOLDUR: Package/Identity/Name   (örn. 12345EmirKomec.PawnUp)
+  identityName: DOLDUR.PawnUp
   # DOLDUR: Package/Identity/Publisher   (örn. CN=1A2B3C4D-....)
   publisher: CN=00000000-0000-0000-0000-000000000000
   # DOLDUR: Package/Properties/PublisherDisplayName   (Partner Center'daki yayıncı adın)
   publisherDisplayName: DOLDUR Yayinci Adi
   # DOLDUR: Store'da ayırttığın uygulama adı (Package/Properties/DisplayName)
-  displayName: Hamle
-  applicationId: Hamle
+  displayName: PawnUp
+  applicationId: PawnUp
   backgroundColor: "#6D28D9"
   languages: [tr-TR, en-US, de-DE]
   showNameOnTiles: false
-  # Yetenekler: yalnızca runFullTrust (Electron masaüstü uygulaması için zorunlu, otomatik eklenir).
-  # internetClient EKLENMEDİ: uygulama tamamen çevrimdışı çalışır.
-  capabilities: []
+  # Yetenekler: runFullTrust (Electron masaüstü uygulaması için zorunlu, otomatik eklenir) +
+  # internetClient: isteğe bağlı PawnUp hesabı (giriş, eşitleme) için. Hesapsız kullanım tamamen yereldir.
+  capabilities: [internetClient]
   minVersion: 10.0.17763.0
   maxVersionTested: 10.0.26100.0
-  artifactName: Hamle-Store-${version}.${ext}
+  artifactName: PawnUp-Store-${version}.${ext}
 # Otomatik güncelleme kaynağı (yalnızca NSIS kurulum sürümü; Store sürümünde kapalı) (electron-updater). Kurulu uygulama buradaki GitHub deposunun
 # "Releases" bölümündeki latest.yml dosyasına bakar. Depo herkese açık olmalı.
 # Yeni sürüm yayınlamak: package.json'da sürümü artır, GH_TOKEN ortam değişkenini ver, `npm run release`.
 publish:
   provider: github
   owner: komecemir2012-sketch
-  repo: hamle
+  repo: pawnup
   releaseType: release

@@ -17,7 +17,7 @@ export interface LaunchedApp {
 
 /**
  * Uygulamayı çevrimdışı açar (HAMLE_FORCE_OFFLINE=1) ve geçici bir kullanıcı klasörü kullanır.
- * HAMLE_E2E_EXE verilirse paketlenmiş uygulama (ör. dist/win-unpacked/Hamle.exe) test edilir.
+ * HAMLE_E2E_EXE verilirse paketlenmiş uygulama (ör. dist/win-unpacked/PawnUp.exe) test edilir.
  */
 export async function launchApp(opts: { profile?: string | null; userData?: string } = {}): Promise<LaunchedApp> {
   // profile: null → giriş ekranıyla açılır; aksi hâlde verilen adla (varsayılan 'Oyuncu') otomatik giriş

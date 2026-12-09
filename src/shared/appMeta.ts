@@ -6,10 +6,12 @@
  * PRIVACY_URL: store/privacy-policy.html dosyasını yayınladığın adres (Partner Center'a da girilir).
  */
 export const APP_META = {
-  name: 'Hamle',
+  name: 'PawnUp',
   // DOLDUR: kaynak kodu deposu
-  SOURCE_URL: 'https://github.com/komecemir2012-sketch/hamle',
-  // DOLDUR: gizlilik politikası adresi
-  PRIVACY_URL: 'https://komecemir2012-sketch.github.io/hamle/privacy-policy.html',
+  SOURCE_URL: 'https://github.com/komecemir2012-sketch/pawnup',
+  /** Uygulamanın sitesi */
+  WEBSITE: 'https://pawnup.net',
+  // store/privacy-policy.html bu adreste yayınlanmalı
+  PRIVACY_URL: 'https://pawnup.net/privacy',
   license: 'GPL-3.0-or-later'
 } as const
