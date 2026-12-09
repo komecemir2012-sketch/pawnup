@@ -1,3 +1,4 @@
+import type { Lang } from '@shared/lang'
 import cburnettCss from 'chessground/assets/chessground.cburnett.css?raw'
 import type { PieceSetId } from '@/store/settings'
 
@@ -8,7 +9,7 @@ import type { PieceSetId } from '@/store/settings'
  *  - cburnett: chessground'un CSS'indeki gömülü SVG'ler (Colin M.L. Burnett, GPL-2.0+; bkz. LICENSES/)
  *  - wood:     aynı çizimlerin sıcak renklere boyanmış türevi (GPL-2.0+)
  *  - glyph:    Unicode satranç simgeleri, sistem yazı tipiyle çizilir (özgün)
- *  - letter:   Türkçe taş harfli pullar — Ş V K F A P (özgün)
+ *  - letter:   dile göre taş harfli pullar — TR Ş V K F A P, EN K Q R B N P, DE K D T L S B (özgün)
  */
 type Urls = Record<string, string>
 
@@ -50,10 +51,15 @@ function glyphSvg(role: string, color: string): string {
   )
 }
 
-/** Türkçe notasyon harfleri: Şah, Vezir, Kale, Fil, At, Piyon */
-export const LETTER: Record<string, string> = { king: 'Ş', queen: 'V', rook: 'K', bishop: 'F', knight: 'A', pawn: 'P' }
+/** Dile göre notasyon harfleri (TR: Şah Vezir Kale Fil At Piyon; DE: König Dame Turm Läufer Springer Bauer) */
+export const LETTERS: Record<Lang, Record<string, string>> = {
+  tr: { king: 'Ş', queen: 'V', rook: 'K', bishop: 'F', knight: 'A', pawn: 'P' },
+  en: { king: 'K', queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', pawn: 'P' },
+  de: { king: 'K', queen: 'D', rook: 'T', bishop: 'L', knight: 'S', pawn: 'B' }
+}
 
-function letterSvg(role: string, color: string): string {
+const letterSvg = (lang: Lang) => (role: string, color: string): string => {
+  const LETTER = LETTERS[lang] ?? LETTERS.tr
   const [disc, ink, ring] = color === 'white' ? ['#fbfaf5', '#232323', '#232323'] : ['#2b2b2b', '#f4f2ea', '#f4f2ea']
   const r = role === 'pawn' ? 14 : 17.5
   const size = role === 'pawn' ? 18 : 24
@@ -71,43 +77,45 @@ const generated = (fn: (role: string, color: string) => string): Urls => {
   return out
 }
 
-const SETS: Record<PieceSetId, () => Urls> = {
+const SETS: Record<PieceSetId, (lang: Lang) => Urls> = {
   cburnett: () => mapSvgs((_key, svg) => svg),
   wood: () => mapSvgs((key, svg) => recolor(svg, key.endsWith('.white') ? WOOD_WHITE : WOOD_BLACK)),
   glyph: () => generated(glyphSvg),
-  letter: () => generated(letterSvg)
+  letter: (lang) => generated(letterSvg(lang))
 }
 
-const urlCache = new Map<PieceSetId, Urls>()
+const urlCache = new Map<string, Urls>()
 
-export function pieceSetUrls(id: PieceSetId): Urls {
-  let urls = urlCache.get(id)
+/** Taş seti görselleri; yalnızca `letter` seti dile bağlıdır. */
+export function pieceSetUrls(id: PieceSetId, lang: Lang = 'tr'): Urls {
+  const key = id === 'letter' ? `${id}:${lang}` : id
+  let urls = urlCache.get(key)
   if (!urls) {
-    urls = (SETS[id] ?? SETS.cburnett)()
-    urlCache.set(id, urls)
+    urls = (SETS[id] ?? SETS.cburnett)(lang)
+    urlCache.set(key, urls)
   }
   return urls
 }
 
 /** Ayarlar ekranındaki önizleme için tek taşın görseli */
-export function pieceUrl(id: PieceSetId, role: string, color: 'white' | 'black'): string {
-  return pieceSetUrls(id)[`${role}.${color}`] ?? ''
+export function pieceUrl(id: PieceSetId, role: string, color: 'white' | 'black', lang: Lang = 'tr'): string {
+  return pieceSetUrls(id, lang)[`${role}.${color}`] ?? ''
 }
 
-export function pieceSetCss(id: PieceSetId): string {
-  return Object.entries(pieceSetUrls(id))
+export function pieceSetCss(id: PieceSetId, lang: Lang = 'tr'): string {
+  return Object.entries(pieceSetUrls(id, lang))
     .map(([key, url]) => `.cg-wrap piece.${key}, .pc.${key} { background-image: ${url}; }`)
     .join('\n')
 }
 
-export function applyPieceSet(id: PieceSetId): void {
+export function applyPieceSet(id: PieceSetId, lang: Lang = 'tr'): void {
   let el = document.getElementById('hamle-piece-set') as HTMLStyleElement | null
   if (!el) {
     el = document.createElement('style')
     el.id = 'hamle-piece-set'
     document.head.appendChild(el)
   }
-  el.textContent = pieceSetCss(id)
+  el.textContent = pieceSetCss(id, lang)
   document.documentElement.dataset.pieceSet = id
 }
 

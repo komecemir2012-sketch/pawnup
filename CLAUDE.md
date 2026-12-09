@@ -25,8 +25,17 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   (`cem`, `ali`…) eski kayıt ve ayarlarla uyum için değişmedi, kullanıcıya görünmez.
 - Puan: Glicko-2 (`src/shared/rating/glicko2.ts`), bot RD = 60.
 - Sesler WebAudio ile kodda üretiliyor (dosya/lisans yok).
-- **Dil:** Kullanıcı kararı (2026-12-08): yeni metinler yalnızca Türkçe yazılır. `en.ts` isteğe bağlıdır
-  (`Partial`), eksik anahtar Türkçeye düşer. Eski İngilizce metinler duruyor.
+- **Dil (2026-12-09, Store için):** Arayüz TR/EN/DE. `tr.ts` kaynak; `en.ts` ve `de.ts` `Record<TKey,string>` (tip + `tests/i18n.test.ts`
+  eksiksizliği ve yer tutucu eşliğini zorlar). İlk açılışta sistem dili seçilir, desteklenmiyorsa İngilizce.
+  İçerik (dersler, kurslar, paketler, sözlük, oyun sonları, rozetler, örnek oyunlar) veri dosyalarında Türkçe kalır;
+  çeviriler `src/shared/i18n/content/{en,de}/*.ts` kataloglarında Türkçe metnin FNV-1a özetiyle (`contentKey`) tutulur.
+  `en.ts`/`de.ts` parça dosyalarını birleştirir. Ekranda `useLocalized(obj)` (nesne/dizi), `tc(text)` (tek metin; repertuvar adı,
+  hamle yorumu) kullanılır; kullanıcı verisi DB'de Türkçe kaynak olarak kalır, görüntüde çevrilir. Türkçe içerik değişirse
+  `npx tsx scripts/i18n-content.mts` eksikleri sayar (`--missing en` listeler); test de yakalar.
+  Almanca: "du", "{n} %"; satranç terimleri TR Şah/Vezir/Kale/Fil/At/Piyon, DE König/Dame/Turm/Läufer/Springer/Bauer.
+  Metin içindeki SAN dile göre (TR Af3, EN Nf3, DE Sf3). Hamle listeleri `fmtSan`/`useFmtSan` (`lib/notation.ts`, saf hali
+  `src/shared/notation.ts`) ile ayara göre harf ya da simge (♘f3). Bulmaca temalarının Almancası `features/puzzles/themesDe.ts`.
+  Açılış veritabanı adları (ECO) İngilizce kalır.
 - Game Review (`src/shared/review.ts`): beyaz bakış açısı değerlendirmeler → oynayanın kazanma yüzdesi kaybı.
   Eşikler `THRESHOLDS`; Parlak = SEE ile fedâ + en iyi hamle; Harika = tek iyi hamle (2. satırla fark ≥ 10).
   İnceleme ayrı motor örneğinde (`getReviewEngine`), sırayla (`features/review/reviewQueue.ts`).
@@ -54,7 +63,7 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   ≤ %6 kazanma yüzdesi olan farklı hamle 1 puan. Odak modu `useFocus` (App kabuğu menüyü gizler).
 - Bulmacada `theme` modu derecelidir (puan geçmişine yazar); testte buna dikkat.
 - Taş setleri dosya değil koddur (`lib/pieceSets.ts`): `cburnett` (chessground CSS'inden), `wood` (aynı SVG'lerin
-  renkleri değiştirilmiş), `glyph` (Unicode simge + sistem yazı tipi), `letter` (Ş V K F A P). Yeni set = `SETS`'e
+  renkleri değiştirilmiş), `glyph` (Unicode simge + sistem yazı tipi), `letter` (dile göre: TR Ş V K F A P, EN K Q R B N P, DE K D T L S B). Yeni set = `SETS`'e
   "rol.renk → url(...)" eşlemesi + `PIECE_SETS` + `pieces.<id>` metni.
 - Hamle onayı (`confirmMove`) yalnızca Oyna ekranında (bot / arkadaş): hamle `PlayScreen` içinde "bekleyen"
   olarak tutulur, depoya (`userMove`) ancak onaylanınca gider; açıkken ön hamle kapalıdır.
@@ -107,8 +116,8 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
 ## Kod stili
 - TypeScript `strict`; renderer'da `@/…`, ortak kodda `@shared/…` takma adları.
 - Ağır iş UI iş parçacığında yapılmaz: motor Worker'da, DB ana süreçte (IPC).
-- Kullanıcıya görünen her metin `src/renderer/src/i18n/tr.ts` anahtarıdır; `en.ts` aynı
-  anahtarları içermek zorunda (tip ve test bunu zorlar).
+- Kullanıcıya görünen her metin `src/renderer/src/i18n/tr.ts` anahtarıdır; `en.ts` ve `de.ts` aynı
+  anahtarları içermek zorunda (tip ve test bunu zorlar). İçerik metinleri için yukarıdaki katalog.
 - Yorumlar Türkçe; tanımlayıcılar İngilizce.
 - Test kimlikleri `data-testid`; e2e testleri bunlara dayanır.
 - Satranç bilgisi içeren her içerik (kitap satırları, repertuvar, drill) chess.js ile

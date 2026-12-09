@@ -1,12 +1,13 @@
 import { enAbout } from './parts/about'
+import { enExtra } from './parts/enExtra'
+import { enMisc } from './parts/misc'
 import { enProfile } from './parts/profile'
 import { enReview } from './parts/review'
 import type { TKey } from './tr'
 
-// İngilizce çeviri isteğe bağlı: eksik anahtarlar Türkçeye düşer (kullanıcı kararı: yeni metinler yalnızca Türkçe).
-export const en: Partial<Record<TKey, string>> = {
-  'app.tagline': 'Offline chess training',
-  'app.offlineShort': 'offline',
+// İngilizce sözlük: tr.ts'nin bütün anahtarlarını içermek zorundadır (tip ve test denetler).
+export const en: Record<TKey, string> = {
+  'app.tagline': 'Chess training and play',
   'common.close': 'Close',
   'common.soon': 'Soon',
   'common.yes': 'Yes',
@@ -44,7 +45,6 @@ export const en: Partial<Record<TKey, string>> = {
   'home.recentGames': 'Recent games',
   'home.noGames': 'No games yet. Play your first one!',
   'home.roadmap': 'Coming soon',
-  'home.offline': 'Fully offline — no internet needed',
 
   'play.title': 'Play',
   'play.vsBot': 'Vs bot',
@@ -103,7 +103,7 @@ export const en: Partial<Record<TKey, string>> = {
   'play.newGame': 'New game',
   'play.rematch': 'Rematch',
   'play.review': 'Review game',
-  'play.reviewSoon': 'Game Review arrives in Phase 3. Your game has been saved as PGN.',
+  'play.reviewSoon': 'Game analysis arrives in a later version. Your game has been saved as PGN.',
   'play.savePgn': 'Save PGN',
   'play.copyPgn': 'Copy PGN',
   'play.copied': 'PGN copied to clipboard.',
@@ -161,9 +161,6 @@ export const en: Partial<Record<TKey, string>> = {
   'settings.about': 'About',
   'settings.version': 'Version',
   'settings.dataFolder': 'Data folder',
-  'settings.offlineStatus': 'Offline status',
-  'settings.blockedNone': 'No outside network request was made this session',
-  'settings.blockedSome': '{n} outside network requests were blocked',
   'settings.engine': 'Engine',
   'settings.license': 'Hamle is free software (GPL-3.0-or-later) and uses the Stockfish chess engine.',
   'board.green': 'Green',
@@ -181,8 +178,8 @@ export const en: Partial<Record<TKey, string>> = {
   'puz.mode.ratedDesc': 'Puzzles picked for your rating; your rating changes as you solve.',
   'puz.mode.themes': 'Train by theme',
   'puz.mode.themesDesc': 'Forks, pins, mating patterns… Pick any theme or opening.',
-  'puz.mode.rush3': 'Puzzle Rush · 3 min',
-  'puz.mode.rush5': 'Puzzle Rush · 5 min',
+  'puz.mode.rush3': 'Puzzle Sprint · 3 min',
+  'puz.mode.rush5': 'Puzzle Sprint · 5 min',
   'puz.mode.rushDesc': 'Solve as many as you can before time runs out or you make 3 mistakes. Puzzles get harder.',
   'puz.mode.survival': 'Survival',
   'puz.mode.survivalDesc': 'No clock, 3 lives. Puzzles keep getting harder.',
@@ -267,15 +264,17 @@ export const en: Partial<Record<TKey, string>> = {
   'coming.title': '{section} — coming soon',
   'coming.phase': 'Phase {n}',
   'coming.body': 'This section will be added in phase {n} of the development plan. Meanwhile you can use “Play”.',
-  'coming.puzzles': 'Rated puzzles, theme training, Puzzle Rush, Survival, daily puzzle and a review box for mistakes.',
+  'coming.puzzles': 'Rated puzzles, theme training, Puzzle Sprint, Survival, daily puzzle and a review box for mistakes.',
   'coming.lessons': 'Original lessons in four levels from 0 to 1500+, interactive boards, exercises and quizzes.',
   'coming.openings': 'ECO opening explorer, White/Black repertoires, drilling and spaced repetition.',
   'coming.endgames': 'Basic mates, pawn endings, Lucena/Philidor and more — drills against Stockfish.',
-  'coming.analysis': 'Game Review: move classification, accuracy, evaluation graph and a free analysis board.',
+  'coming.analysis': 'Game analysis: move classification, accuracy, evaluation graph and a free analysis board.',
   'coming.library': 'Save, tag and search your games; import/export PGN.',
   'coming.insights': 'Rating graphs, your weaknesses, an automatic daily plan, streaks and badges.',
   'coming.tools': 'Coordinate trainer, vision drills, model games, glossary, board editor and focus mode.',
   ...enReview,
+  ...enExtra,
   ...enAbout,
-  ...enProfile
+  ...enProfile,
+  ...enMisc
 }

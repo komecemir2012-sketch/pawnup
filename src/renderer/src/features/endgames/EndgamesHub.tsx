@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { DRILL_GROUPS, ENDGAME_DRILLS } from '@shared/data/endgames'
+import { DRILL_GROUPS as DRILL_GROUPS_TR, ENDGAME_DRILLS as ENDGAME_DRILLS_TR } from '@shared/data/endgames'
 import { drillKey, type DrillProgress } from '@shared/endgame'
 import { Icon } from '@/components/Icon'
-import { useT } from '@/i18n'
+import { useLocalized, useT } from '@/i18n'
 import { api } from '@/lib/api'
 
 /** Oyun sonu alıştırmaları listesi (gruplu), kayıtlı sonuçlarla. */
 export function EndgamesHub(): React.JSX.Element {
   const t = useT()
+  const ENDGAME_DRILLS = useLocalized(ENDGAME_DRILLS_TR)
+  const DRILL_GROUPS = useLocalized(DRILL_GROUPS_TR)
   const nav = useNavigate()
   const [progress, setProgress] = useState<Record<string, DrillProgress | undefined> | null>(null)
 

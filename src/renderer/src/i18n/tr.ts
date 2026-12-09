@@ -1,4 +1,5 @@
 import { trAbout } from './parts/about'
+import { trMisc } from './parts/misc'
 import { trProfile } from './parts/profile'
 import { trInsights } from './parts/insights'
 import { trLessons } from './parts/lessons'
@@ -10,8 +11,7 @@ import { trUpdate } from './parts/update'
 // Türkçe (varsayılan) sözlük. Yeni metin eklerken önce buraya, sonra en.ts'e ekleyin —
 // en.ts bu dosyanın tüm anahtarlarını içermek zorundadır (TypeScript denetler).
 export const tr = {
-  'app.tagline': 'Çevrimdışı satranç eğitimi',
-  'app.offlineShort': 'çevrimdışı',
+  'app.tagline': 'Satranç eğitimi ve oyunu',
   'common.close': 'Kapat',
   'common.soon': 'Yakında',
   'common.yes': 'Evet',
@@ -49,7 +49,6 @@ export const tr = {
   'home.recentGames': 'Son oyunlar',
   'home.noGames': 'Henüz oyun yok. İlk oyununu oyna!',
   'home.roadmap': 'Yakında gelecek bölümler',
-  'home.offline': 'Tamamen çevrimdışı — internet gerekmez',
 
   'play.title': 'Oyna',
   'play.vsBot': 'Bota karşı',
@@ -108,7 +107,7 @@ export const tr = {
   'play.newGame': 'Yeni oyun',
   'play.rematch': 'Rövanş',
   'play.review': 'Oyunu incele',
-  'play.reviewSoon': 'Oyun analizi (Game Review) Aşama 3’te gelecek. Oyunun PGN olarak kaydedildi.',
+  'play.reviewSoon': 'Oyun incelemesi sonraki sürümde gelecek. Oyunun PGN olarak kaydedildi.',
   'play.savePgn': 'PGN kaydet',
   'play.copyPgn': 'PGN kopyala',
   'play.copied': 'PGN panoya kopyalandı.',
@@ -166,9 +165,6 @@ export const tr = {
   'settings.about': 'Hakkında',
   'settings.version': 'Sürüm',
   'settings.dataFolder': 'Veri klasörü',
-  'settings.offlineStatus': 'Çevrimdışı durumu',
-  'settings.blockedNone': 'Bu oturumda hiç dış ağ isteği yapılmadı',
-  'settings.blockedSome': '{n} dış ağ isteği engellendi',
   'settings.engine': 'Motor',
   'settings.license': 'Hamle özgür yazılımdır (GPL-3.0-or-later) ve Stockfish satranç motorunu kullanır.',
   'board.green': 'Yeşil',
@@ -186,10 +182,10 @@ export const tr = {
   'puz.mode.ratedDesc': 'Puanına göre seçilen bulmacalar; çözdükçe puanın değişir.',
   'puz.mode.themes': 'Tema çalış',
   'puz.mode.themesDesc': 'Çatal, açmaz, mat kalıpları… İstediğin temayı ya da açılışı seç.',
-  'puz.mode.rush3': 'Puzzle Rush · 3 dk',
-  'puz.mode.rush5': 'Puzzle Rush · 5 dk',
+  'puz.mode.rush3': 'Bulmaca Sprinti · 3 dk',
+  'puz.mode.rush5': 'Bulmaca Sprinti · 5 dk',
   'puz.mode.rushDesc': 'Süre bitene ya da 3 hata yapana kadar olabildiğince çok bulmaca çöz. Bulmacalar giderek zorlaşır.',
-  'puz.mode.survival': 'Survival',
+  'puz.mode.survival': 'Hayatta Kal',
   'puz.mode.survivalDesc': 'Süre yok, 3 hata hakkın var. Bulmacalar giderek zorlaşır.',
   'puz.mode.daily': 'Günün bulmacası',
   'puz.mode.dailyDesc': 'Her gün bir bulmaca: pazartesi en kolay, pazar en zor.',
@@ -272,11 +268,11 @@ export const tr = {
   'coming.title': '{section} — yakında',
   'coming.phase': 'Aşama {n}',
   'coming.body': 'Bu bölüm geliştirme planının {n}. aşamasında eklenecek. Şimdilik “Oyna” bölümünü kullanabilirsin.',
-  'coming.puzzles': 'Dereceli bulmacalar, tema çalışması, Puzzle Rush, Survival, günlük bulmaca ve yanlışları tekrar kutusu.',
+  'coming.puzzles': 'Dereceli bulmacalar, tema çalışması, Bulmaca Sprinti, Hayatta Kal, günlük bulmaca ve yanlışları tekrar kutusu.',
   'coming.lessons': '0’dan 1500+ seviyeye dört basamaklı özgün dersler, etkileşimli tahta, alıştırma ve mini sınavlar.',
   'coming.openings': 'ECO açılış gezgini, beyaz/siyah repertuvarlar, ezber ve aralıklı tekrar antrenmanı.',
   'coming.endgames': 'Temel matlar, piyon sonları, Lucena/Philidor ve daha fazlası — Stockfish’e karşı drill’ler.',
-  'coming.analysis': 'Game Review: hamle sınıflandırması, doğruluk, değerlendirme grafiği ve serbest analiz tahtası.',
+  'coming.analysis': 'Oyun incelemesi: hamle sınıflandırması, doğruluk, değerlendirme grafiği ve serbest analiz tahtası.',
   'coming.library': 'Oyunlarını kaydet, etiketle, ara; PGN içe/dışa aktar.',
   'coming.insights': 'Puan grafikleri, zayıf yönlerin, otomatik günlük antrenman planı, seri ve rozetler.',
   'coming.tools': 'Koordinat antrenörü, görüş alıştırmaları, model oyunlar, sözlük, tahta editörü ve odak modu.',
@@ -288,7 +284,8 @@ export const tr = {
   ...trPolish,
   ...trUpdate,
   ...trAbout,
-  ...trProfile
+  ...trProfile,
+  ...trMisc
 } as const
 
 export type TKey = keyof typeof tr

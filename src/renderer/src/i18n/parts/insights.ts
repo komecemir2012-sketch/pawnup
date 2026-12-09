@@ -56,7 +56,7 @@ export const trInsights = {
   'ins.phase.opening': 'Açılış',
   'ins.phase.middlegame': 'Orta oyun',
   'ins.phase.endgame': 'Oyun sonu',
-  'ins.phaseEmpty': 'Oyunlarını incelediğinde (Game Review) evre isabetlerin burada görünür.',
+  'ins.phaseEmpty': 'Oyunlarını incelediğinde evre isabetlerin burada görünür.',
   'ins.weakestPhase': 'En zayıf evren: {phase}.',
   'ins.byTime': 'Süre kontrolüne göre',
   'ins.col.time': 'Süre',

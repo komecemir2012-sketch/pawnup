@@ -5,7 +5,7 @@ import { openingName } from '@shared/openings'
 import { Icon } from '@/components/Icon'
 import { ConfirmDialog, Modal } from '@/components/Modal'
 import { useReviewQueue } from '@/features/review/reviewQueue'
-import { useLang, useT, type TKey } from '@/i18n'
+import { LOCALE, useLang, useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/store/toast'
 import { prepareImport } from './importPgn'
@@ -199,7 +199,7 @@ export function LibraryScreen(): React.JSX.Element {
                   </div>
                   <div className="muted small">
                     {[
-                      g.date ?? new Date(g.createdAt).toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-US'),
+                      g.date ?? new Date(g.createdAt).toLocaleDateString(LOCALE[lang]),
                       g.event,
                       g.opening ? `${g.eco ?? ''} ${openingName(g.opening, lang)}`.trim() : null,
                       t('lib.plies', { n: Math.ceil(g.plies / 2) })

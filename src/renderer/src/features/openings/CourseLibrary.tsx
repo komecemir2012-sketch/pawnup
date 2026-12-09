@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { COURSE_GROUPS, OPENING_COURSES, searchCourses, type CourseGroup, type OpeningCourse } from '@shared/data/courses'
+import { COURSE_GROUPS as COURSE_GROUPS_TR, OPENING_COURSES as OPENING_COURSES_TR, searchCourses, type CourseGroup, type OpeningCourse } from '@shared/data/courses'
 import { Icon } from '@/components/Icon'
-import { useT, type TKey } from '@/i18n'
+import { useLang, useLocalized, useT, type TKey } from '@/i18n'
 import { addPack } from './repStore'
 
 type ColorFilter = 'all' | 'w' | 'b'
@@ -15,17 +15,22 @@ type ColorFilter = 'all' | 'w' | 'b'
 export function CourseLibrary({ owned, ready }: { owned: Map<string, number>; ready: boolean }): React.JSX.Element {
   const t = useT()
   const nav = useNavigate()
+  const lang = useLang()
+  const OPENING_COURSES = useLocalized(OPENING_COURSES_TR)
+  const COURSE_GROUPS = useLocalized(COURSE_GROUPS_TR)
   const [query, setQuery] = useState('')
   const [color, setColor] = useState<ColorFilter>('all')
   const [group, setGroup] = useState<CourseGroup | 'all'>('all')
   const [busy, setBusy] = useState<string | null>(null)
 
   const results = useMemo(() => {
-    let list = searchCourses(OPENING_COURSES, query)
+    // Türkçe adla da aranabilsin: iki listedeki eşleşmeler birleştirilir
+    const hit = new Set([...searchCourses(OPENING_COURSES_TR, query), ...searchCourses(OPENING_COURSES, query)].map((c) => c.id))
+    let list = OPENING_COURSES.filter((c) => hit.has(c.id))
     if (color !== 'all') list = list.filter((c) => c.color === color)
     if (group !== 'all') list = list.filter((c) => c.group === group)
     return list
-  }, [query, color, group])
+  }, [query, color, group, OPENING_COURSES])
 
   const filtering = query.trim() !== '' || color !== 'all' || group !== 'all'
 
@@ -52,7 +57,7 @@ export function CourseLibrary({ owned, ready }: { owned: Map<string, number>; re
           <strong className="grow">{c.name}</strong>
           <span className="chip tiny mono">{c.eco}</span>
         </div>
-        <div className="muted tiny-text">{c.en}</div>
+        {(lang === 'tr' || c.en !== c.name) && <div className="muted tiny-text">{c.en}</div>}
         <p className="muted small">{c.desc}</p>
         <div className="row between gap">
           <span className="muted small">

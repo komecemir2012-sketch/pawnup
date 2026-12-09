@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useFmtSan } from '@/lib/notation'
 
 interface Props {
   moves: { san: string }[]
@@ -13,6 +14,7 @@ interface Props {
 /** "1. e4 e5" satırları; tıklanan hamlenin pozisyonuna gider. */
 export function MoveList({ moves, current, startTurn, startMoveNumber, onSelect, emptyText }: Props): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
+  const fmtSan = useFmtSan()
 
   useEffect(() => {
     const el = ref.current?.querySelector('.move.active')
@@ -40,7 +42,7 @@ export function MoveList({ moves, current, startTurn, startMoveNumber, onSelect,
   const cell = (m?: { san: string; ply: number }): React.JSX.Element =>
     m ? (
       <button className={`move ${m.ply === current ? 'active' : ''}`} onClick={() => onSelect(m.ply)}>
-        {m.san}
+        {fmtSan(m.san)}
       </button>
     ) : (
       <span className="move empty">{rows.length > 0 ? '…' : ''}</span>

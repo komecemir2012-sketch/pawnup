@@ -136,7 +136,7 @@ test('ECO gezgini: gezinme, arama ve açılıştan botla oynama', async () => {
   await page.getByTestId('explorer-search').fill('C50')
   await page.getByTestId('explorer-results').locator('button').first().click()
   await expect(page.getByTestId('explorer-name')).toContainText('C50')
-  await expect(page.getByTestId('explorer-line')).toContainText('3. Bc4')
+  await expect(page.getByTestId('explorer-line')).toContainText('3. Fc4')
   const ply = Number(await ex.getAttribute('data-ply'))
 
   await page.getByTestId('explorer-play-w').click()

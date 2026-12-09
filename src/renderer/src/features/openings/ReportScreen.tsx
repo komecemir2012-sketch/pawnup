@@ -10,6 +10,7 @@ import { userColorOf } from '@/features/review/reviewQueue'
 import { useLang, useT } from '@/i18n'
 import { api } from '@/lib/api'
 import { numbered } from './explorerIndex'
+import { fmtSan } from '@/lib/notation'
 
 interface GameRow {
   game: GameRecord
@@ -124,7 +125,7 @@ export function ReportScreen(): React.JSX.Element {
               ? t('op.devMe', { no: moveNo, played: d.played, expected: d.expected.join(', ') })
               : t('op.devOpponent', { no: moveNo, played: d.played })}
           </div>
-          <div className="muted small mono">{numbered(r.sans.slice(0, d.ply + 1))}</div>
+          <div className="muted small mono">{fmtSan(numbered(r.sans.slice(0, d.ply + 1)))}</div>
         </div>
         <div className="row gap">
           <button

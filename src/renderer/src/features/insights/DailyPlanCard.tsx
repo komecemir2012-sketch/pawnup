@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { dailyPlan, planMinutes, type PlanTask } from '@shared/insights'
 import { Icon, type IconName } from '@/components/Icon'
 import { themeName } from '@/features/puzzles/themes'
-import { useT } from '@/i18n'
+import { tc, useT } from '@/i18n'
 import { useSettings } from '@/store/settings'
 import type { StatsData } from './statsData'
 
@@ -31,7 +31,7 @@ export function DailyPlanCard({ data, compact }: { data: StatsData; compact?: bo
       case 'theme':
         return t('ins.plan.theme', { theme: themeName(task.theme ?? '', lang), n: task.count ?? 0 })
       case 'lesson':
-        return t('ins.plan.lesson', { title: data.nextLesson?.title ?? '' })
+        return t('ins.plan.lesson', { title: tc(data.nextLesson?.title ?? '') })
       case 'daily':
         return t('ins.plan.daily')
       case 'game':

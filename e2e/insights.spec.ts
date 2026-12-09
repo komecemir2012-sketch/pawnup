@@ -195,7 +195,7 @@ test('hamleyi tahmin et: tam isabet, motorla değerlendirilen farklı hamle, son
   await playUci(page, 'a2a3') // ustanın hamlesi değil: motor değerlendirir
   await expect(root).toHaveAttribute('data-state', 'shown', { timeout: 20_000 })
   await expect(page.getByTestId('guess-status')).toHaveAttribute('data-kind', /good|miss/)
-  await expect(page.getByTestId('guess-status')).toContainText('Nc3')
+  await expect(page.getByTestId('guess-status')).toContainText('Ac3')
   await page.getByTestId('guess-continue').click()
   for (const expected of ['f3e5', 'c4f7', 'c3d5']) {
     await expect(root).toHaveAttribute('data-expected', expected)

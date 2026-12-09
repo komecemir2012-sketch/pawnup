@@ -3,7 +3,8 @@ import { pickLanguage } from '@/i18n'
 import { api } from '@/lib/api'
 import { accounts, useAccount } from '@/store/account'
 
-export type Lang = 'tr' | 'en'
+export type { Lang } from '@shared/lang'
+import type { Lang } from '@shared/lang'
 export type BoardTheme = 'green' | 'brown' | 'blue' | 'gray' | 'purple' | 'rose' | 'walnut' | 'slate' | 'ice'
 export type PieceSetId = 'cburnett' | 'wood' | 'glyph' | 'letter'
 export type ReviewDepth = 'fast' | 'normal' | 'deep'
@@ -14,6 +15,8 @@ export interface Settings {
   theme: 'dark' | 'light'
   boardTheme: BoardTheme
   pieceSet: PieceSetId
+  /** Hamle gösterimi: dile göre harfler (Af3 / Nf3 / Sf3) ya da taş simgeleri (♘f3) */
+  notation: 'letters' | 'figurine'
   showCoordinates: boolean
   showLegalMoves: boolean
   /** 0 = kapalı */
@@ -34,6 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
   boardTheme: 'green',
   pieceSet: 'cburnett',
+  notation: 'letters',
   showCoordinates: true,
   showLegalMoves: true,
   animationMs: 200,
@@ -75,6 +79,7 @@ export const useSettings = create<SettingsStore>((set) => ({
     // bilinmeyen seçenek (ör. daha yeni bir sürümün yedeği) varsayılana döner
     if (!BOARD_THEMES.includes(merged.boardTheme)) merged.boardTheme = DEFAULT_SETTINGS.boardTheme
     if (!PIECE_SETS.includes(merged.pieceSet)) merged.pieceSet = DEFAULT_SETTINGS.pieceSet
+    if (merged.notation !== 'letters' && merged.notation !== 'figurine') merged.notation = DEFAULT_SETTINGS.notation
     if (merged.theme !== 'dark' && merged.theme !== 'light') merged.theme = DEFAULT_SETTINGS.theme
     set({ ...merged, loaded: true })
   },

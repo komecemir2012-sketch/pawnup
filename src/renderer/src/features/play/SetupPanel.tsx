@@ -6,7 +6,7 @@ import { isValidFen } from '@/chess/rules'
 import { TIME_CONTROLS, tcLabel } from '@/chess/timeControls'
 import { ELO_MAX, ELO_MIN, levelKey } from '@/engine/calibration'
 import { CUSTOM_BOT_ID, customBot, getPersonality, PERSONALITIES } from '@/engine/personalities'
-import { useLang, useT } from '@/i18n'
+import { botName, useLang, useT } from '@/i18n'
 import { useSettings } from '@/store/settings'
 import { useOpeningStart } from '@/features/openings/playFrom'
 import { usePlay } from './playStore'
@@ -82,7 +82,7 @@ export function SetupPanel(): React.JSX.Element {
               <BotAvatar bot={bot} size={64} />
               <div>
                 <div className="bot-hero-name" data-testid="bot-hero-name">
-                  {bot.name}
+                  {botName(bot, t)}
                 </div>
                 <div className="bot-hero-tag">
                   {bot.elo} ELO · {t(levelKey(bot.elo))}
@@ -98,7 +98,7 @@ export function SetupPanel(): React.JSX.Element {
                   key={p.id}
                   className={`bot-tile ${d.botId === p.id ? 'selected' : ''}`}
                   onClick={() => d.update({ botId: p.id })}
-                  title={`${p.name} · ${p.elo} ELO`}
+                  title={`${botName(p, t)} · ${p.elo} ELO`}
                   data-testid={`bot-${p.id}`}
                 >
                   <BotAvatar bot={p} size={40} />

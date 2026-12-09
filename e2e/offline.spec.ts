@@ -81,7 +81,7 @@ test('tüm ekranlar internetsiz açılır', async () => {
     await expect(page.getByTestId(screen)).toBeVisible()
   }
   await page.getByTestId('nav-settings').click()
-  await expect(page.getByTestId('offline-status')).toBeVisible()
+  await expect(page.getByTestId('open-about')).toBeVisible()
   await page.getByTestId('nav-play').click()
   await expect(page.getByTestId('start-game')).toBeVisible()
   await expect(page.locator('.cg-wrap piece')).toHaveCount(32)

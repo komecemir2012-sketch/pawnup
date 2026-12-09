@@ -17,7 +17,7 @@ import {
   type MoveTree
 } from '@shared/moveTree'
 import { detectOpening, openingAt, openingName } from '@shared/openings'
-import { parsePgn, splitPgn } from '@shared/pgn'
+import { parsePgn, PgnError, splitPgn } from '@shared/pgn'
 import type { GameResult } from '@shared/api'
 import { Board } from '@/components/Board'
 import { EvalBar } from '@/components/EvalBar'
@@ -33,6 +33,7 @@ import { useSettings } from '@/store/settings'
 import { toast } from '@/store/toast'
 import { TreeView } from './TreeView'
 import { useEngineLines } from './useEngineLines'
+import { fmtSan } from '@/lib/notation'
 
 const EVAL_W = 26
 const RESULTS: GameResult[] = ['1-0', '0-1', '1/2-1/2', '*']
@@ -187,7 +188,7 @@ export function AnalysisScreen(): React.JSX.Element {
       setLoadText('')
       setLoadError(null)
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : String(e))
+      setLoadError(e instanceof PgnError ? (e.token ? t('pgn.invalid', { token: e.token }) : t('pgn.invalidGeneric')) : e instanceof Error ? e.message : String(e))
     }
   }
 
@@ -288,7 +289,7 @@ export function AnalysisScreen(): React.JSX.Element {
                       <span className={`eval-chip ${l.score.type === 'mate' ? 'mate' : ''} ${formatScore(l.score).startsWith('-') ? 'neg' : ''}`}>
                         {formatScore(l.score)}
                       </span>
-                      <span className="line-moves">{lineText(fenBefore, l.san)}</span>
+                      <span className="line-moves">{fmtSan(lineText(fenBefore, l.san))}</span>
                     </button>
                   ))
                 )}

@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { searchGlossary } from '@shared/data/glossary'
 import { Icon } from '@/components/Icon'
-import { useT } from '@/i18n'
+import { useLang, useT } from '@/i18n'
 
 /** Satranç terimleri sözlüğü: Türkçe/İngilizce arama. */
 export function GlossaryScreen(): React.JSX.Element {
   const t = useT()
+  const lang = useLang()
   const [query, setQuery] = useState('')
-  const items = useMemo(() => searchGlossary(query), [query])
+  const items = useMemo(() => searchGlossary(query, lang), [query, lang])
   return (
     <div className="page" data-testid="glossary-screen" data-count={items.length}>
       <header className="page-head">
@@ -30,7 +31,7 @@ export function GlossaryScreen(): React.JSX.Element {
         {items.map((g) => (
           <div key={g.term} className="gloss-item" data-testid="gloss-item">
             <dt>
-              {g.term} <span className="muted small">· {g.en}</span>
+              {g.term} {g.en !== g.term && <span className="muted small">· {g.en}</span>}
             </dt>
             <dd>{g.def}</dd>
           </div>

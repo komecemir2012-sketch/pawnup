@@ -1,3 +1,5 @@
+import type { Lang } from '../lang'
+import { localize } from '../i18n/content'
 /** Satranç terimleri sözlüğü (özgün Türkçe tanımlar, İngilizce karşılıklarıyla). */
 export interface GlossaryTerm {
   term: string
@@ -12,7 +14,7 @@ const TERMS: GlossaryTerm[] = [
   { term: 'Açılış', en: 'Opening', def: 'Oyunun ilk evresi: taşlar geliştirilir, merkez için savaşılır ve şah güvene alınır.' },
   { term: 'Açmaz', en: 'Pin', def: 'Bir taşın, arkasındaki daha değerli taş açığa çıkacağı için oynayamaması ya da oynamaması gerekmesi.' },
   { term: 'Aktif taş', en: 'Active piece', def: 'Çok kareyi kontrol eden, oyuna katılan taş. Pasif taşın tersidir.' },
-  { term: 'Aralıklı tekrar', en: 'Spaced repetition', def: 'Bilgiyi unutmak üzereyken yeniden sorarak kalıcı hale getiren çalışma yöntemi. Hamle’de tekrar kutuları bununla çalışır.' },
+  { term: 'Aralıklı tekrar', en: 'Spaced repetition', def: 'Bilgiyi unutmak üzereyken yeniden sorarak kalıcı hale getiren çalışma yöntemi. Bu uygulamada tekrar kutuları bununla çalışır.' },
   { term: 'Arka sıra matı', en: 'Back-rank mate', def: 'Kendi piyonlarının arkasına sıkışmış şahın son yatayda kale ya da vezirle mat edilmesi.' },
   { term: 'Askıda taş', en: 'Hanging piece', def: 'Hiçbir taşın korumadığı ve bedavaya alınabilecek taş.' },
   { term: 'At çatalı', en: 'Knight fork', def: 'Atın aynı anda iki ya da daha fazla taşa saldırması. Saldırılan taşlar ata karşılık veremez.' },
@@ -25,7 +27,7 @@ const TERMS: GlossaryTerm[] = [
   { term: 'Değişim', en: 'Exchange', def: 'Eşit değerde taşların karşılıklı alınması. “Kalite” ise kaleye karşı hafif taş demektir.' },
   { term: 'Dış geçer piyon', en: 'Outside passed pawn', def: 'Diğer piyonlardan uzak kanattaki geçer piyon. Rakip şahı oyalar ve piyon sonlarında büyük avantajdır.' },
   { term: 'ECO', en: 'ECO code', def: 'Açılışları A00–E99 arasında sınıflandıran kod sistemi.' },
-  { term: 'ELO', en: 'Elo rating', def: 'Oyuncu gücünü sayıyla gösteren puan sistemi. Hamle’de puanın Glicko-2 yöntemiyle hesaplanır.' },
+  { term: 'ELO', en: 'Elo rating', def: 'Oyuncu gücünü sayıyla gösteren puan sistemi. Bu uygulamada puanın Glicko-2 yöntemiyle hesaplanır.' },
   { term: 'En passant', en: 'En passant', def: '“Geçerken alma”: iki kare ilerleyip yanına gelen piyonu, hemen sonraki hamlede tek kare ilerlemiş gibi almak.' },
   { term: 'Feda', en: 'Sacrifice', def: 'Daha büyük bir kazanç (mat, saldırı, konum) için bilerek malzeme vermek.' },
   { term: 'FEN', en: 'FEN', def: 'Bir pozisyonu tek satırda yazan gösterim: taşların yeri, sıra, rok hakları ve hamle sayaçları.' },
@@ -50,7 +52,7 @@ const TERMS: GlossaryTerm[] = [
   { term: 'Orta oyun', en: 'Middlegame', def: 'Açılıştan sonra gelen, planların ve taktiklerin belirleyici olduğu evre.' },
   { term: 'Oyun sonu', en: 'Endgame', def: 'Az taşın kaldığı evre. Şah etkin bir taşa dönüşür, piyon terfisi ana hedef olur.' },
   { term: 'Pat', en: 'Stalemate', def: 'Sırası gelen tarafın şahı tehdit altında değil ama yapabileceği yasal hamle yok: oyun berabere.' },
-  { term: 'PGN', en: 'PGN', def: 'Oyunları hamle hamle kaydeden metin biçimi. Hamle’de oyunlar PGN olarak saklanır ve aktarılır.' },
+  { term: 'PGN', en: 'PGN', def: 'Oyunları hamle hamle kaydeden metin biçimi. Bu uygulamada oyunlar PGN olarak saklanır ve aktarılır.' },
   { term: 'Philidor pozisyonu', en: 'Philidor position', def: 'Kale sonunda piyon geride olan tarafın 6. yatayı tutarak berabere yaptığı temel savunma.' },
   { term: 'Piyon zinciri', en: 'Pawn chain', def: 'Çapraz dizilip birbirini koruyan piyonlar. Zincire tabanından saldırılır.' },
   { term: 'Profilaksi', en: 'Prophylaxis', def: 'Rakibin planını daha başlamadan engelleyen önlem hamlesi.' },
@@ -75,10 +77,22 @@ export const GLOSSARY: GlossaryTerm[] = [...TERMS].sort((a, b) => a.term.localeC
 const fold = (s: string): string => s.toLocaleLowerCase('tr')
 
 /** Terim, İngilizce karşılık ya da tanımda arama. */
-export function searchGlossary(query: string): GlossaryTerm[] {
+/** Sözlüğü seçili dilde döndürür (terim + tanım çevrilir, terime göre sıralanır). */
+export function glossaryFor(lang: Lang): GlossaryTerm[] {
+  if (lang === 'tr') return GLOSSARY
+  const cached = byLang.get(lang)
+  if (cached) return cached
+  const out = localize(GLOSSARY, lang, ['term', 'def']).slice().sort((a, b) => a.term.localeCompare(b.term, lang))
+  byLang.set(lang, out)
+  return out
+}
+const byLang = new Map<Lang, GlossaryTerm[]>()
+
+export function searchGlossary(query: string, lang: Lang = 'tr'): GlossaryTerm[] {
+  const list = glossaryFor(lang)
   const q = fold(query.trim())
-  if (!q) return GLOSSARY
-  const starts = GLOSSARY.filter((t) => fold(t.term).startsWith(q) || fold(t.en).startsWith(q))
-  const rest = GLOSSARY.filter((t) => !starts.includes(t) && (fold(t.term).includes(q) || fold(t.en).includes(q) || fold(t.def).includes(q)))
+  if (!q) return list
+  const starts = list.filter((t) => fold(t.term).startsWith(q) || fold(t.en).startsWith(q))
+  const rest = list.filter((t) => !starts.includes(t) && (fold(t.term).includes(q) || fold(t.en).includes(q) || fold(t.def).includes(q)))
   return [...starts, ...rest]
 }

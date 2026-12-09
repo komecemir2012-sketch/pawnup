@@ -11,7 +11,7 @@ import { materialInfo } from '@/chess/rules'
 import { CUSTOM_BOT_ID, customBot, getPersonality } from '@/engine/personalities'
 import { isProvisional } from '@shared/rating/glicko2'
 import { Icon } from '@/components/Icon'
-import { useT } from '@/i18n'
+import { botName, useT } from '@/i18n'
 import { useProfile } from '@/store/profile'
 import { useSettings } from '@/store/settings'
 import { GameOverModal } from './GameOverModal'
@@ -174,7 +174,7 @@ export function PlayScreen(): React.JSX.Element {
   } => {
     if (mode === 'bot' && bot) {
       if (side === userSide) return { name: playerName, rating: userRating, avatar: <UserAvatar name={playerName} /> }
-      return { name: bot.name, rating: bot.elo, avatar: <BotAvatar bot={bot} /> }
+      return { name: botName(bot, t), rating: bot.elo, avatar: <BotAvatar bot={bot} /> }
     }
     const name =
       side === 'w'

@@ -9,12 +9,13 @@ import { Icon } from '@/components/Icon'
 import { Modal } from '@/components/Modal'
 import { useBoardSize } from '@/features/play/hooks'
 import { destsOf } from '@/features/review/line'
-import { useLang, useT } from '@/i18n'
+import { tc, useLang, useT } from '@/i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/store/toast'
 import { explorerChildren, numbered, openingOfPath, replay, searchOpenings } from './explorerIndex'
 import { prepareOpeningGame } from './playFrom'
 import { saveTree } from './repStore'
+import { fmtSan } from '@/lib/notation'
 
 /** ECO gezgini: açılış ağacında hamle hamle gezinme, ada/koda göre arama. */
 export function ExplorerScreen(): React.JSX.Element {
@@ -57,7 +58,7 @@ export function ExplorerScreen(): React.JSX.Element {
     if (addLine(tree, path) === null) return
     await saveTree(rep, tree)
     setAddOpen(false)
-    toast(t('op.addedTo', { name: rep.name }), 'success')
+    toast(t('op.addedTo', { name: tc(rep.name) }), 'success')
   }
 
   return (
@@ -118,7 +119,7 @@ export function ExplorerScreen(): React.JSX.Element {
                 <div className="explorer-current">
                   <strong data-testid="explorer-name">{label}</strong>
                   <div className="muted small mono" data-testid="explorer-line">
-                    {sans.length ? numbered(sans) : '—'}
+                    {sans.length ? fmtSan(numbered(sans)) : '—'}
                   </div>
                 </div>
                 <div className="nav-row">
@@ -135,7 +136,7 @@ export function ExplorerScreen(): React.JSX.Element {
                   {children.length === 0 && <p className="muted small">{t('op.outOfBook')}</p>}
                   {children.map((c) => (
                     <button key={c.uci} className="explorer-row" onClick={() => setPath([...path, c.uci])} data-testid={`explorer-move-${c.uci}`}>
-                      <span className="san">{numbered([c.san], path.length)}</span>
+                      <span className="san">{fmtSan(numbered([c.san], path.length))}</span>
                       <span className="grow muted small">{c.entry ? `${c.entry.eco} ${openingName(c.entry.name, lang)}` : ''}</span>
                       <span className="muted small mono">{c.count}</span>
                     </button>
@@ -184,7 +185,7 @@ export function ExplorerScreen(): React.JSX.Element {
             {(reps ?? []).map((r) => (
               <button key={r.id} className="explorer-row" onClick={() => void addTo(r)} data-testid={`explorer-add-${r.id}`}>
                 <span className={`color-dot ${r.color}`} />
-                <span className="grow">{r.name}</span>
+                <span className="grow">{tc(r.name)}</span>
               </button>
             ))}
           </div>

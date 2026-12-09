@@ -6,7 +6,7 @@ import { createTree } from '@shared/moveTree'
 import { repertoireToPgn, repLines, repStats, treeFromPgn } from '@shared/repertoire'
 import { Icon } from '@/components/Icon'
 import { Modal } from '@/components/Modal'
-import { useT } from '@/i18n'
+import { tc, useT } from '@/i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/store/toast'
 import { CourseLibrary } from './CourseLibrary'
@@ -115,7 +115,7 @@ export function OpeningsHub(): React.JSX.Element {
           <button key={r.rep.id} className="card action rep-card" onClick={() => nav(`/openings/rep/${r.rep.id}`)} data-testid={`rep-${r.rep.id}`}>
             <span className={`color-dot ${r.rep.color}`} />
             <div className="grow">
-              <div className="action-title">{r.rep.name}</div>
+              <div className="action-title">{tc(r.rep.name)}</div>
               <div className="muted small">{t('op.repStats', { lines: r.lines, moves: r.moves })}</div>
               <div className="muted small">{t('op.repProgress', { learned: r.learned, total: r.lines })}</div>
             </div>
@@ -132,10 +132,10 @@ export function OpeningsHub(): React.JSX.Element {
           <div key={p.id} className="card pack-card" data-testid={`pack-${p.id}`}>
             <div className="row gap">
               <span className={`color-dot ${p.color}`} />
-              <strong className="grow">{p.name}</strong>
+              <strong className="grow">{tc(p.name)}</strong>
               <span className="chip tiny">{p.level}</span>
             </div>
-            <p className="muted small">{p.desc}</p>
+            <p className="muted small">{tc(p.desc)}</p>
             <div className="row between">
               <span className="muted small">{t('op.packLines', { n: p.lines.length })}</span>
               {ownedPacks.has(p.id) ? (

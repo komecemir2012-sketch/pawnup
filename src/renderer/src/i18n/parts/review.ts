@@ -162,7 +162,7 @@ export const enReview: Record<keyof typeof trReview, string> = {
   'piece.r': 'rook',
   'piece.q': 'queen',
 
-  'rev.title': 'Game Review',
+  'rev.title': 'Game analysis',
   'rev.notFound': 'Game not found. Pick another game from the library.',
   'rev.queued': 'Queued…',
   'rev.analyzing': 'The engine is reviewing the game…',

@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { winPercent, type EngineScore } from '@shared/evaluation'
 import { MOVE_SYMBOL, type MoveClass, type MoveReview } from '@shared/review'
 import { useT, type TKey } from '@/i18n'
+import { fmtSan } from '@/lib/notation'
 
 export const classLabel = (cls: MoveClass): TKey => `rev.cls.${cls}` as TKey
 
@@ -157,7 +158,7 @@ export function ReviewMoveList({
                 data-testid={`review-move-${c}`}
               >
                 {moves?.[c] && <ClassBadge cls={moves[c].cls} size={16} />}
-                {sans[c]}
+                {fmtSan(sans[c])}
               </button>
             )
           )}

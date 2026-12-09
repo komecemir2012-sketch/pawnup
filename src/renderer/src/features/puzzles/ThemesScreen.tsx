@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '@/components/Icon'
-import { useLang, useT, type TKey } from '@/i18n'
+import { LOCALE, useLang, useT, type TKey } from '@/i18n'
 import { NoPuzzleData, PanelHead } from './PuzzleLayout'
 import { usePuzzleMeta } from './puzzleStore'
 import { THEME_GROUPS, openingName, themeDesc, themeGroup, themeName, type ThemeGroup } from './themes'
@@ -66,7 +66,7 @@ export function ThemesScreen(): React.JSX.Element {
                       data-testid={`theme-${th.name}`}
                     >
                       <strong>{themeName(th.name, lang)}</strong>
-                      <span className="muted small">{th.count.toLocaleString()}</span>
+                      <span className="muted small">{th.count.toLocaleString(LOCALE[lang])}</span>
                     </button>
                   ))}
                 </div>
@@ -96,7 +96,7 @@ export function ThemesScreen(): React.JSX.Element {
                 data-testid={`opening-${o.name}`}
               >
                 <span className="grow">{openingName(o.name)}</span>
-                <span className="muted small">{o.count.toLocaleString()}</span>
+                <span className="muted small">{o.count.toLocaleString(LOCALE[lang])}</span>
               </button>
             ))}
           </div>

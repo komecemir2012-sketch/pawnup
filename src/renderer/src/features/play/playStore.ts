@@ -19,7 +19,8 @@ import { humanDelayMs } from '@/engine/calibration'
 import { botAcceptsDraw, DRAW_OFFER_COOLDOWN_PLIES } from '@/engine/drawOffer'
 import { getAnalysisEngine, getPlayEngine } from '@/engine/engines'
 import { customBot, getPersonality, type BotPersonality } from '@/engine/personalities'
-import { getT } from '@/i18n'
+import { botName, getT, type TFunction } from '@/i18n'
+import { APP_META } from '@shared/appMeta'
 import { detectOpening } from '@shared/openings'
 import { describeThreat, HINT_LIMIT, nullMoveFen } from '@shared/threat'
 import { api } from '@/lib/api'
@@ -197,17 +198,17 @@ export const usePlay = create<PlayState>((set, get) => {
 
     const t = getT()
     const cfg = s.config
-    const userName = useSettings.getState().playerName || 'Oyuncu'
+    const userName = useSettings.getState().playerName || t('common.player')
     const bot = s.bot
-    const white = cfg.mode === 'bot' ? (s.userColor === 'w' ? userName : bot!.name) : cfg.whiteName
-    const black = cfg.mode === 'bot' ? (s.userColor === 'b' ? userName : bot!.name) : cfg.blackName
+    const white = cfg.mode === 'bot' ? (s.userColor === 'w' ? userName : botName(bot!, t)) : cfg.whiteName
+    const black = cfg.mode === 'bot' ? (s.userColor === 'b' ? userName : botName(bot!, t)) : cfg.blackName
     const before = useProfile.getState().ratings.game
     const userElo = Math.round(before.rating)
     const startFen = s.startFen === DEFAULT_POSITION ? null : s.startFen
     const opening = detectOpening(startFen, s.moves.map((m) => m.uci))
     const pgn = buildPgn(chess, {
-      Event: cfg.mode === 'bot' ? (cfg.rated ? 'Hamle — Dereceli' : 'Hamle — Antrenman') : 'Hamle — Arkadaş maçı',
-      Site: 'Hamle (çevrimdışı)',
+      Event: pgnEvent(cfg, t),
+      Site: 'Hamle',
       Date: pgnDate(),
       Round: '-',
       White: white,
@@ -241,7 +242,7 @@ export const usePlay = create<PlayState>((set, get) => {
         pgn,
         eco: opening?.eco ?? null,
         opening: opening?.name ?? null,
-        event: cfg.mode === 'bot' ? (cfg.rated ? 'Hamle — Dereceli' : 'Hamle — Antrenman') : 'Hamle — Arkadaş maçı',
+        event: pgnEvent(cfg, t),
         date: pgnDate()
       })
     } catch (e) {
@@ -436,10 +437,10 @@ export const usePlay = create<PlayState>((set, get) => {
       const ply = s.moves.length
       const accept = botAcceptsDraw({ evalCp, ply, phase: detectPhase(new Chess(fen), ply) })
       if (accept) {
-        toast(t('play.drawAccepted', { name: s.bot.name }), 'success')
+        toast(t('play.drawAccepted', { name: botName(s.bot, t) }), 'success')
         void finish(agreementOutcome())
       } else {
-        toast(t('play.drawDeclined', { name: s.bot.name }))
+        toast(t('play.drawDeclined', { name: botName(s.bot, t) }))
       }
     },
 
@@ -585,3 +586,8 @@ export function viewedLastMove(s: Pick<PlayState, 'viewPly' | 'moves'>): [string
 }
 
 export const DEFAULT_FEN = DEFAULT_POSITION
+
+function pgnEvent(cfg: { mode: string; rated?: boolean }, t: TFunction): string {
+  const key = cfg.mode === 'bot' ? (cfg.rated ? 'pgn.event.rated' : 'pgn.event.training') : 'pgn.event.friend'
+  return t(key, { app: APP_META.name })
+}

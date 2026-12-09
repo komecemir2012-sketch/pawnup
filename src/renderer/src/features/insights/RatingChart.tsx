@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { downsample, type RatingPoint } from '@shared/insights'
+import { LOCALE, useLang } from '@/i18n'
 
 const W = 720
 const H = 220
@@ -12,6 +13,7 @@ const niceStep = (range: number): number => {
 
 /** Puanın zamana göre çizgi grafiği (SVG). Üzerine gelince o noktadaki puan ve tarih görünür. */
 export function RatingChart({ points }: { points: RatingPoint[] }): React.JSX.Element {
+  const lang = useLang()
   const pts = useMemo(() => downsample(points, 240), [points])
   const [hover, setHover] = useState<number | null>(null)
 
@@ -69,17 +71,17 @@ export function RatingChart({ points }: { points: RatingPoint[] }): React.JSX.El
       <path d={path} className="chart-line" />
       <circle cx={xy[xy.length - 1].x} cy={xy[xy.length - 1].y} r={4} className="chart-dot" />
       <text x={PAD.l} y={H - 6} className="chart-label">
-        {new Date(pts[0].t).toLocaleDateString()}
+        {new Date(pts[0].t).toLocaleDateString(LOCALE[lang])}
       </text>
       <text x={W - PAD.r} y={H - 6} textAnchor="end" className="chart-label">
-        {new Date(pts[pts.length - 1].t).toLocaleDateString()}
+        {new Date(pts[pts.length - 1].t).toLocaleDateString(LOCALE[lang])}
       </text>
       {h && (
         <g>
           <line x1={h.x} x2={h.x} y1={PAD.t} y2={H - PAD.b} className="chart-cursor" />
           <circle cx={h.x} cy={h.y} r={4} className="chart-dot" />
           <text x={Math.min(W - 90, Math.max(PAD.l + 40, h.x))} y={PAD.t + 12} textAnchor="middle" className="chart-tip">
-            {Math.round(h.p.rating)} · {new Date(h.p.t).toLocaleDateString()}
+            {Math.round(h.p.rating)} · {new Date(h.p.t).toLocaleDateString(LOCALE[lang])}
           </text>
         </g>
       )}

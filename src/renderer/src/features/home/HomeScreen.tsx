@@ -6,7 +6,7 @@ import { dailyPlan, planMinutes, type PlanTask } from '@shared/insights'
 import { Icon, type IconName } from '@/components/Icon'
 import { Sparkline } from '@/components/Sparkline'
 import { themeName } from '@/features/puzzles/themes'
-import { useT, type TKey } from '@/i18n'
+import { LOCALE, tc, type TKey, useT } from '@/i18n'
 import { api } from '@/lib/api'
 import { useProfile } from '@/store/profile'
 import { useSettings } from '@/store/settings'
@@ -36,7 +36,7 @@ export function HomeScreen(): React.JSX.Element {
       case 'theme':
         return t('ins.plan.theme', { theme: themeName(task.theme ?? '', lang), n: task.count ?? 0 })
       case 'lesson':
-        return t('ins.plan.lesson', { title: stats.data?.nextLesson?.title ?? '' })
+        return t('ins.plan.lesson', { title: tc(stats.data?.nextLesson?.title ?? '') })
       case 'daily':
       case 'game':
       case 'endgame':
@@ -78,12 +78,9 @@ export function HomeScreen(): React.JSX.Element {
     <div className="page">
       <header className="page-head">
         <div>
-          <div className="eyebrow">{new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-          <h1>{t('home.greeting', { name: name || 'Oyuncu' })}</h1>
+          <div className="eyebrow">{new Date().toLocaleDateString(LOCALE[lang], { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+          <h1>{t('home.greeting', { name: name || t('common.player') })}</h1>
           <p className="muted">{t('home.subtitle')}</p>
-        </div>
-        <div className="offline-badge">
-          <Icon name="wifiOff" size={16} /> {t('home.offline')}
         </div>
       </header>
 
@@ -167,7 +164,7 @@ export function HomeScreen(): React.JSX.Element {
                     <span className="muted small">
                       {t(`term.${g.termination}` as TKey)} · {g.timeControl === '-' ? '∞' : g.timeControl}
                     </span>
-                    <span className="muted small">{new Date(g.createdAt).toLocaleDateString()}</span>
+                    <span className="muted small">{new Date(g.createdAt).toLocaleDateString(LOCALE[lang])}</span>
                   </li>
                 )
               })}

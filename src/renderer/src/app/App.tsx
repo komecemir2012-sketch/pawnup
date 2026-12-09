@@ -121,8 +121,8 @@ function MainApp(): React.JSX.Element {
     toast(notice, 'success', 6000)
   }, [loaded])
   useEffect(() => {
-    applyPieceSet(pieceSet)
-  }, [pieceSet])
+    applyPieceSet(pieceSet, lang)
+  }, [pieceSet, lang])
   useEffect(() => {
     document.documentElement.lang = lang
   }, [lang])

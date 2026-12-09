@@ -1,6 +1,7 @@
 // Lichess bulmaca temalarının Türkçe/İngilizce adları ve kısa, özgün açıklamaları.
 // Listede olmayan bir tema gelirse adı otomatik üretilir (camelCase → kelimeler).
 import type { Lang } from '@/store/settings'
+import { THEMES_DE } from './themesDe'
 
 export type ThemeGroup = 'motif' | 'mate' | 'phase' | 'goal' | 'length' | 'source'
 
@@ -393,12 +394,14 @@ export function themeGroup(key: string): ThemeGroup {
 export function themeName(key: string, lang: Lang): string {
   const info = T[key]
   if (!info) return humanize(key)
+  if (lang === 'de') return THEMES_DE[key]?.[0] ?? info.en
   return lang === 'en' ? info.en : info.tr
 }
 
 export function themeDesc(key: string, lang: Lang): string | null {
   const info = T[key]
   if (!info) return null
+  if (lang === 'de') return THEMES_DE[key]?.[1] ?? info.descEn ?? null
   return (lang === 'en' ? info.descEn : info.descTr) ?? null
 }
 

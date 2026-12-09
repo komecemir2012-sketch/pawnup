@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { DailyPuzzle } from '@shared/puzzles'
-import { useLang, useT } from '@/i18n'
+import { LOCALE, useLang, useT } from '@/i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/store/toast'
 import { NoPuzzleData, PanelHead, PuzzleExplanation, PuzzleLayout, SolverStatus } from './PuzzleLayout'
@@ -39,7 +39,7 @@ export function DailyScreen(): React.JSX.Element {
 
   if (missing) return <NoPuzzleData />
 
-  const locale = lang === 'en' ? 'en-US' : 'tr-TR'
+  const locale = LOCALE[lang]
   const day = new Date().toLocaleDateString(locale, { weekday: 'long' })
   const done = solver.phase === 'done'
   const success = done ? !solver.failed : daily?.status === 'solved'

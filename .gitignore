@@ -11,3 +11,4 @@ resources/data/raw/
 *.log
 .DS_Store
 Thumbs.db
+resources/app.asar

@@ -21,7 +21,8 @@ import { Board } from '@/components/Board'
 import { Icon } from '@/components/Icon'
 import { useBoardSize } from '@/features/play/hooks'
 import { destsOf, uciKeys } from '@/features/review/line'
-import { useT } from '@/i18n'
+import { localize, tx } from '@shared/i18n/content'
+import { useLang, useLocalized, useT } from '@/i18n'
 import { api } from '@/lib/api'
 import { playSound } from '@/lib/sound'
 import { loadLessonProgress } from './progress'
@@ -33,7 +34,7 @@ type StepState = 'info' | 'todo' | 'wait' | 'wrong' | 'solved' | 'failed'
 export function LessonScreen(): React.JSX.Element {
   const { id } = useParams()
   const t = useT()
-  const lesson = lessonById(id ?? '')
+  const lesson = useLocalized(lessonById(id ?? ''))
   if (!lesson) {
     return (
       <div className="page">
@@ -410,10 +411,11 @@ function Result({
 }): React.JSX.Element {
   const t = useT()
   const nav = useNavigate()
+  const lang = useLang()
   const pct = Math.round((outcome.correct / outcome.total) * 100)
   const passed = outcome.correct / outcome.total >= QUIZ_PASS
   const idx = LESSONS.findIndex((l) => l.id === lesson.id)
-  const next = LESSONS[idx + 1] ?? null
+  const next = localize(LESSONS[idx + 1] ?? null, lang)
 
   return (
     <div className="page narrow">
@@ -434,7 +436,7 @@ function Result({
             <span className="level-badge-icon">
               <Icon name="check" size={20} />
             </span>
-            <strong>{t('les.badgeWon', { name: outcome.badge })}</strong>
+            <strong>{t('les.badgeWon', { name: tx(outcome.badge, lang) })}</strong>
           </div>
         )}
         <div className="row gap wrap center">

@@ -55,7 +55,7 @@ export const trProfile = {
   'profile.deleted': 'Profil silindi'
 } as const
 
-type Dict = Partial<Record<keyof typeof trProfile, string>>
+type Dict = Record<keyof typeof trProfile, string>
 
 export const enProfile: Dict = {
   'gate.title': "Who's playing?",

@@ -13,7 +13,7 @@ import { Modal } from '@/components/Modal'
 import { TreeView } from '@/features/analysis/TreeView'
 import { useBoardSize } from '@/features/play/hooks'
 import { destsOf, uciKeys } from '@/features/review/line'
-import { useLang, useT } from '@/i18n'
+import { tc, useLang, useT } from '@/i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/store/toast'
 import { prepareOpeningGame } from './playFrom'
@@ -197,7 +197,7 @@ export function RepertoireScreen(): React.JSX.Element {
               <Icon name="prev" size={18} />
             </Link>
             <h2 className="grow" data-testid="rep-name">
-              <span className={`color-dot ${rep.color}`} /> {rep.name}
+              <span className={`color-dot ${rep.color}`} /> {tc(rep.name)}
             </h2>
           </div>
 
@@ -239,7 +239,7 @@ export function RepertoireScreen(): React.JSX.Element {
                 data-testid="rep-comment-input"
               />
             ) : (
-              <p className="small">{node.comment ?? <span className="muted">{isRoot ? t('op.rootHint') : t('op.noComment')}</span>}</p>
+              <p className="small">{node.comment ? tc(node.comment) : <span className="muted">{isRoot ? t('op.rootHint') : t('op.noComment')}</span>}</p>
             )}
           </div>
 
@@ -362,7 +362,7 @@ export function RepertoireScreen(): React.JSX.Element {
       )}
       {confirmDelete && (
         <Modal title={t('lib.delete')} onClose={() => setConfirmDelete(false)}>
-          <p>{t('op.confirmDelete', { name: rep.name })}</p>
+          <p>{t('op.confirmDelete', { name: tc(rep.name) })}</p>
           <div className="row gap end">
             <button className="btn" onClick={() => setConfirmDelete(false)}>
               {t('common.cancel')}

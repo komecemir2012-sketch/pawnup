@@ -11,6 +11,7 @@ import { api } from '@/lib/api'
 import { lineOf } from './line'
 import { ClassBadge, classLabel } from './ReviewParts'
 import { userColorOf } from './reviewQueue'
+import { fmtSan } from '@/lib/notation'
 
 export function toPuzzle(id: string, it: Pick<SelfTestItem, 'fen' | 'moves' | 'alts'>): PuzzleRecord {
   return { id, fen: it.fen, moves: it.moves, alts: it.alts, rating: 0, rd: 0, popularity: 0, plays: 0, themes: [], openings: [] }
@@ -84,7 +85,7 @@ export function SelfTestScreen(): React.JSX.Element {
               {solver.phase === 'done' && (
                 <>
                   <p className="small" data-testid="selftest-answer">
-                    {t('rev.selfTestAnswer', { best: played.bestSan ?? '—', played: played.san })}
+                    {t('rev.selfTestAnswer', { best: played.bestSan ? fmtSan(played.bestSan) : '—', played: fmtSan(played.san) })}
                   </p>
                   <button className="btn primary big" onClick={() => setIndex((i) => i + 1)} data-testid="selftest-next">
                     {index + 1 < items.length ? t('rev.nextQuestion') : t('rev.finish')} <Icon name="next" size={18} />

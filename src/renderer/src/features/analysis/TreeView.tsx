@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { MoveNode, MoveTree } from '@shared/moveTree'
+import { fmtSan } from '@/lib/notation'
 
 const NAG: Record<number, string> = { 1: '!', 2: '?', 3: '!!', 4: '??', 5: '!?', 6: '?!' }
 
@@ -9,7 +10,7 @@ function label(tree: MoveTree, n: MoveNode, force: boolean): string {
   const no = Number(p[5]) || 1
   const white = p[1] === 'w'
   const prefix = white ? `${no}. ` : force ? `${no}… ` : ''
-  return prefix + n.san + (n.nags ?? []).map((x) => NAG[x] ?? '').join('')
+  return prefix + fmtSan(n.san) + (n.nags ?? []).map((x) => NAG[x] ?? '').join('')
 }
 
 /** Varyasyon ağacı: ana hat akış hâlinde, varyasyonlar parantez içinde (ilk seviye ayrı satırda). */

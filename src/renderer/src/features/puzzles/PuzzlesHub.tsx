@@ -4,7 +4,7 @@ import { api } from '@/lib/api'
 import { useNavigate } from 'react-router-dom'
 import { isProvisional } from '@shared/rating/glicko2'
 import { Icon, type IconName } from '@/components/Icon'
-import { useT, type TKey } from '@/i18n'
+import { LOCALE, useLang, useT, type TKey } from '@/i18n'
 import { useProfile } from '@/store/profile'
 import { NoPuzzleData } from './PuzzleLayout'
 import { usePuzzleMeta } from './puzzleStore'
@@ -20,6 +20,7 @@ interface ModeCard {
 
 export function PuzzlesHub(): React.JSX.Element {
   const t = useT()
+  const lang = useLang()
   const nav = useNavigate()
   const rating = useProfile((s) => s.ratings.puzzle)
   const { status, stats, refresh } = usePuzzleMeta()
@@ -138,7 +139,7 @@ export function PuzzlesHub(): React.JSX.Element {
         ))}
       </div>
 
-      {status && <p className="muted small">{t('puz.count', { n: status.count.toLocaleString() })}</p>}
+      {status && <p className="muted small">{t('puz.count', { n: status.count.toLocaleString(LOCALE[lang]) })}</p>}
     </div>
   )
 }

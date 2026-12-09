@@ -21,14 +21,14 @@ import {
 import { Icon } from '@/components/Icon'
 import { Modal } from '@/components/Modal'
 import { themeName } from '@/features/puzzles/themes'
-import { useT } from '@/i18n'
+import { tx } from '@shared/i18n/content'
+import { LOCALE, useT } from '@/i18n'
 import { useSettings } from '@/store/settings'
 import { DailyPlanCard } from './DailyPlanCard'
 import { RatingChart } from './RatingChart'
 import { useStats } from './statsData'
 
 const signed = (n: number): string => (n > 0 ? `+${n}` : `${n}`)
-const WEEKDAYS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt']
 
 /** Galibiyet / beraberlik / mağlubiyet oranı çubuğu. */
 function WdlBar({ r }: { r: GameTally }): React.JSX.Element {
@@ -172,7 +172,7 @@ export function InsightsScreen(): React.JSX.Element {
               return (
                 <div key={d.day} className="week-bar" title={`${d.day}: ${total}`}>
                   <span className={isActiveDay(d) ? 'on' : ''} style={{ height: `${Math.max(8, (total / maxDay) * 100)}%` }} />
-                  <small>{WEEKDAYS[new Date(y, m - 1, dd).getDay()]}</small>
+                  <small>{new Date(y, m - 1, dd).toLocaleDateString(LOCALE[lang], { weekday: 'short' })}</small>
                 </div>
               )
             })}
@@ -344,13 +344,13 @@ export function InsightsScreen(): React.JSX.Element {
       </div>
       <div className="badge-grid" data-testid="ins-badges">
         {badges.map((b) => (
-          <div key={b.id} className={`level-badge ${b.earned ? 'earned' : ''}`} data-testid={`ach-${b.id}`} data-earned={b.earned ? '1' : '0'} title={b.desc}>
+          <div key={b.id} className={`level-badge ${b.earned ? 'earned' : ''}`} data-testid={`ach-${b.id}`} data-earned={b.earned ? '1' : '0'} title={tx(b.desc, lang)}>
             <span className="level-badge-icon">
               <Icon name={b.earned ? 'check' : 'target'} size={20} />
             </span>
             <div className="grow">
-              <strong>{b.name}</strong>
-              <div className="muted small">{b.desc}</div>
+              <strong>{tx(b.name, lang)}</strong>
+              <div className="muted small">{tx(b.desc, lang)}</div>
               {!b.earned && b.target > 1 && (
                 <div className="muted small">
                   {b.current}/{b.target}

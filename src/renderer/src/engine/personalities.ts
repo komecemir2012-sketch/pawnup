@@ -1,3 +1,4 @@
+import type { Lang } from '@shared/lang'
 import type { BookId } from './book'
 
 /**
@@ -64,7 +65,7 @@ export interface BotPersonality {
   /** insan benzeri bekleme çarpanı (1 = normal) */
   delayScale?: number
   /** kısa, nesnel oyun tarzı notu */
-  note: { tr: string; en: string }
+  note: Record<Lang, string>
 }
 
 /** Tüm botlar için tek, nötr avatar rengi. */
@@ -79,7 +80,7 @@ export const PERSONALITIES: readonly BotPersonality[] = [
     color: BOT_COLOR,
     style: { earlyQueen: 90, capture: 40, check: 25 },
     delayScale: 0.7,
-    note: { tr: 'Erken vezir çıkışı, sık taş kaybı', en: 'Early queen moves, frequent blunders' }
+    note: { tr: 'Erken vezir çıkışı, sık taş kaybı', en: 'Early queen moves, frequent blunders', de: 'Frühe Damenzüge, häufige Patzer' }
   },
   {
     id: 'pinar',
@@ -88,7 +89,7 @@ export const PERSONALITIES: readonly BotPersonality[] = [
     elo: 600,
     color: BOT_COLOR,
     style: { pawnCapture: 70, capture: 15 },
-    note: { tr: 'Piyon almaya öncelik verir', en: 'Prioritises winning pawns' }
+    note: { tr: 'Piyon almaya öncelik verir', en: 'Prioritises winning pawns', de: 'Schlägt bevorzugt Bauern' }
   },
   {
     id: 'ali',
@@ -97,7 +98,7 @@ export const PERSONALITIES: readonly BotPersonality[] = [
     elo: 800,
     color: BOT_COLOR,
     style: { check: 35, capture: 15, kingPressure: 10, retreat: -20 },
-    note: { tr: 'Saldırgan: şah ve hücum odaklı', en: 'Aggressive: checks and king attacks' }
+    note: { tr: 'Saldırgan: şah ve hücum odaklı', en: 'Aggressive: checks and king attacks', de: 'Aggressiv: Schachs und Königsangriff' }
   },
   {
     id: 'tuna',
@@ -106,7 +107,7 @@ export const PERSONALITIES: readonly BotPersonality[] = [
     elo: 1000,
     color: BOT_COLOR,
     style: { retreat: 12, kingShelter: 8, castle: 40, trade: 15, check: -5 },
-    note: { tr: 'Savunmacı: erken rok, değişim', en: 'Defensive: early castling, trades' }
+    note: { tr: 'Savunmacı: erken rok, değişim', en: 'Defensive: early castling, trades', de: 'Defensiv: frühe Rochade, Abtausch' }
   },
   {
     id: 'ece',
@@ -118,7 +119,7 @@ export const PERSONALITIES: readonly BotPersonality[] = [
     book: 'main',
     bookPlies: 16,
     eloShift: { opening: 500, middlegame: -100, endgame: -150 },
-    note: { tr: 'Açılışta güçlü, orta oyunda zayıf', en: 'Strong in the opening, weaker later' }
+    note: { tr: 'Açılışta güçlü, orta oyunda zayıf', en: 'Strong in the opening, weaker later', de: 'Stark in der Eröffnung, danach schwächer' }
   },
   {
     id: 'hakan',
@@ -128,7 +129,7 @@ export const PERSONALITIES: readonly BotPersonality[] = [
     color: BOT_COLOR,
     style: { capture: 12, check: 15, kingPressure: 5 },
     delayScale: 0.3,
-    note: { tr: 'Hızlı oynar, taktik odaklı', en: 'Fast, tactical' }
+    note: { tr: 'Hızlı oynar, taktik odaklı', en: 'Fast, tactical', de: 'Schnell, taktisch' }
   },
   {
     id: 'kerem',
@@ -138,7 +139,7 @@ export const PERSONALITIES: readonly BotPersonality[] = [
     color: BOT_COLOR,
     style: { trade: 20, kingShelter: 4 },
     eloShift: { opening: -100, middlegame: -150, endgame: 350 },
-    note: { tr: 'Oyun sonunda güçlü', en: 'Strong in the endgame' }
+    note: { tr: 'Oyun sonunda güçlü', en: 'Strong in the endgame', de: 'Stark im Endspiel' }
   },
   {
     id: 'selin',
@@ -149,7 +150,7 @@ export const PERSONALITIES: readonly BotPersonality[] = [
     style: { castle: 25, kingShelter: 5, pawnPush: -5 },
     book: 'main',
     bookPlies: 8,
-    note: { tr: 'Pozisyonel, sağlam yapı', en: 'Positional, solid structure' }
+    note: { tr: 'Pozisyonel, sağlam yapı', en: 'Positional, solid structure', de: 'Positionell, solide Struktur' }
   },
   {
     id: 'firat',
@@ -158,7 +159,7 @@ export const PERSONALITIES: readonly BotPersonality[] = [
     elo: 1600,
     color: BOT_COLOR,
     style: { check: 30, kingPressure: 14, capture: 5, retreat: -15, trade: -15 },
-    note: { tr: 'Saldırgan, materyal feda eder', en: 'Aggressive, sacrifices material' }
+    note: { tr: 'Saldırgan, materyal feda eder', en: 'Aggressive, sacrifices material', de: 'Aggressiv, opfert Material' }
   },
   {
     id: 'gizem',
@@ -169,7 +170,7 @@ export const PERSONALITIES: readonly BotPersonality[] = [
     style: { check: 20, kingPressure: 10, retreat: -10 },
     book: 'gambit',
     bookPlies: 14,
-    note: { tr: 'Gambit açılışları oynar', en: 'Plays gambit openings' }
+    note: { tr: 'Gambit açılışları oynar', en: 'Plays gambit openings', de: 'Spielt Gambit-Eröffnungen' }
   },
   {
     id: 'peri',
@@ -180,7 +181,7 @@ export const PERSONALITIES: readonly BotPersonality[] = [
     style: { castle: 10 },
     book: 'main',
     bookPlies: 20,
-    note: { tr: 'Klasik ilkeler, geniş açılış bilgisi', en: 'Classical principles, wide opening book' }
+    note: { tr: 'Klasik ilkeler, geniş açılış bilgisi', en: 'Classical principles, wide opening book', de: 'Klassische Prinzipien, breites Eröffnungswissen' }
   },
   {
     id: 'ugur',
@@ -191,7 +192,7 @@ export const PERSONALITIES: readonly BotPersonality[] = [
     style: {},
     book: 'main',
     bookPlies: 12,
-    note: { tr: 'Dengeli', en: 'Balanced' }
+    note: { tr: 'Dengeli', en: 'Balanced', de: 'Ausgewogen' }
   },
   {
     id: 'duvar',
@@ -201,7 +202,7 @@ export const PERSONALITIES: readonly BotPersonality[] = [
     color: BOT_COLOR,
     style: { retreat: 6, kingShelter: 6, trade: 12, castle: 20 },
     eloShift: { endgame: 150 },
-    note: { tr: 'Sağlam savunma, güçlü oyun sonu', en: 'Solid defence, strong endgame' }
+    note: { tr: 'Sağlam savunma, güçlü oyun sonu', en: 'Solid defence, strong endgame', de: 'Solide Verteidigung, starkes Endspiel' }
   },
   {
     id: 'bora',
@@ -212,7 +213,7 @@ export const PERSONALITIES: readonly BotPersonality[] = [
     style: {},
     book: 'main',
     bookPlies: 16,
-    note: { tr: 'Dengeli, derin hesap', en: 'Balanced, deep calculation' }
+    note: { tr: 'Dengeli, derin hesap', en: 'Balanced, deep calculation', de: 'Ausgewogen, tiefe Berechnung' }
   },
   {
     id: 'makine',
@@ -221,7 +222,7 @@ export const PERSONALITIES: readonly BotPersonality[] = [
     elo: 3000,
     color: BOT_COLOR,
     style: {},
-    note: { tr: 'Tam güç', en: 'Full strength' }
+    note: { tr: 'Tam güç', en: 'Full strength', de: 'Volle Stärke' }
   }
 ]
 
@@ -240,7 +241,7 @@ export function customBot(elo: number): BotPersonality {
     elo,
     color: BOT_COLOR,
     style: {},
-    note: { tr: 'Tarzsız, seçilen ELO gücünde', en: 'No particular style, at the chosen Elo' }
+    note: { tr: 'Tarzsız, seçilen ELO gücünde', en: 'No particular style, at the chosen Elo', de: 'Ohne besonderen Stil, in der gewählten Elo-Stärke' }
   }
 }
 

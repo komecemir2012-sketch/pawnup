@@ -26,6 +26,7 @@ import { toast } from '@/store/toast'
 import { lineOf, moveInfo, uciKeys } from './line'
 import { ClassBadge, classLabel, EvalGraph, ReviewMoveList, SquareBadge } from './ReviewParts'
 import { userColorOf, useReviewQueue } from './reviewQueue'
+import { fmtSan } from '@/lib/notation'
 
 const EVAL_W = 26
 const NAME_H = 34
@@ -47,7 +48,7 @@ export function moveExplanation(t: TFunction, m: MoveReview, label: string): str
     out.push(
       summaryText(t, {
         key: `rev.why.${m.reason ?? 'positional'}`,
-        params: { best: m.bestSan, piece: m.piece ?? '', mate: m.mateIn ?? 0, before: Math.round(m.winBefore), after: Math.round(m.winAfter) }
+        params: { best: fmtSan(m.bestSan), piece: m.piece ?? '', mate: m.mateIn ?? 0, before: Math.round(m.winBefore), after: Math.round(m.winAfter) }
       })
     )
   }

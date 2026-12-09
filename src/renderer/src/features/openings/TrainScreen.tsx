@@ -8,11 +8,12 @@ import { Board } from '@/components/Board'
 import { Icon } from '@/components/Icon'
 import { useBoardSize } from '@/features/play/hooks'
 import { destsOf, uciKeys } from '@/features/review/line'
-import { useT } from '@/i18n'
+import { tc, useT } from '@/i18n'
 import { api } from '@/lib/api'
 import { playSound } from '@/lib/sound'
 import { numbered } from './explorerIndex'
 import { deckOf, loadRep, type LoadedRep } from './repStore'
+import { fmtSan } from '@/lib/notation'
 
 type Mode = 'learn' | 'review' | 'quiz'
 const REPLY_MS = 450
@@ -233,7 +234,7 @@ function LineTrainer({ data, mode }: { data: LoadedRep; mode: 'learn' | 'review'
               line && (
                 <>
                   <div className="muted small mono" data-testid="train-line">
-                    {ply > 0 ? numbered(line.sans.slice(0, ply)) : '—'}
+                    {ply > 0 ? fmtSan(numbered(line.sans.slice(0, ply))) : '—'}
                   </div>
                   <div className={`status-box ${done ? 'ok' : wrong ? 'bad' : ''}`} data-testid="train-status">
                     {done
@@ -250,12 +251,12 @@ function LineTrainer({ data, mode }: { data: LoadedRep; mode: 'learn' | 'review'
                   </div>
                   {lastNode?.comment && (
                     <div className="review-explain" data-testid="train-comment">
-                      <p className="small">{lastNode.comment}</p>
+                      <p className="small">{tc(lastNode.comment)}</p>
                     </div>
                   )}
                   {ply <= (color === 'b' ? 1 : 0) && tree.nodes[tree.root].comment && (
                     <div className="review-explain" data-testid="train-intro">
-                      <p className="small">{tree.nodes[tree.root].comment}</p>
+                      <p className="small">{tc(tree.nodes[tree.root].comment ?? '')}</p>
                     </div>
                   )}
                   {!done && userTurn && mode === 'review' && !showArrow && (
@@ -403,9 +404,9 @@ function Quiz({ data }: { data: LoadedRep }): React.JSX.Element {
             ) : (
               q && (
                 <>
-                  <div className="muted small mono">{q.path.length ? numbered(q.path) : t('op.startPos')}</div>
+                  <div className="muted small mono">{q.path.length ? fmtSan(numbered(q.path)) : t('op.startPos')}</div>
                   <div className={`status-box ${answer === 'right' ? 'ok' : answer === 'wrong' ? 'bad' : ''}`} data-testid="quiz-status">
-                    {answer === 'right' ? t('op.quizRight') : answer === 'wrong' ? t('op.quizWrong', { move: answerSan }) : t('op.quizAsk')}
+                    {answer === 'right' ? t('op.quizRight') : answer === 'wrong' ? t('op.quizWrong', { move: fmtSan(answerSan) }) : t('op.quizAsk')}
                   </div>
                   {answer !== null && (
                     <button

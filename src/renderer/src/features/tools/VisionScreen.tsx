@@ -10,6 +10,7 @@ import { useT, type TKey } from '@/i18n'
 import { playSound } from '@/lib/sound'
 import { SquareGrid } from './SquareGrid'
 import { loadToolBest, saveToolScore } from './toolStore'
+import { fmtSan } from '@/lib/notation'
 
 type Mode = 'color' | 'follow'
 const ROUNDS: Record<Mode, number> = { color: 10, follow: 5 }
@@ -196,7 +197,7 @@ export function VisionScreen(): React.JSX.Element {
                   <>
                     <div className="muted small">{t('vis.followQ')}</div>
                     <div className="follow-moves mono" data-testid="vision-moves">
-                      {numbered(task.sans, startInfo)}
+                      {fmtSan(numbered(task.sans, startInfo))}
                     </div>
                     <div className="lesson-text">
                       <p>

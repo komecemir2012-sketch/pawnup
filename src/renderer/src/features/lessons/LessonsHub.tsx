@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { LESSONS, LEVEL_INFO } from '@shared/data/lessons'
+import { LESSONS as LESSONS_TR, LEVEL_INFO as LEVEL_INFO_TR } from '@shared/data/lessons'
 import { levelProgress, nextLesson, type Lesson, type LessonLevel } from '@shared/lessons'
 import { Icon } from '@/components/Icon'
-import { useT } from '@/i18n'
+import { useLocalized, useT } from '@/i18n'
 import { loadLessonProgress, type ProgressMap } from './progress'
 
 const LEVELS: LessonLevel[] = [1, 2, 3, 4]
@@ -13,6 +13,8 @@ const norm = (s: string): string => s.toLocaleLowerCase('tr')
 export function LessonsHub(): React.JSX.Element {
   const t = useT()
   const nav = useNavigate()
+  const LESSONS = useLocalized(LESSONS_TR)
+  const LEVEL_INFO = useLocalized(LEVEL_INFO_TR)
   const [progress, setProgress] = useState<ProgressMap | null>(null)
   const [view, setView] = useState<'path' | 'library'>('path')
   const [query, setQuery] = useState('')
@@ -29,7 +31,7 @@ export function LessonsHub(): React.JSX.Element {
   const filtered = useMemo(() => {
     const q = norm(query.trim())
     return LESSONS.filter((l) => (level === 0 || l.level === level) && (!q || norm(l.title + ' ' + l.summary).includes(q)))
-  }, [query, level])
+  }, [query, level, LESSONS])
 
   const card = (l: Lesson, order?: number): React.JSX.Element => {
     const pr = p[l.id]

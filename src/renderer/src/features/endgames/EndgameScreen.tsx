@@ -18,7 +18,7 @@ import { Icon } from '@/components/Icon'
 import { getAnalysisEngine } from '@/engine/engines'
 import { useBoardSize } from '@/features/play/hooks'
 import { destsOf, uciKeys } from '@/features/review/line'
-import { useT } from '@/i18n'
+import { useLocalized, useT } from '@/i18n'
 import { api } from '@/lib/api'
 import { playSound, soundForMove } from '@/lib/sound'
 
@@ -29,7 +29,7 @@ const MIN_REPLY_MS = 350
 export function EndgameScreen(): React.JSX.Element {
   const { id } = useParams()
   const t = useT()
-  const drill = drillById(id ?? '')
+  const drill = useLocalized(drillById(id ?? ''))
   if (!drill) {
     return (
       <div className="page">

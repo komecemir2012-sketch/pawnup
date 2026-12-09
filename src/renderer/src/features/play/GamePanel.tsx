@@ -7,7 +7,7 @@ import { ConfirmDialog } from '@/components/Modal'
 import { MoveList } from '@/components/MoveList'
 import { tcLabel } from '@/chess/timeControls'
 import { pgnFileName } from '@/chess/pgn'
-import { useLang, useT, type TFunction } from '@/i18n'
+import { botName, useLang, useT, type TFunction } from '@/i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/store/toast'
 import { HINT_LIMIT } from '@shared/threat'
@@ -56,7 +56,7 @@ export function GamePanel(): React.JSX.Element {
   if (s.status === 'over' && s.outcome) {
     status = `${resultTitle(t, s.outcome, cfg.mode, s.userColor)} — ${t(`term.${s.outcome.termination}`)}`
   } else if (cfg.mode === 'bot') {
-    status = s.botThinking || liveTurn !== s.userColor ? t('play.botThinking', { name: s.bot?.name ?? '' }) : t('play.yourTurn')
+    status = s.botThinking || liveTurn !== s.userColor ? t('play.botThinking', { name: s.bot ? botName(s.bot, t) : '' }) : t('play.yourTurn')
   } else {
     status = t('play.turnOf', { name: liveTurn === 'w' ? whiteName : blackName })
   }
@@ -74,7 +74,7 @@ export function GamePanel(): React.JSX.Element {
             <BotAvatar bot={s.bot} size={44} />
             <div className="grow">
               <div className="game-head-title">
-                {s.bot.name} <span className="muted">({s.bot.elo})</span>
+                {botName(s.bot, t)} <span className="muted">({s.bot.elo})</span>
               </div>
               <div className="muted small">{s.bot.note[lang]}</div>
             </div>

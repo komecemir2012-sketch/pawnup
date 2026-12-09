@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { AppInfo, BackupCounts } from '@shared/api'
 import { ConfirmDialog } from '@/components/Modal'
+import { formatSan } from '@/lib/notation'
 import { pieceUrl } from '@/lib/pieceSets'
 import { toast } from '@/store/toast'
 import { getPlayEngine } from '@/engine/engines'
-import { useT } from '@/i18n'
+import { LANG_NAMES, SUPPORTED_LANGS, useT } from '@/i18n'
 import { api } from '@/lib/api'
 import { playSound } from '@/lib/sound'
 import { BOARD_THEMES, PIECE_SETS, useSettings } from '@/store/settings'
@@ -82,12 +83,17 @@ export function SettingsScreen(): React.JSX.Element {
         <div className="setting-row">
           <span>{t('settings.language')}</span>
           <div className="segmented small">
-            <button className={s.language === 'tr' ? 'active' : ''} onClick={() => s.set('language', 'tr')} data-testid="lang-tr">
-              Türkçe
-            </button>
-            <button className={s.language === 'en' ? 'active' : ''} onClick={() => s.set('language', 'en')} data-testid="lang-en">
-              English
-            </button>
+            {SUPPORTED_LANGS.map((l) => (
+              <button
+                key={l}
+                className={s.language === l ? 'active' : ''}
+                onClick={() => s.set('language', l)}
+                data-testid={`lang-${l}`}
+                lang={l}
+              >
+                {LANG_NAMES[l]}
+              </button>
+            ))}
           </div>
         </div>
       </section>
@@ -136,12 +142,23 @@ export function SettingsScreen(): React.JSX.Element {
                 data-testid={`piece-set-${p}`}
               >
                 <span className={`ps-preview board-theme-${s.boardTheme}`}>
-                  <i style={{ backgroundImage: pieceUrl(p, 'knight', 'white') }} />
-                  <i style={{ backgroundImage: pieceUrl(p, 'queen', 'black') }} />
+                  <i style={{ backgroundImage: pieceUrl(p, 'knight', 'white', s.language) }} />
+                  <i style={{ backgroundImage: pieceUrl(p, 'queen', 'black', s.language) }} />
                 </span>
                 <span>{t(`pieces.${p}`)}</span>
               </button>
             ))}
+          </div>
+        </div>
+        <div className="setting-row">
+          <span>{t('settings.notation')}</span>
+          <div className="segmented small">
+            <button className={s.notation === 'letters' ? 'active' : ''} onClick={() => s.set('notation', 'letters')} data-testid="notation-letters">
+              {t('settings.notationLetters', { example: formatSan('Nf3', s.language, 'letters') })}
+            </button>
+            <button className={s.notation === 'figurine' ? 'active' : ''} onClick={() => s.set('notation', 'figurine')} data-testid="notation-figurine">
+              {t('settings.notationFigurine')}
+            </button>
           </div>
         </div>
       </section>
@@ -251,14 +268,6 @@ export function SettingsScreen(): React.JSX.Element {
           <dd>{engineName} (WASM, lite)</dd>
           <dt>{t('settings.dataFolder')}</dt>
           <dd className="mono">{info?.userDataPath ?? '…'}</dd>
-          <dt>{t('settings.offlineStatus')}</dt>
-          <dd data-testid="offline-status">
-            {info && info.blockedRequests.length === 0
-              ? `✓ ${t('settings.blockedNone')}`
-              : info
-                ? t('settings.blockedSome', { n: info.blockedRequests.length })
-                : '…'}
-          </dd>
         </dl>
         {info?.updates && <p className="muted small">{t('update.aboutNote')}</p>}
         <p className="muted small">{t('settings.license')}</p>

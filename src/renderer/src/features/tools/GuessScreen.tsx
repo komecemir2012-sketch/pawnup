@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Chess } from 'chess.js'
 import type { Key } from 'chessground/types'
+import { localize } from '@shared/i18n/content'
 import { MODEL_GAMES, modelGameById, type ModelGame } from '@shared/data/modelGames'
 import { winPercent } from '@shared/evaluation'
 import { GUESS_EXACT, guessPercent, guessPoints } from '@shared/tools'
@@ -11,10 +12,11 @@ import { getAnalysisEngine } from '@/engine/engines'
 import { useBoardSize } from '@/features/play/hooks'
 import { numbered } from '@/features/openings/explorerIndex'
 import { destsOf, lineOf, uciKeys } from '@/features/review/line'
-import { useT } from '@/i18n'
+import { useLang, useLocalized, useT } from '@/i18n'
 import { api } from '@/lib/api'
 import { playSound } from '@/lib/sound'
 import { saveToolScore, toolKey } from './toolStore'
+import { fmtSan } from '@/lib/notation'
 
 const REPLY_MS = 550
 const AUTO_MS = 700
@@ -22,6 +24,7 @@ const AUTO_MS = 700
 /** Model oyun listesi. */
 export function GuessHub(): React.JSX.Element {
   const t = useT()
+  const lang = useLang()
   const nav = useNavigate()
   const [best, setBest] = useState<Record<string, unknown>>({})
   useEffect(() => {
@@ -40,7 +43,7 @@ export function GuessHub(): React.JSX.Element {
       </header>
       <h2 className="section-title">{t('guess.pick')}</h2>
       <div className="mode-grid">
-        {MODEL_GAMES.map((g) => {
+        {localize(MODEL_GAMES, lang).map((g) => {
           const b = (best[toolKey(`guess-${g.id}`)] as { best?: number } | undefined)?.best
           return (
             <button key={g.id} className="card action lesson-card" onClick={() => nav(`/tools/guess/${g.id}`)} data-testid={`guess-${g.id}`}>
@@ -64,7 +67,7 @@ export function GuessHub(): React.JSX.Element {
 export function GuessScreen(): React.JSX.Element {
   const { id } = useParams()
   const t = useT()
-  const game = modelGameById(id ?? '')
+  const game = useLocalized(modelGameById(id ?? ''))
   if (!game) {
     return (
       <div className="page">
@@ -242,7 +245,7 @@ function GuessPlayer({ game }: { game: ModelGame }): React.JSX.Element {
               <p>{game.intro}</p>
             </div>
             <div className="muted small mono follow-moves" data-testid="guess-line">
-              {ply > 0 ? numbered(line.sans.slice(0, ply)) : '—'}
+              {ply > 0 ? fmtSan(numbered(line.sans.slice(0, ply))) : '—'}
             </div>
 
             {phase === 'over' ? (
@@ -266,7 +269,7 @@ function GuessPlayer({ game }: { game: ModelGame }): React.JSX.Element {
                   {phase === 'checking'
                     ? t('guess.checking')
                     : feedback
-                      ? t(`guess.${feedback.kind}`, { san: feedback.san })
+                      ? t(`guess.${feedback.kind}`, { san: fmtSan(feedback.san) })
                       : phase === 'opponent'
                         ? t('guess.opponent')
                         : t('guess.yourMove', { side: sideName })}
