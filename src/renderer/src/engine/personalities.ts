@@ -1,9 +1,10 @@
 import type { BookId } from './book'
 
 /**
- * Kişilikli botlar. Tüm isimler ve tanıtımlar kurgusaldır.
+ * Seviyeli botlar (Seviye 1–15). Kullanıcıya yalnızca seviye, ELO ve kısa bir tarz notu gösterilir.
+ * Kimlikler (`id`) eski kayıtlarla uyum için değişmez; görünür değildir.
  *
- * Bir kişilik üç şeyi değiştirir:
+ * Bir bot profili üç şeyi değiştirir:
  *  1) `style` ağırlıkları: motorun en iyi hamlesine yakın (pencere içindeki) adaylar arasında, tarza uyan
  *     hamlelere santipiyon cinsinden bonus verilir (ör. saldırgan bot için şah çeken hamleye +30).
  *  2) `eloShift`: oyunun evresine göre etkin ELO kayması (ör. oyun sonu uzmanı oyun sonunda +300).
@@ -50,6 +51,8 @@ export type Phase = 'opening' | 'middlegame' | 'endgame'
 
 export interface BotPersonality {
   id: string
+  /** 1–15 arası seviye numarası (özel ELO botu için 0) */
+  level: number
   name: string
   elo: number
   color: string
@@ -60,207 +63,165 @@ export interface BotPersonality {
   bookPlies?: number
   /** insan benzeri bekleme çarpanı (1 = normal) */
   delayScale?: number
-  tagline: { tr: string; en: string }
-  bio: { tr: string; en: string }
+  /** kısa, nesnel oyun tarzı notu */
+  note: { tr: string; en: string }
 }
+
+/** Tüm botlar için tek, nötr avatar rengi. */
+export const BOT_COLOR = '#5d6670'
 
 export const PERSONALITIES: readonly BotPersonality[] = [
   {
     id: 'cem',
-    name: 'Çaylak Cem',
+    level: 1,
+    name: 'Seviye 1',
     elo: 400,
-    color: '#7cb342',
+    color: BOT_COLOR,
     style: { earlyQueen: 90, capture: 40, check: 25 },
     delayScale: 0.7,
-    tagline: { tr: 'Satranca yeni başladı', en: 'Just started playing' },
-    bio: {
-      tr: 'Cem taşların nasıl gittiğini yeni öğrendi. Vezirini erkenden oyuna sokmayı ve gördüğü her taşı almayı çok sever. Sık sık taş bırakır — ilk galibiyetin için harika bir rakip.',
-      en: 'Cem has just learned how the pieces move. He loves bringing his queen out early and grabbing anything in sight. He often hangs pieces — a great opponent for your first win.'
-    }
+    note: { tr: 'Erken vezir çıkışı, sık taş kaybı', en: 'Early queen moves, frequent blunders' }
   },
   {
     id: 'pinar',
-    name: 'Piyon Pınar',
+    level: 2,
+    name: 'Seviye 2',
     elo: 600,
-    color: '#26a69a',
+    color: BOT_COLOR,
     style: { pawnCapture: 70, capture: 15 },
-    tagline: { tr: 'Piyon toplayıcı', en: 'Pawn collector' },
-    bio: {
-      tr: 'Pınar için her piyon bir hazinedir. Piyon almak uğruna taşlarını geliştirmeyi ve şahını korumayı unutabilir. Açılış ilkelerine uyarsan onu cezalandırabilirsin.',
-      en: 'To Pınar every pawn is treasure. She will forget development and king safety to grab one. Follow opening principles and you can punish her.'
-    }
+    note: { tr: 'Piyon almaya öncelik verir', en: 'Prioritises winning pawns' }
   },
   {
     id: 'ali',
-    name: 'Atak Ali',
+    level: 3,
+    name: 'Seviye 3',
     elo: 800,
-    color: '#ef5350',
+    color: BOT_COLOR,
     style: { check: 35, capture: 15, kingPressure: 10, retreat: -20 },
-    tagline: { tr: 'Hep saldırır', en: 'Always attacking' },
-    bio: {
-      tr: 'Ali geri adım atmayı sevmez. Şah çekebileceği her fırsatı dener, taşlarını rakip şaha doğru yığar. Savunman sağlamsa saldırıları kendi başına dert olur.',
-      en: 'Ali hates stepping back. He tries every check he can find and piles his pieces toward your king. If your defence holds, his attacks backfire.'
-    }
+    note: { tr: 'Saldırgan: şah ve hücum odaklı', en: 'Aggressive: checks and king attacks' }
   },
   {
     id: 'tuna',
-    name: 'Temkinli Tuna',
+    level: 4,
+    name: 'Seviye 4',
     elo: 1000,
-    color: '#5c6bc0',
+    color: BOT_COLOR,
     style: { retreat: 12, kingShelter: 8, castle: 40, trade: 15, check: -5 },
-    tagline: { tr: 'Önce güvenlik', en: 'Safety first' },
-    bio: {
-      tr: 'Tuna erken rok yapar, taşlarını şahının yakınında tutar ve değişimden hoşlanır. Ona karşı kazanmak için sabırlı plan kurmayı öğrenmen gerekir.',
-      en: 'Tuna castles early, keeps pieces near the king and happily trades. Beating her teaches you to build a patient plan.'
-    }
+    note: { tr: 'Savunmacı: erken rok, değişim', en: 'Defensive: early castling, trades' }
   },
   {
     id: 'ece',
-    name: 'Ezberci Ece',
+    level: 5,
+    name: 'Seviye 5',
     elo: 1100,
-    color: '#ab47bc',
+    color: BOT_COLOR,
     style: { castle: 15 },
     book: 'main',
     bookPlies: 16,
     eloShift: { opening: 500, middlegame: -100, endgame: -150 },
-    tagline: { tr: 'Açılışları ezbere bilir', en: 'Knows her openings by heart' },
-    bio: {
-      tr: 'Ece ana açılış hatlarını ezbere bilir ve ilk 8 hamlede neredeyse hiç hata yapmaz. Ama kitap bitince ne yapacağını pek bilemez — orta oyunda fırsatları kaçırır.',
-      en: 'Ece knows the main opening lines by heart and rarely errs in the first 8 moves. Once the book ends she gets lost and misses chances in the middlegame.'
-    }
+    note: { tr: 'Açılışta güçlü, orta oyunda zayıf', en: 'Strong in the opening, weaker later' }
   },
   {
     id: 'hakan',
-    name: 'Hızlı Hakan',
+    level: 6,
+    name: 'Seviye 6',
     elo: 1200,
-    color: '#ffa726',
+    color: BOT_COLOR,
     style: { capture: 12, check: 15, kingPressure: 5 },
     delayScale: 0.3,
-    tagline: { tr: 'Düşünmeden oynar', en: 'Moves on instinct' },
-    bio: {
-      tr: 'Hakan hamlelerini neredeyse anında yapar. Taktik sezgisi iyidir ama acele ettiği için bazen basit tuzaklara düşer.',
-      en: 'Hakan moves almost instantly. His tactical instinct is decent, but his haste makes him fall for simple traps.'
-    }
+    note: { tr: 'Hızlı oynar, taktik odaklı', en: 'Fast, tactical' }
   },
   {
     id: 'kerem',
-    name: 'Kale Kerem',
+    level: 7,
+    name: 'Seviye 7',
     elo: 1300,
-    color: '#8d6e63',
+    color: BOT_COLOR,
     style: { trade: 20, kingShelter: 4 },
     eloShift: { opening: -100, middlegame: -150, endgame: 350 },
-    tagline: { tr: 'Oyun sonu uzmanı', en: 'Endgame specialist' },
-    bio: {
-      tr: 'Kerem oyunu sadeleştirip oyun sonuna götürmeyi sever; orada çok güçlüdür. Orta oyunda zayıftır — onu yenmek için taşlar tahtadayken saldır.',
-      en: 'Kerem simplifies toward the endgame, where he is very strong. He is weak in the middlegame — attack while the pieces are still on the board.'
-    }
+    note: { tr: 'Oyun sonunda güçlü', en: 'Strong in the endgame' }
   },
   {
     id: 'selin',
-    name: 'Sabırlı Selin',
+    level: 8,
+    name: 'Seviye 8',
     elo: 1450,
-    color: '#29b6f6',
+    color: BOT_COLOR,
     style: { castle: 25, kingShelter: 5, pawnPush: -5 },
     book: 'main',
     bookPlies: 8,
-    tagline: { tr: 'Pozisyonel oyuncu', en: 'Positional player' },
-    bio: {
-      tr: 'Selin acele etmez: sağlam piyon yapısı kurar, taşlarını en iyi karelere yerleştirir ve hatanı bekler. Taktiksel hamlelerle dengesini bozmayı dene.',
-      en: 'Selin never rushes: solid pawn structure, pieces on their best squares, waiting for your mistake. Try to unbalance her with tactics.'
-    }
+    note: { tr: 'Pozisyonel, sağlam yapı', en: 'Positional, solid structure' }
   },
   {
     id: 'firat',
-    name: 'Fedai Fırat',
+    level: 9,
+    name: 'Seviye 9',
     elo: 1600,
-    color: '#e53935',
+    color: BOT_COLOR,
     style: { check: 30, kingPressure: 14, capture: 5, retreat: -15, trade: -15 },
-    tagline: { tr: 'Taş feda etmeyi sever', en: 'Loves to sacrifice' },
-    bio: {
-      tr: 'Fırat için en güzel hamle bir fedadır. Şahına yönelik saldırılarda materyali önemsemez. Soğukkanlı savunursan fazla taşla oyun sonuna geçersin.',
-      en: 'For Fırat the most beautiful move is a sacrifice. He ignores material when attacking your king. Defend calmly and you reach an endgame a piece up.'
-    }
+    note: { tr: 'Saldırgan, materyal feda eder', en: 'Aggressive, sacrifices material' }
   },
   {
     id: 'gizem',
-    name: 'Gambitçi Gizem',
+    level: 10,
+    name: 'Seviye 10',
     elo: 1700,
-    color: '#ec407a',
+    color: BOT_COLOR,
     style: { check: 20, kingPressure: 10, retreat: -10 },
     book: 'gambit',
     bookPlies: 14,
-    tagline: { tr: 'Gambit tutkunu', en: 'Gambit enthusiast' },
-    bio: {
-      tr: 'Gizem Evans, Danimarka ve Şah gambitlerini oynar; siyahla Englund ve Budapeşte\'yi dener. Gambiti kabul edip doğru savunmayı bilmek zorundasın.',
-      en: 'Gizem plays the Evans, Danish and King\'s Gambits, and tries the Englund and Budapest with Black. You must know how to accept and defend.'
-    }
+    note: { tr: 'Gambit açılışları oynar', en: 'Plays gambit openings' }
   },
   {
     id: 'peri',
-    name: 'Profesör Peri',
+    level: 11,
+    name: 'Seviye 11',
     elo: 1850,
-    color: '#7e57c2',
+    color: BOT_COLOR,
     style: { castle: 10 },
     book: 'main',
     bookPlies: 20,
-    tagline: { tr: 'Klasik okul', en: 'Classical school' },
-    bio: {
-      tr: 'Peri klasik ilkelerle oynar: merkez, gelişim, rok ve plan. Açılış teorisini iyi bilir ve hatalarını hemen cezalandırır.',
-      en: 'Peri plays by classical principles: centre, development, castling and a plan. She knows opening theory well and punishes mistakes at once.'
-    }
+    note: { tr: 'Klasik ilkeler, geniş açılış bilgisi', en: 'Classical principles, wide opening book' }
   },
   {
     id: 'ugur',
-    name: 'Usta Uğur',
+    level: 12,
+    name: 'Seviye 12',
     elo: 2000,
-    color: '#43a047',
+    color: BOT_COLOR,
     style: {},
     book: 'main',
     bookPlies: 12,
-    tagline: { tr: 'Dengeli usta', en: 'Balanced master' },
-    bio: {
-      tr: 'Uğur her alanda dengeli, kulüp birincisi seviyesinde bir oyuncudur. Ona karşı oynamak ciddi bir sınavdır.',
-      en: 'Uğur is a balanced club-champion level player. Playing him is a serious test.'
-    }
+    note: { tr: 'Dengeli', en: 'Balanced' }
   },
   {
     id: 'duvar',
-    name: 'Demir Duvar',
+    level: 13,
+    name: 'Seviye 13',
     elo: 2200,
-    color: '#607d8b',
+    color: BOT_COLOR,
     style: { retreat: 6, kingShelter: 6, trade: 12, castle: 20 },
     eloShift: { endgame: 150 },
-    tagline: { tr: 'Aşılmaz savunma', en: 'Impenetrable defence' },
-    bio: {
-      tr: 'Demir Duvar neredeyse hiç taş bırakmaz ve en küçük avantajı oyun sonunda kazanca çevirir. Ondan beraberlik almak bile başarıdır.',
-      en: 'The Iron Wall almost never drops material and converts the slightest edge in the endgame. Even a draw against it is an achievement.'
-    }
+    note: { tr: 'Sağlam savunma, güçlü oyun sonu', en: 'Solid defence, strong endgame' }
   },
   {
     id: 'bora',
-    name: 'Büyükusta Bora',
+    level: 14,
+    name: 'Seviye 14',
     elo: 2500,
-    color: '#fdd835',
+    color: BOT_COLOR,
     style: {},
     book: 'main',
     bookPlies: 16,
-    tagline: { tr: 'Büyükusta gücü', en: 'Grandmaster strength' },
-    bio: {
-      tr: 'Bora derin hesap yapar, pozisyonu çok iyi anlar. Ondan bir şey öğrenmek için oyunlarını analiz etmeyi unutma.',
-      en: 'Bora calculates deeply and understands positions very well. Analyse your games against him to learn from them.'
-    }
+    note: { tr: 'Dengeli, derin hesap', en: 'Balanced, deep calculation' }
   },
   {
     id: 'makine',
-    name: 'Makine',
+    level: 15,
+    name: 'Seviye 15',
     elo: 3000,
-    color: '#90a4ae',
+    color: BOT_COLOR,
     style: {},
-    tagline: { tr: 'Merhamet yok', en: 'No mercy' },
-    bio: {
-      tr: 'Uygulamadaki en güçlü bot. İnsan seviyesinin çok üstündedir; kazanmak değil, ne kadar dayanabildiğini görmek için oyna.',
-      en: 'The strongest bot in the app, far above human level. Play not to win but to see how long you can last.'
-    }
+    note: { tr: 'Tam güç', en: 'Full strength' }
   }
 ]
 
@@ -274,15 +235,12 @@ export function getPersonality(id: string | null | undefined): BotPersonality | 
 export function customBot(elo: number): BotPersonality {
   return {
     id: CUSTOM_BOT_ID,
+    level: 0,
     name: `Bot ${elo}`,
     elo,
-    color: '#81b64c',
+    color: BOT_COLOR,
     style: {},
-    tagline: { tr: 'Ayarlanabilir güç', en: 'Adjustable strength' },
-    bio: {
-      tr: 'Tarzı olmayan, yalnızca seçtiğin ELO seviyesinde oynayan bot.',
-      en: 'A bot with no particular style, playing at the Elo level you choose.'
-    }
+    note: { tr: 'Tarzsız, seçilen ELO gücünde', en: 'No particular style, at the chosen Elo' }
   }
 }
 

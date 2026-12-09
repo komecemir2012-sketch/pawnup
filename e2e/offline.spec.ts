@@ -93,7 +93,11 @@ test('tüm ekranlar internetsiz açılır', async () => {
 test('bota karşı dereceli oyun: hamle, bot cevabı, teslim, kayıt ve puan', async () => {
   await page.getByTestId('nav-play').click()
   await page.getByTestId('mode-bot').click()
+  await page.getByTestId('bot-ali').click()
+  await expect(page.getByTestId('bot-hero-name')).toHaveText('Seviye 3')
+  await expect(page.locator('.bot-hero')).toContainText('800 ELO')
   await page.getByTestId('bot-cem').click()
+  await expect(page.getByTestId('bot-hero-name')).toHaveText('Seviye 1')
   await page.getByTestId('color-w').click()
   await page.getByTestId('rated').click()
   await page.getByTestId('tc-5+0').click()

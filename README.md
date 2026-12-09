@@ -11,8 +11,8 @@ Kurulduktan sonra tamamen çevrimdışı çalışır; motor (Stockfish) uygulama
 
 ### Oyna
 
-- **Bota karşı oyun:** 400–3000 ELO arası 15 kişilikli bot (her birinin tarzı ve
-  biyografisi var) veya istediğin ELO'da özel bot.
+- **Bota karşı oyun:** 400–3000 ELO arası 15 seviyeli bot (Seviye 1–15, her birinin
+  kısa bir tarz notu var) veya istediğin ELO'da özel bot.
 - **Süre kontrolleri:** süresiz, 1+0, 3+0, 3+2, 5+0, 10+0, 15+10, 30+0 ve özel süre.
 - **Dereceli / antrenman modu:** Antrenmanda geri alma, ipucu oku ve değerlendirme
   çubuğu açık; derecelide oyun puanın (Glicko-2) değişir.

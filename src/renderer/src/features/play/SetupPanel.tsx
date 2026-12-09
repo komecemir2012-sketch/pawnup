@@ -81,11 +81,13 @@ export function SetupPanel(): React.JSX.Element {
             <div className="bot-hero">
               <BotAvatar bot={bot} size={64} />
               <div>
-                <div className="bot-hero-name">
-                  {bot.name} <span className="muted">({bot.elo})</span>
+                <div className="bot-hero-name" data-testid="bot-hero-name">
+                  {bot.name}
                 </div>
-                <div className="bot-hero-tag">{bot.tagline[lang]}</div>
-                <p className="bot-hero-bio">{bot.bio[lang]}</p>
+                <div className="bot-hero-tag">
+                  {bot.elo} ELO · {t(levelKey(bot.elo))}
+                </div>
+                <p className="bot-hero-bio">{bot.note[lang]}</p>
               </div>
             </div>
 
@@ -96,7 +98,7 @@ export function SetupPanel(): React.JSX.Element {
                   key={p.id}
                   className={`bot-tile ${d.botId === p.id ? 'selected' : ''}`}
                   onClick={() => d.update({ botId: p.id })}
-                  title={`${p.name} (${p.elo})`}
+                  title={`${p.name} · ${p.elo} ELO`}
                   data-testid={`bot-${p.id}`}
                 >
                   <BotAvatar bot={p} size={40} />

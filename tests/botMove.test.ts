@@ -2,7 +2,7 @@ import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import { detectPhase, moveFeatures, pickMove, styleBonusCp, styleWindowCp } from '../src/renderer/src/engine/botMove'
 import { strengthFor } from '../src/renderer/src/engine/calibration'
-import { NO_STYLE, PERSONALITIES, styleOf } from '../src/renderer/src/engine/personalities'
+import { BOT_COLOR, NO_STYLE, PERSONALITIES, styleOf } from '../src/renderer/src/engine/personalities'
 import { seededRng } from './helpers/nodeEngine'
 
 const cands = [
@@ -107,15 +107,19 @@ describe('Hamle özellikleri ve tarz', () => {
     expect(detectPhase(new Chess('8/5k2/8/3R4/8/2K5/8/8 w - - 0 60'), 100)).toBe('endgame')
   })
 
-  it('15 kişilikli bot, benzersiz kimlik ve iki dilde tanıtım', () => {
-    expect(PERSONALITIES.length).toBeGreaterThanOrEqual(10)
-    expect(PERSONALITIES.length).toBeLessThanOrEqual(15)
+  it('15 seviyeli bot: sıralı seviye, artan ELO, nötr ad ve kısa tarz notu', () => {
+    expect(PERSONALITIES.length).toBe(15)
     expect(new Set(PERSONALITIES.map((p) => p.id)).size).toBe(PERSONALITIES.length)
-    for (const p of PERSONALITIES) {
+    PERSONALITIES.forEach((p, i) => {
+      expect(p.level).toBe(i + 1)
+      expect(p.name).toBe(`Seviye ${i + 1}`)
+      expect(p.color).toBe(BOT_COLOR)
       expect(p.elo).toBeGreaterThanOrEqual(400)
       expect(p.elo).toBeLessThanOrEqual(3000)
-      expect(p.bio.tr.length).toBeGreaterThan(40)
-      expect(p.bio.en.length).toBeGreaterThan(40)
-    }
+      if (i > 0) expect(p.elo).toBeGreaterThan(PERSONALITIES[i - 1].elo)
+      expect(p.note.tr.length).toBeGreaterThan(3)
+      expect(p.note.tr.length).toBeLessThanOrEqual(45)
+      expect(p.note.en.length).toBeGreaterThan(3)
+    })
   })
 })

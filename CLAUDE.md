@@ -20,6 +20,9 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   `userData/hamle.db`, göçler `src/main/db.ts` içinde (`meta.schema_version`).
 - ELO < 1320: Skill Level + derinlik + süre + kontrollü hata (softmax) — tablo
   `src/renderer/src/engine/calibration.ts` başındaki yorumda belgeli. ≥ 1320: `UCI_LimitStrength`.
+- Botlar nötr adlıdır: "Seviye 1–15" + ELO + kısa tarz notu (`personalities.ts`, avatar = seviye numarası, tek renk).
+  Kişilik adı/biyografi yok (Emir'in kararı, 2026-12-09). Tarz ağırlıkları/kitap/`eloShift` aynen duruyor; `id`'ler
+  (`cem`, `ali`…) eski kayıt ve ayarlarla uyum için değişmedi, kullanıcıya görünmez.
 - Puan: Glicko-2 (`src/shared/rating/glicko2.ts`), bot RD = 60.
 - Sesler WebAudio ile kodda üretiliyor (dosya/lisans yok).
 - **Dil:** Kullanıcı kararı (2026-12-08): yeni metinler yalnızca Türkçe yazılır. `en.ts` isteğe bağlıdır

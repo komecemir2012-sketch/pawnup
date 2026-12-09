@@ -42,7 +42,7 @@ describe('Veritabanı', () => {
       mode: 'bot',
       rated: true,
       white: 'Oyuncu',
-      black: 'Çaylak Cem',
+      black: 'Seviye 1',
       userColor: 'w',
       botId: 'cem',
       botElo: 400,
@@ -55,7 +55,7 @@ describe('Veritabanı', () => {
       tags: ['test']
     })
     const g = repo.gameGet(id)!
-    expect(g).toMatchObject({ id, rated: true, black: 'Çaylak Cem', tags: ['test'] })
+    expect(g).toMatchObject({ id, rated: true, black: 'Seviye 1', tags: ['test'] })
     expect(repo.gameList(10, 0)).toHaveLength(1)
     repo.gameDelete(id)
     expect(repo.gameGet(id)).toBeNull()

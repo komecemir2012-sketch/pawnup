@@ -80,7 +80,7 @@ describe('PGN', () => {
   })
 
   it('dosya adı güvenli', () => {
-    expect(pgnFileName('Çaylak Cem', 'Oyuncu/1', new Date(2026, 11, 8))).toBe('2026-12-08_Çaylak-Cem_vs_Oyuncu-1.pgn')
+    expect(pgnFileName('Seviye 1', 'Oyuncu/1', new Date(2026, 11, 8))).toBe('2026-12-08_Seviye-1_vs_Oyuncu-1.pgn')
   })
 })
 

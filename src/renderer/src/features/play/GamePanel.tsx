@@ -75,7 +75,7 @@ export function GamePanel(): React.JSX.Element {
               <div className="game-head-title">
                 {s.bot.name} <span className="muted">({s.bot.elo})</span>
               </div>
-              <div className="muted small">{s.bot.tagline[lang]}</div>
+              <div className="muted small">{s.bot.note[lang]}</div>
             </div>
           </>
         ) : (
