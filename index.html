@@ -1,35 +1,139 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PawnUp — chess training</title>
+<title>PawnUp — Satranç oyna ve öğren</title>
+<meta name="description" content="PawnUp: tarayıcıda ücretsiz satranç oyna, botlara karşı ve çevrimiçi. Bulmacalar, dersler ve açılışlar için Windows uygulaması.">
+<meta name="theme-color" content="#6D28D9">
+<link rel="icon" type="image/svg+xml" href="/play/favicon.svg">
 <style>
-  :root { color-scheme: light dark; --accent: #6D28D9; }
-  body { font-family: Inter, "Segoe UI", system-ui, sans-serif; max-width: 680px; margin: 0 auto; padding: 48px 20px; line-height: 1.6; }
-  header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
-  h1 { margin: 0; font-size: 30px; }
-  a { color: var(--accent); font-weight: 600; }
-  @media (prefers-color-scheme: dark) { a { color: #b79cf5; } }
-  ul { padding-left: 18px; }
-  a.play.store { background: #1f1b2e; }
-  a.play { display: inline-block; background: var(--accent); color: #fff; padding: 12px 20px; border-radius: 10px; text-decoration: none; }
+  :root { --accent: #6D28D9; --accent-2: #8B5CF6; --text: #EEEAF7; --muted: #A49CB8; --bg: #0E0C14; --panel: #17141F; --border: #2A2536; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--text); font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif; line-height: 1.55; }
+  a { color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+  .brand svg { width: 40px; height: 40px; border-radius: 10px; }
+  .brand b { font-size: 22px; letter-spacing: .2px; }
+  .lang { display: flex; gap: 2px; background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 3px; }
+  .lang button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
+  .lang button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .hero { display: grid; grid-template-columns: 1fr 1.15fr; gap: 48px; align-items: center; padding: 56px 0 72px; }
+  h1 { font-size: clamp(34px, 5vw, 54px); line-height: 1.08; margin: 0 0 18px; letter-spacing: -.5px; }
+  h1 span { background: linear-gradient(90deg, #A78BFA, #C4B5FD); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { color: var(--muted); font-size: 18px; margin: 0 0 30px; max-width: 34em; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; font-size: 16px; padding: 14px 22px; border-radius: 12px; border: 1px solid transparent; transition: transform .12s, background .12s; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn.primary { background: var(--accent); color: #fff; box-shadow: 0 10px 30px rgba(109, 40, 217, .35); }
+  .btn.primary:hover { background: #7C3AED; }
+  .btn.ghost { background: var(--panel); border-color: var(--border); }
+  .btn.ghost:hover { background: #1F1B2A; }
+  .btn small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); }
+  .btn.primary small { color: #E4D9FF; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 14px; }
+  .shot { border-radius: 16px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 6px rgba(109,40,217,.12); }
+  .shot img { display: block; width: 100%; height: auto; }
+  .features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding-bottom: 72px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+  .card .ico { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: rgba(109,40,217,.18); color: #C4B5FD; margin-bottom: 12px; }
+  .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; color: #C4B5FD; background: rgba(109,40,217,.18); border-radius: 6px; padding: 2px 7px; margin-left: 6px; vertical-align: 2px; }
+  footer { border-top: 1px solid var(--border); padding: 24px 0 36px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 22px; }
+  footer a { text-decoration: none; }
+  footer a:hover { color: var(--text); }
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; gap: 32px; padding: 28px 0 48px; }
+    .features { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 520px) {
+    .features { grid-template-columns: 1fr; }
+    .btn { width: 100%; justify-content: center; }
+    .brand b { font-size: 19px; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <svg width="56" height="56" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="#6D28D9"/></svg>
-  <h1>PawnUp</h1>
-</header>
-<p><strong>PawnUp</strong> — satranç antrenmanı · chess training · Schachtraining</p>
-<p>Botlara karşı oyna, bulmaca çöz, açılış çalış, oyunlarını incele; istersen arkadaşınla çevrimiçi oyna.<br>
-Play bots, solve puzzles, study openings, review your games, and play friends online.<br>
-Spiele gegen Bots, löse Aufgaben, trainiere Eröffnungen, analysiere deine Partien und spiele online gegen Freunde.</p>
-<p><a class="play" href="/play/">▶ Tarayıcıda oyna · Play in your browser · Im Browser spielen</a></p>
-<p><a class="play store" href="https://apps.microsoft.com/detail/9PMF2GCRSSBM">⬇ Microsoft Store'dan indir · Get it from Microsoft Store · Im Microsoft Store holen</a></p>
-<ul>
-  <li><a href="/privacy">Gizlilik Politikası · Privacy Policy · Datenschutzerklärung</a></li>
-  <li><a href="https://github.com/komecemir2012-sketch/pawnup">Kaynak kodu · Source code · Quellcode (GPL-3.0)</a></li>
-</ul>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#6D28D9"/><path transform="translate(65.488 69.299) scale(3.81023)" fill="#fff" d="M46.5 6h7v7h6.5v7h-6.5v11h-7v-11h-6.5v-7h6.5z M36.5 66L29 41.5Q50 25 71 41.5L63.5 66z M33 69h34a2.5 2.5 0 0 1 0 5h-34a2.5 2.5 0 0 1 0-5z M30.5 77h39l5.5 12.5a2 2 0 0 1-1.8 2.5h-46.4a2 2 0 0 1-1.8-2.5z"/></svg><b>PawnUp</b></a>
+    <div class="lang" role="group" aria-label="Dil / Language">
+      <button data-lang="tr">TR</button><button data-lang="en">EN</button><button data-lang="de">DE</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1 data-i18n-html="title"></h1>
+      <p class="lead" data-i18n="lead"></p>
+      <div class="cta">
+        <a class="btn primary" href="/play/">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          <span><span data-i18n="play"></span><small data-i18n="playSub"></small></span>
+        </a>
+        <a class="btn ghost" href="https://apps.microsoft.com/detail/9PMF2GCRSSBM" target="_blank" rel="noopener">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+          <span><span data-i18n="get"></span><small data-i18n="getSub"></small></span>
+        </a>
+      </div>
+      <p class="note" data-i18n="note"></p>
+    </div>
+    <div class="shot"><img src="/screenshot.webp" width="1280" height="800" alt="PawnUp"></div>
+  </section>
+
+  <section class="features">
+    <div class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7M22 21v-1a6 6 0 0 0-4-5.6"/></svg></div><h3 data-i18n="f1t"></h3><p data-i18n="f1"></p></div>
+    <div class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8h14v11H5zM12 4v4M9 13h.01M15 13h.01M9 16h6"/></svg></div><h3 data-i18n="f2t"></h3><p data-i18n="f2"></p></div>
+    <div class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4h-4a2 2 0 1 0-4 0H4v-4a2 2 0 1 0 0-4z"/></svg></div><h3><span data-i18n="f3t"></span><span class="tag" data-i18n="app"></span></h3><p data-i18n="f3"></p></div>
+    <div class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg></div><h3><span data-i18n="f4t"></span><span class="tag" data-i18n="app"></span></h3><p data-i18n="f4"></p></div>
+  </section>
+
+  <footer>
+    <span>© 2026 PawnUp Games</span>
+    <a href="/privacy" data-i18n="privacy"></a>
+    <a href="https://github.com/komecemir2012-sketch/pawnup" data-i18n="source"></a>
+    <a href="mailto:pawnupdestek@gmail.com">pawnupdestek@gmail.com</a>
+  </footer>
+</div>
+<script>
+const T = {
+  tr: { title: 'Satranç oyna,<br><span>her gün biraz daha iyi ol.</span>', lead: 'PawnUp ile tarayıcında hemen oyna: dünyadan oyuncularla çevrimiçi ya da 15 seviyeli botlara karşı. Bulmacalar, dersler ve açılışlar ücretsiz Windows uygulamasında.',
+    play: 'Tarayıcıda oyna', playSub: 'İndirme yok, hemen başla', get: 'Uygulamayı indir', getSub: 'Microsoft Store · Ücretsiz', note: 'Telefon uygulaması yakında.',
+    f1t: 'Çevrimiçi oyna', f1: 'Hesabını aç, “Oyna”ya bas, sana uygun bir rakiple eşleş. Puanın her maçta güncellenir.',
+    f2t: '15 seviye bot', f2: '400’den 3000 ELO’ya kadar botlar; acemiden ustaya herkes için rakip.',
+    f3t: 'Bulmacalar', f3: '220 bin bulmaca, Puzzle Rush ve günün bulmacası.', f4t: 'Dersler ve açılışlar', f4: 'Rehberli dersler, 77 açılış kursu, oyun sonu ve oyun incelemesi.',
+    app: 'Uygulamada', privacy: 'Gizlilik Politikası', source: 'Kaynak kodu (GPL-3.0)', pageTitle: 'PawnUp — Satranç oyna ve öğren' },
+  en: { title: 'Play chess,<br><span>get a little better every day.</span>', lead: 'Play right in your browser with PawnUp: online against players or against bots with 15 levels. Puzzles, lessons and openings are in the free Windows app.',
+    play: 'Play in browser', playSub: 'No download, start now', get: 'Get the app', getSub: 'Microsoft Store · Free', note: 'Phone app coming soon.',
+    f1t: 'Play online', f1: 'Create an account, press “Play” and get matched with a fair opponent. Your rating updates after every game.',
+    f2t: '15 bot levels', f2: 'Bots from 400 to 3000 Elo: an opponent for every player, beginner to master.',
+    f3t: 'Puzzles', f3: '220,000 puzzles, Puzzle Rush and the daily puzzle.', f4t: 'Lessons & openings', f4: 'Guided lessons, 77 opening courses, endgames and game review.',
+    app: 'In the app', privacy: 'Privacy Policy', source: 'Source code (GPL-3.0)', pageTitle: 'PawnUp — Play and learn chess' },
+  de: { title: 'Spiele Schach,<br><span>werde jeden Tag ein bisschen besser.</span>', lead: 'Spiele mit PawnUp direkt im Browser: online gegen andere Spieler oder gegen Bots in 15 Stufen. Aufgaben, Lektionen und Eröffnungen gibt es in der kostenlosen Windows-App.',
+    play: 'Im Browser spielen', playSub: 'Ohne Download, sofort los', get: 'App holen', getSub: 'Microsoft Store · Kostenlos', note: 'Handy-App folgt bald.',
+    f1t: 'Online spielen', f1: 'Konto anlegen, „Spielen“ drücken und einen passenden Gegner finden. Deine Wertung ändert sich nach jeder Partie.',
+    f2t: '15 Bot-Stufen', f2: 'Bots von 400 bis 3000 Elo – ein Gegner für alle, vom Anfänger bis zum Meister.',
+    f3t: 'Aufgaben', f3: '220.000 Aufgaben, Puzzle Rush und die Tagesaufgabe.', f4t: 'Lektionen & Eröffnungen', f4: 'Geführte Lektionen, 77 Eröffnungskurse, Endspiele und Partieanalyse.',
+    app: 'In der App', privacy: 'Datenschutzerklärung', source: 'Quellcode (GPL-3.0)', pageTitle: 'PawnUp – Schach spielen und lernen' }
+}
+function setLang(l) {
+  if (!T[l]) l = 'en'
+  const d = T[l]
+  document.documentElement.lang = l
+  document.title = d.pageTitle
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = d[el.dataset.i18n] })
+  document.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = d[el.dataset.i18nHtml] })
+  document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === l)))
+  try { localStorage.setItem('pawnup.site.lang', l) } catch (e) {}
+}
+document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)))
+let saved = null
+try { saved = localStorage.getItem('pawnup.site.lang') } catch (e) {}
+setLang(saved || (navigator.language || 'en').slice(0, 2).toLowerCase())
+</script>
 </body>
 </html>
