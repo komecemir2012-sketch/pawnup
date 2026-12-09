@@ -1,4 +1,5 @@
-import { NavLink } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
 import { Icon, type IconName } from '@/components/Icon'
 import { Logo } from '@/components/Logo'
 import { ProfileAvatar } from '@/components/ProfileAvatar'
@@ -43,9 +44,24 @@ export const NAV_ITEMS: readonly NavItem[] = [
 
 export function Sidebar(): React.JSX.Element {
   const t = useT()
+  // Dar ekranda (telefon, web sürümü) menü üst çubukta bir düğmeyle açılan çekmecedir; sayfa değişince kapanır.
+  const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
+  useEffect(() => setOpen(false), [pathname])
   return (
-    <nav className="sidebar">
-      <Logo />
+    <nav className={`sidebar ${open ? 'open' : ''}`}>
+      <div className="sidebar-top">
+        <Logo />
+        <button
+          className="icon-btn nav-toggle"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-label={t(open ? 'common.close' : 'nav.menu')}
+          data-testid="nav-toggle"
+        >
+          <Icon name={open ? 'close' : 'menu'} size={22} />
+        </button>
+      </div>
       <div className="nav-items">
         {GROUPS.map((g) => [
           <div key={`g-${g.id}`} className="nav-group-label">

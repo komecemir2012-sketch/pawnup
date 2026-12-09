@@ -14,6 +14,7 @@ import { trOnline } from './parts/online'
 export const tr = {
   'app.tagline': 'Satranç eğitimi ve oyunu',
   'common.close': 'Kapat',
+  'nav.menu': 'Menü',
   'common.soon': 'Yakında',
   'common.yes': 'Evet',
   'common.cancel': 'Vazgeç',

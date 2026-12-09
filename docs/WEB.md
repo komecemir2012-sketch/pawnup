@@ -1,0 +1,47 @@
+# PawnUp web sürümü (pawnup.net/play)
+
+Masaüstü uygulamasının **aynı arayüzü ve aynı veri kodu**, tarayıcıda. Hesaplar, "Oyun bul" eşleştirmesi ve
+puanlar masaüstüyle ortaktır (aynı Supabase projesi), yani web ve masaüstü oyuncuları birbiriyle eşleşir.
+
+## Nasıl çalışıyor
+
+| Masaüstü (Electron) | Web |
+|---|---|
+| `src/main/*` ana süreç + `src/preload` IPC | `src/web/api.ts` aynı servisleri doğrudan çağırır (`window.hamle`) |
+| better-sqlite3, `userData/profiles/<id>/hamle.db` | sql.js (SQLite WASM) — `src/web/sqlite.ts` better-sqlite3 yerine geçer (Vite takma adı); dosya baytları IndexedDB'de (`db:<profil>`) |
+| `profiles.json`, scrypt | `localStorage['pawnup.profiles']`, PBKDF2-SHA256 (WebCrypto) — `src/web/runtime.ts` |
+| Supabase istemcisi ana süreçte, oturum DPAPI ile şifreli dosyada | Supabase istemcisi tarayıcıda (`src/web/cloud.ts`), oturum `localStorage['pawnup.cloud.<profil>.*']` |
+| `resources/data/puzzles.db` (~220 bin) | `data/puzzles.db.gz` (30 bin, ~2,6 MB; ilk bulmaca isteğinde indirilir) |
+| Dosya pencereleri | İndirme / dosya seçici |
+| Otomatik güncelleme | Yok (site her yüklemede günceldir) |
+
+- Göçler, repo, istatistik, yedek, bulmaca seçimi: `src/main/*` dosyaları **değişmeden** kullanılır.
+- Yazmalar aynı görev içinde toplanıp hemen IndexedDB'ye kaydedilir (sekme kapanırken kayıp olmasın).
+- Aynı tarayıcıda uygulama tek sekmede açık kalır (Web Locks); ikinci sekme "Burada aç" sorar.
+- Dar ekranda (≤ 760 px) menü üst çubukta bir çekmece olur, tahta ile panel alt alta dizilir (`styles/pro.css` sonu).
+  Masaüstü penceresi en az 1024 px olduğundan bu kurallar masaüstünü etkilemez.
+
+## Komutlar
+
+| Ne | Komut |
+|---|---|
+| Web bulmaca alt kümesi (bir kez; önce `build:puzzles`) | `npm run build:web-puzzles` |
+| Geliştirme sunucusu (http://localhost:5174) | `npm run dev:web` |
+| Derleme → `out/web` | `npm run build:web` |
+| Aynı e2e testleri tarayıcıda | `npm run test:e2e:web` (ek argümanlar Playwright'a gider) |
+
+E2E web modunda `e2e/helpers.ts → launchWeb` kalıcı bir Chromium profili açar, `?autoProfile=<ad>` ile girer
+ve sitenin kendi adresi dışındaki her isteği engeller. `app.evaluate` (Electron) gerektiren adımlar web'de
+indirme/dosya seçiciyle yapılır; `online.spec.ts` yalnızca masaüstünde çalışır (sahte sunucu ana sürece bağlanır).
+
+## Yayınlama (Emir'in onayıyla)
+
+pawnup.net GitHub Pages ile `pages-site` dalından yayınlanıyor. Web sürümü bu dalın `play/` klasörüne konur:
+
+1. `npm run build:web`
+2. `out/web/*` → `pages-site` dalında `play/` (eski içerik silinerek)
+3. `/privacy` ve kök sayfa aynen kalır; kök sayfada "Tarayıcıda oyna" bağlantısı.
+
+Sunucu tarafı: `supabase/functions/live-game` tarayıcıdan çağrılabilmesi için CORS'a (yalnızca pawnup.net ve
+localhost) açıktır. Bu değişiklik bir kez `npx.cmd supabase functions deploy live-game` ile yüklenmelidir; masaüstü
+uygulamasını etkilemez. Auth / REST / Realtime için Supabase'de ek ayar gerekmez (OTP kodla doğrulama, bağlantı yok).

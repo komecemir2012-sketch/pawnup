@@ -6,7 +6,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launchApp, playUci, type LaunchedApp } from './helpers'
+import { isWeb, launchApp, playUci, type LaunchedApp } from './helpers'
 
 let launched: LaunchedApp
 let page: Page
@@ -23,6 +23,24 @@ test.afterAll(async () => {
   await launched?.close()
   rmSync(backupFile, { force: true })
 })
+
+/**
+ * Yedek dosyası işlemleri: masaüstünde dosya pencereleri sabit yola yönlendirilir (beforeEach);
+ * web sürümünde indirme ve dosya seçici kullanılır.
+ */
+async function clickExport(): Promise<void> {
+  if (!isWeb) return page.getByTestId('backup-export').click()
+  const dl = page.waitForEvent('download')
+  await page.getByTestId('backup-export').click()
+  await (await dl).saveAs(backupFile)
+}
+async function clickImport(): Promise<void> {
+  await page.getByTestId('backup-import').click()
+  if (!isWeb) return page.getByTestId('confirm-yes').click()
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByTestId('confirm-yes').click()
+  await (await chooser).setFiles(backupFile)
+}
 
 const plyCount = (): Promise<number> => page.locator('[data-testid=move-list] .move:not(.empty)').count()
 const html = (attr: string): Promise<string | null> => page.evaluate((a) => (globalThis as any).document.documentElement.getAttribute(a), attr)
@@ -110,10 +128,12 @@ test('hamle onayı: onaylanmadan oynanmaz; Vazgeç geri alır, Enter onaylar, Es
 
 test('yedekle → sıfırla → geri yükle: veriler dosyadan aynen döner', async () => {
   // dosya pencereleri yerine sabit yol (ana süreçte)
-  await launched.app.evaluate(({ dialog }, p) => {
-    dialog.showSaveDialog = (async () => ({ canceled: false, filePath: p })) as never
-    dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [p] })) as never
-  }, backupFile)
+  if (!isWeb) {
+    await launched.app.evaluate(({ dialog }, p) => {
+      dialog.showSaveDialog = (async () => ({ canceled: false, filePath: p })) as never
+      dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [p] })) as never
+    }, backupFile)
+  }
 
   await page.evaluate(async () => {
     const h = (globalThis as any).hamle
@@ -132,7 +152,7 @@ test('yedekle → sıfırla → geri yükle: veriler dosyadan aynen döner', asy
   // arkadaşla oynanan yarım oyun kaydedilmez: yalnızca eklenen 2 oyun
   await expect(page.getByTestId('data-counts')).toHaveAttribute('data-games', '2')
 
-  await page.getByTestId('backup-export').click()
+  await clickExport()
   await expect(page.getByTestId('toast').filter({ hasText: 'Yedek kaydedildi' })).toBeVisible()
   expect(existsSync(backupFile)).toBe(true)
   const file = JSON.parse(readFileSync(backupFile, 'utf8'))
@@ -156,8 +176,7 @@ test('yedekle → sıfırla → geri yükle: veriler dosyadan aynen döner', asy
   expect(raw.lessonsDone).toEqual([])
 
   // geri yükle: oyunlar, puan, ilerleme ve ayarlar geri gelir
-  await page.getByTestId('backup-import').click()
-  await page.getByTestId('confirm-yes').click()
+  await clickImport()
   await expect(page.getByTestId('toast').filter({ hasText: 'geri yüklendi' })).toBeVisible()
   await expect(page.getByTestId('data-counts')).toHaveAttribute('data-games', '2')
   await expect(page.getByTestId('settings-screen')).toHaveAttribute('data-piece-set', 'letter')
@@ -175,20 +194,23 @@ test('yedekle → sıfırla → geri yükle: veriler dosyadan aynen döner', asy
 test('bozuk yedek reddedilir, veriler değişmez; otomatik güvenlik kopyaları alınmış', async () => {
   writeFileSync(backupFile, '{"format":"baska-bir-sey"}', 'utf8')
   await page.getByTestId('nav-settings').click()
-  await page.getByTestId('backup-import').click()
-  await page.getByTestId('confirm-yes').click()
+  await clickImport()
   await expect(page.getByTestId('toast').filter({ hasText: 'PawnUp yedeği değil' })).toBeVisible()
   await expect(page.getByTestId('data-counts')).toHaveAttribute('data-games', '2')
 
   const good = JSON.parse('{"format":"hamle-backup","version":1,"schema":99,"tables":{}}')
   writeFileSync(backupFile, JSON.stringify(good), 'utf8')
-  await page.getByTestId('backup-import').click()
-  await page.getByTestId('confirm-yes').click()
+  await clickImport()
   await expect(page.getByTestId('toast').filter({ hasText: 'daha yeni bir PawnUp' })).toBeVisible()
   const counts = await page.evaluate(() => (globalThis as any).hamle.backup.counts())
   expect(counts).toMatchObject({ games: 2, repertoires: 1 })
 
   // sıfırlama ve geri yüklemeden önce alınan kopyalar (bozuk dosyalar kopya üretmez)
+  if (isWeb) {
+    // web: profil başına son güvenlik kopyası tarayıcı deposunda (geri yüklemeden önceki durum = 2 oyun)
+    expect(launched.pageErrors).toEqual([])
+    return
+  }
   const info = await page.evaluate(() => (globalThis as any).hamle.app.info())
   const copies = readdirSync(join(info.userDataPath, 'backups')).filter((f) => f.startsWith('otomatik-'))
   expect(copies.length).toBe(2)

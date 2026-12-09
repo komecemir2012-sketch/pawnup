@@ -14,3 +14,5 @@ Thumbs.db
 resources/app.asar
 # copy-engine.mjs kurulumda node_modules/stockfish içinden kopyalar
 LICENSES/Stockfish-GPL-3.0.txt
+# Web sürümünün bulmaca alt kümesi (npm run build:web-puzzles)
+src/web/public/data/

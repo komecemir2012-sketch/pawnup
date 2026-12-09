@@ -10,6 +10,7 @@ import type { TKey } from './tr'
 export const de: Record<TKey, string> = {
   'app.tagline': 'Schachtraining und Partien',
   'common.close': 'Schließen',
+  'nav.menu': 'Menü',
   'common.soon': 'Bald',
   'common.yes': 'Ja',
   'common.cancel': 'Abbrechen',

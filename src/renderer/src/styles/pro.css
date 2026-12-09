@@ -599,3 +599,105 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- dar ekran (telefon; web sürümü) ----------
+   Masaüstü penceresi en az 1024 px olduğu için bu kurallar yalnızca tarayıcıda devreye girer.
+   Menü üst çubukta bir düğmeyle açılan çekmece olur; tahta + panel alt alta dizilir. */
+.sidebar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.nav-toggle {
+  display: none;
+}
+@media (max-width: 760px) {
+  .app {
+    flex-direction: column;
+  }
+  .sidebar {
+    width: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 6px 10px;
+    gap: 0;
+    position: relative;
+    z-index: 60;
+  }
+  .sidebar .logo {
+    padding: 4px 4px;
+  }
+  .sidebar .logo-word {
+    font-size: 20px;
+  }
+  .nav-toggle {
+    display: inline-flex;
+  }
+  .sidebar .nav-items,
+  .sidebar .nav-bottom {
+    display: none;
+  }
+  .sidebar.open {
+    position: fixed;
+    inset: 0;
+    overflow-y: auto;
+    gap: 8px;
+  }
+  .sidebar.open .nav-items,
+  .sidebar.open .nav-bottom {
+    display: flex;
+  }
+  .sidebar.open .nav-items {
+    flex: none;
+    overflow: visible;
+  }
+  .main {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+  }
+  .page {
+    padding: 16px 14px;
+  }
+  .page-head {
+    flex-wrap: wrap;
+  }
+  .grid-2,
+  .grid-3,
+  .dash-hero,
+  .dash-cols,
+  .acc-row {
+    grid-template-columns: 1fr;
+  }
+  .dash-quick {
+    grid-template-columns: 1fr 1fr;
+  }
+  .bot-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .about {
+    grid-template-columns: 1fr;
+  }
+  /* tahta ekranları: tahta üstte tam genişlik, panel altında */
+  .play-screen {
+    flex-direction: column;
+    height: auto;
+    padding: 8px 6px 16px;
+    gap: 12px;
+  }
+  .board-column {
+    flex: none;
+    height: calc(100vw + 140px);
+    max-height: 760px;
+  }
+  .side-panel {
+    width: auto;
+    height: auto;
+  }
+  .panel {
+    height: auto;
+  }
+  .panel-scroll {
+    max-height: 60vh;
+  }
+}

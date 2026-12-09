@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launchApp, type LaunchedApp } from './helpers'
+import { isWeb, launchApp, type LaunchedApp } from './helpers'
 
 let launched: LaunchedApp
 let page: Page
@@ -54,9 +54,11 @@ test('her profilin ayarları ayrı; şifreli profil hash ile saklanır', async (
   await page.getByTestId('theme-dark').click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
-  const raw = readFileSync(join(userData, 'profiles.json'), 'utf8')
+  const raw = isWeb
+    ? ((await page.evaluate(() => localStorage.getItem('pawnup.profiles'))) ?? '')
+    : readFileSync(join(userData, 'profiles.json'), 'utf8')
   expect(raw).not.toContain('gizli-1234')
-  expect(raw).toContain('scrypt')
+  expect(raw).toContain(isWeb ? 'pbkdf2' : 'scrypt')
 
   // Deniz'e dön: tema hâlâ açık
   await switchProfile()

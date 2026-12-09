@@ -89,6 +89,14 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   ilk puanlı denemesi puanı değiştirir; ipucu/çözümü görmek kayıp sayılır. Yanlış → SRS kartı (SM-2,
   `src/shared/srs.ts`).
 
+## Web sürümü (2026-12-09, Emir: "internetten de oynansın")
+- Ayrıntı `docs/WEB.md`. Aynı arayüz + `src/main` veri kodu tarayıcıda: `src/web/` (sql.js uyarlayıcısı `better-sqlite3` yerine,
+  IndexedDB'de profil veritabanları, Supabase istemcisi tarayıcıda). `vite.web.config.ts` → `out/web`, `pawnup.net/play/` altına.
+- `src/main` içindeki veri kodu Electron/Node'a bağımlı olmamalı (web de onu kullanır); `node:fs` gerekiyorsa ayrı dosyaya.
+- Motor adresi `document.baseURI`'ye göre (`engines.ts`), alt klasörde de çalışsın.
+- Web e2e: `npm run test:e2e:web`; testlerde masaüstüne özgü adımlar `isWeb` ile ayrılır.
+- Yayın: `pages-site` dalının `play/` klasörü; Emir onaylamadan canlı siteye konmaz.
+
 ## Komutlar
 | Ne | Komut |
 |---|---|

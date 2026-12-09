@@ -24,6 +24,7 @@ const PATHS = {
   download: 'M12 3v12 M7 10l5 5 5-5 M5 21h14',
   copy: 'M8 8h12v12H8z M16 8V4H4v12h4',
   close: 'M6 6l12 12 M18 6L6 18',
+  menu: 'M4 6h16 M4 12h16 M4 18h16',
   check: 'M5 12l5 5 9-10',
   repeat: 'M17 2l4 4-4 4 M3 11V9a3 3 0 0 1 3-3h15 M7 22l-4-4 4-4 M21 13v2a3 3 0 0 1-3 3H3',
   plus: 'M12 5v14 M5 12h14',

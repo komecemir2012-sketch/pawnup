@@ -1,7 +1,10 @@
 import { UciEngine, type EngineTransport } from './UciEngine'
 
-/** Uygulamaya gömülü motor (renderer/public/engine). İnternetten hiçbir şey indirilmez. */
-export const ENGINE_URL = '/engine/stockfish-19-lite-single.js'
+/**
+ * Uygulamaya gömülü motor (renderer/public/engine). Sayfaya göre çözülür: masaüstünde app://hamle/engine,
+ * web sürümünde alt klasörde de çalışır (ör. pawnup.net/play/engine).
+ */
+export const ENGINE_URL = new URL('engine/stockfish-19-lite-single.js', document.baseURI).href
 
 export function createWorkerTransport(url: string = ENGINE_URL): EngineTransport {
   const worker = new Worker(url)

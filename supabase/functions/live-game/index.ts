@@ -50,7 +50,33 @@ async function settleRatings(g: Record<string, any>): Promise<Record<string, any
   return { ...g, ...patch }
 }
 
+/**
+ * Web sürümü (pawnup.net/play) tarayıcıdan çağırır: CORS yalnızca PawnUp'ın kendi adreslerine açılır.
+ * Kimlik çerez değil Bearer belirteciyle geldiği için bu yalnızca bir ek önlemdir. Masaüstü uygulaması
+ * (Electron ana süreci) Origin göndermez ve bundan etkilenmez.
+ */
+const ALLOWED_ORIGINS = [/^https:\/\/(www\.)?pawnup\.net$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/]
+function corsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get('origin') ?? ''
+  if (!ALLOWED_ORIGINS.some((re) => re.test(origin))) return {}
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin'
+  }
+}
+
 Deno.serve(async (req) => {
+  const cors = corsHeaders(req)
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
+  const res = await handle(req)
+  for (const [k, v] of Object.entries(cors)) res.headers.set(k, v)
+  return res
+})
+
+async function handle(req: Request): Promise<Response> {
   if (req.method !== 'POST') return fail('method', 405)
   const jwt = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
   const { data: auth } = await admin.auth.getUser(jwt)
@@ -192,4 +218,4 @@ Deno.serve(async (req) => {
     default:
       return fail('badRequest')
   }
-})
+}

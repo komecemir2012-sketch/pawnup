@@ -1,0 +1,66 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { defineConfig, type Plugin } from 'vite'
+import react from '@vitejs/plugin-react'
+
+/**
+ * PawnUp web sürümü (tarayıcı). Aynı arayüz kodu (src/renderer/src) + tarayıcı içi veri katmanı (src/web).
+ *   npm run build:web   → out/web   (pawnup.net/play altına konacak statik dosyalar)
+ *   npm run dev:web     → http://localhost:5174
+ * `better-sqlite3` sql.js uyarlayıcısına (src/web/sqlite.ts) yönlenir; masaüstünün veri kodu değişmeden çalışır.
+ */
+const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
+const shared = resolve('src/shared')
+const webPublic = resolve('src/web/public')
+
+/** İki statik klasör: motor (src/renderer/public, masaüstüyle ortak) + web'e özel (bulmaca verisi, simge). */
+function webPublicDir(): Plugin {
+  const files = (dir: string, base = ''): string[] =>
+    readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? files(join(dir, f), `${base}${f}/`) : [`${base}${f}`]))
+  return {
+    name: 'pawnup-web-public',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = decodeURIComponent((req.url ?? '').split('?')[0]).replace(/^\/+/, '')
+        const file = join(webPublic, path)
+        if (path && file.startsWith(webPublic) && statSync(file, { throwIfNoEntry: false })?.isFile()) {
+          res.end(readFileSync(file))
+          return
+        }
+        next()
+      })
+    },
+    generateBundle() {
+      for (const f of files(webPublic)) this.emitFile({ type: 'asset', fileName: f, source: readFileSync(join(webPublic, f)) })
+    }
+  }
+}
+
+export default defineConfig({
+  root: 'src/web',
+  base: './',
+  publicDir: resolve('src/renderer/public'),
+  resolve: {
+    alias: [
+      { find: '@shared', replacement: shared },
+      { find: '@', replacement: resolve('src/renderer/src') },
+      { find: /^better-sqlite3$/, replacement: resolve('src/web/sqlite.ts') }
+    ]
+  },
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    'process.env': JSON.stringify({
+      NODE_ENV: process.env.NODE_ENV ?? 'production',
+      PAWNUP_SUPABASE_URL: process.env.PAWNUP_SUPABASE_URL ?? '',
+      PAWNUP_SUPABASE_KEY: process.env.PAWNUP_SUPABASE_KEY ?? ''
+    })
+  },
+  plugins: [react(), webPublicDir()],
+  server: { port: 5174 },
+  build: {
+    outDir: resolve('out/web'),
+    emptyOutDir: true,
+    target: 'es2022',
+    chunkSizeWarningLimit: 4000
+  }
+})

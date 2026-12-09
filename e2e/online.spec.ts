@@ -14,9 +14,12 @@ import type { AddressInfo } from 'node:net'
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { appInfo, clickSquare, launchApp, ROOT } from './helpers'
+import { appInfo, clickSquare, isWeb, launchApp, ROOT } from './helpers'
 import { applyAction, categoryOf, makeInviteCode, normalizeInviteCode, START_FEN, type GameRow } from '../supabase/functions/_shared/liveGame'
 import { rateGame } from '../supabase/functions/_shared/glicko2'
+
+// Sahte sunucu Electron ana sürecine ortam değişkeniyle bağlanır; web sürümünün çevrimiçi kodu aynıdır (src/web/cloud.ts)
+test.skip(isWeb, 'çevrimiçi uçtan uca testler yalnızca masaüstünde')
 
 // ---- sahte Supabase -------------------------------------------------------------
 interface FakeUser {

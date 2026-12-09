@@ -10,7 +10,7 @@
  *  - uygulama boyunca hiçbir dış ağ isteği denenmedi.
  */
 import { test, expect, type Page } from '@playwright/test'
-import { appInfo as readInfo, clickSquare as click, launchApp, type LaunchedApp, type Square } from './helpers'
+import { appInfo as readInfo, clickSquare as click, isWeb, launchApp, type LaunchedApp, type Square } from './helpers'
 
 let launched: LaunchedApp
 let page: Page
@@ -43,7 +43,8 @@ test.afterAll(async () => {
 
 test('uygulama çevrimdışı modda açılır', async () => {
   const info = await appInfo()
-  expect(info.forcedOffline).toBe(true)
+  // web sürümünde ağ emülasyonu yok; dış istekleri test tarayıcısı engeller (helpers.launchWeb)
+  expect(info.forcedOffline).toBe(!isWeb)
   await expect(page.getByTestId('game-rating')).toHaveText(/800/)
 })
 

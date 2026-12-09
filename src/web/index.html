@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="PawnUp: satranç oyna, bulmaca çöz, açılış ve oyun sonu öğren. Play chess, solve puzzles, learn openings." />
+    <meta name="theme-color" content="#6D28D9" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>PawnUp</title>
+    <style>
+      html, body { margin: 0; background: #100e16; }
+      .web-boot, .web-notice {
+        position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 6px; color: #e9e6f2; font: 15px/1.5 system-ui, sans-serif; text-align: center; padding: 24px;
+      }
+      .web-notice .sub { color: #9a94ad; margin: 0 0 12px; }
+      .web-notice p { margin: 0; }
+      .web-notice button {
+        background: #6D28D9; color: #fff; border: 0; border-radius: 8px; padding: 10px 18px; font: inherit; cursor: pointer;
+      }
+      .web-boot-dot { width: 40px; height: 40px; border-radius: 10px; background: #6D28D9; animation: pu 1s ease-in-out infinite alternate; }
+      @keyframes pu { from { opacity: .45; transform: scale(.92) } to { opacity: 1; transform: scale(1) } }
+    </style>
+  </head>
+  <body>
+    <div id="root"><div class="web-boot"><div class="web-boot-dot"></div></div></div>
+    <noscript>PawnUp için JavaScript gerekli. / PawnUp needs JavaScript.</noscript>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

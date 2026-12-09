@@ -5,7 +5,7 @@
  */
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { Chess } from 'chess.js'
-import { appInfo, launchApp, playUci, type LaunchedApp } from './helpers'
+import { appInfo, isWeb, launchApp, playUci, type LaunchedApp } from './helpers'
 
 interface Puzzle {
   id: string
@@ -74,8 +74,9 @@ const puzzleRating = async (): Promise<number> =>
 test('bulmaca veritabanı yüklü', async () => {
   const st = await page.evaluate(() => (globalThis as any).hamle.puzzles.status())
   expect(st.available).toBe(true)
-  expect(st.count).toBeGreaterThan(150_000)
-  expect(st.count).toBeLessThan(300_000)
+  // web sürümü küçük alt kümeyle gelir (scripts/build-web-puzzles.mjs)
+  expect(st.count).toBeGreaterThan(isWeb ? 20_000 : 150_000)
+  expect(st.count).toBeLessThan(isWeb ? 40_000 : 300_000)
 })
 
 test('dereceli: doğru çözüm puanı artırır ve açıklama gösterilir', async () => {

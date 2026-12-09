@@ -1,0 +1,83 @@
+import initSqlJs from 'sql.js'
+import wasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url'
+import { setSqlJs } from './sqlite'
+import { createLazyPuzzleSource, createRuntime } from './runtime'
+import { createWebApi } from './api'
+import { requestPersistence } from './idb'
+
+/**
+ * PawnUp web sürümünün girişi. Masaüstündeki ana süreç + preload yerine burada tarayıcı içi bir
+ * "çalışma zamanı" kurulur ve `window.hamle` olarak verilir; ardından masaüstüyle aynı arayüz
+ * (`src/renderer/src/main.tsx`) yüklenir.
+ */
+declare const __APP_VERSION__: string
+declare global {
+  interface Window {
+    __pawnupWeb?: { flush(): Promise<void> }
+  }
+}
+
+const LOCK = 'pawnup-app'
+
+function message(html: string): void {
+  const el = document.getElementById('root')!
+  el.innerHTML = `<div class="web-notice">${html}</div>`
+}
+
+/** Aynı tarayıcıda iki sekme aynı veriyi yazmasın: uygulama tek sekmede açık kalır. */
+function acquireTabLock(steal: boolean): Promise<boolean> {
+  if (!('locks' in navigator)) return Promise.resolve(true)
+  return new Promise((resolve) => {
+    navigator.locks
+      .request(LOCK, steal ? { steal: true } : { ifAvailable: true }, (lock) => {
+        if (!lock) {
+          resolve(false)
+          return undefined
+        }
+        resolve(true)
+        return new Promise<void>(() => undefined) // sekme kapanana kadar tut
+      })
+      .catch(() => {
+        // kilit başka sekmeye geçti
+        void window.__pawnupWeb?.flush()
+        message(
+          `<p>PawnUp başka bir sekmede açıldı.</p><p class="sub">PawnUp was opened in another tab.</p><button onclick="location.reload()">Burada aç / Open here</button>`
+        )
+      })
+  })
+}
+
+async function boot(): Promise<void> {
+  if (!(await acquireTabLock(false))) {
+    message(
+      `<p>PawnUp başka bir sekmede zaten açık.</p><p class="sub">PawnUp is already open in another tab.</p><button id="steal">Burada aç / Open here</button>`
+    )
+    document.getElementById('steal')!.onclick = async () => {
+      await acquireTabLock(true)
+      location.reload()
+    }
+    return
+  }
+
+  setSqlJs(await initSqlJs({ locateFile: () => wasmUrl }))
+  const puzzles = createLazyPuzzleSource(new URL('data/puzzles.db.gz', document.baseURI).href)
+  const runtime = createRuntime(puzzles.source)
+  const params = new URLSearchParams(location.search)
+  await runtime.restore(params.get('autoProfile'))
+  window.hamle = createWebApi({ runtime, ensurePuzzles: puzzles.ensure, version: __APP_VERSION__ })
+  window.__pawnupWeb = { flush: () => runtime.flush() }
+
+  // Sekme gizlenince / kapanırken bekleyen yazmaları hemen kaydet
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void runtime.flush()
+  })
+  window.addEventListener('pagehide', () => void runtime.flush())
+  requestPersistence()
+
+  await import('../renderer/src/main')
+}
+
+boot().catch((e) => {
+  console.error(e)
+  message(`<p>PawnUp açılamadı.</p><p class="sub">${String((e as Error)?.message ?? e)}</p>`)
+})

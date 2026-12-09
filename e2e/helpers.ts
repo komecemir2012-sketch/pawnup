@@ -1,5 +1,5 @@
 import type { AppInfo } from '../src/shared/api'
-import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
+import { _electron as electron, chromium, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -23,6 +23,7 @@ export async function launchApp(opts: { profile?: string | null; userData?: stri
   // profile: null → giriş ekranıyla açılır; aksi hâlde verilen adla (varsayılan 'Oyuncu') otomatik giriş
   const userData = opts.userData ?? mkdtempSync(join(tmpdir(), 'hamle-e2e-'))
   const profile = opts.profile === undefined ? 'Oyuncu' : opts.profile
+  if (process.env.PAWNUP_E2E_WEB) return launchWeb(process.env.PAWNUP_E2E_WEB, profile, userData, !opts.userData)
   const env: Record<string, string> = { ...(process.env as Record<string, string>), HAMLE_FORCE_OFFLINE: '1', HAMLE_USER_DATA: userData }
   if (profile) env.HAMLE_AUTO_PROFILE = profile
   const exe = process.env.HAMLE_E2E_EXE
@@ -78,4 +79,44 @@ export async function playUci(page: Page, uci: string): Promise<void> {
 
 export async function appInfo(page: Page): Promise<AppInfo> {
   return page.evaluate(() => (globalThis as any).hamle.app.info())
+}
+
+/**
+ * Web sürümü (PAWNUP_E2E_WEB=http://localhost:…/play/): aynı testler tarayıcıda. Kalıcı tarayıcı profili
+ * `userData` klasöründe durur (aynı klasörle yeniden açmak = sayfayı kapatıp açmak). Electron'a özgü
+ * `app.evaluate` yoktur; onu kullanan testler web'de atlanmalıdır (`isWeb`).
+ */
+export const isWeb = !!process.env.PAWNUP_E2E_WEB
+
+async function launchWeb(url: string, profile: string | null, userData: string, cleanup: boolean): Promise<LaunchedApp> {
+  const ctx = await chromium.launchPersistentContext(userData, {
+    locale: 'tr-TR',
+    viewport: { width: 1440, height: 920 },
+    ...(process.env.PAWNUP_E2E_CHROME ? { executablePath: process.env.PAWNUP_E2E_CHROME } : {})
+  })
+  const page = ctx.pages()[0] ?? (await ctx.newPage())
+  const pageErrors: string[] = []
+  page.on('pageerror', (e) => pageErrors.push(`pageerror: ${e.message}`))
+  page.on('console', (m) => {
+    if (m.type() === 'error') pageErrors.push(`console: ${m.text()}`)
+  })
+  // Yalnızca sitenin kendi adresi ve (çevrimiçi testlerde) Supabase; başka her istek engellenir
+  const origin = new URL(url).origin
+  await ctx.route('**/*', (route) => {
+    const u = route.request().url()
+    if (u.startsWith(origin) || u.startsWith('data:') || u.startsWith('blob:')) return route.continue()
+    return route.abort()
+  })
+  await page.goto(profile ? `${url}?autoProfile=${encodeURIComponent(profile)}` : url)
+  await page.waitForSelector(profile ? '.sidebar' : '[data-testid=profile-gate]')
+  const app = { evaluate: async () => { throw new Error('web sürümünde app.evaluate yok') } } as unknown as ElectronApplication
+  return {
+    app,
+    page,
+    pageErrors,
+    async close() {
+      await ctx.close()
+      if (cleanup) rmSync(userData, { recursive: true, force: true })
+    }
+  }
 }
