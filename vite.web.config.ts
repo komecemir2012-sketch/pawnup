@@ -44,7 +44,8 @@ export default defineConfig({
     alias: [
       { find: '@shared', replacement: shared },
       { find: '@', replacement: resolve('src/renderer/src') },
-      { find: /^better-sqlite3$/, replacement: resolve('src/web/sqlite.ts') }
+      { find: /^better-sqlite3$/, replacement: resolve('src/web/sqlite.ts') },
+      { find: /^node:fs$/, replacement: resolve('src/web/nodeFsStub.ts') }
     ]
   },
   define: {
