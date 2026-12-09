@@ -167,6 +167,7 @@ export const tr = {
   'settings.dataFolder': 'Veri klasörü',
   'settings.engine': 'Motor',
   'settings.license': 'PawnUp özgür yazılımdır (GPL-3.0-or-later) ve Stockfish satranç motorunu kullanır.',
+  'board.pawnup': 'PawnUp',
   'board.green': 'Yeşil',
   'board.brown': 'Kahverengi',
   'board.blue': 'Mavi',

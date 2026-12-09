@@ -63,7 +63,11 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   `features/tools/`. Rekorlar `kv: tool:<id>`. Hamle tahmini: ustanın hamlesi 3 puan, motora göre kaybı
   ≤ %6 kazanma yüzdesi olan farklı hamle 1 puan. Odak modu `useFocus` (App kabuğu menüyü gizler).
 - Bulmacada `theme` modu derecelidir (puan geçmişine yazar); testte buna dikkat.
-- Taş setleri dosya değil koddur (`lib/pieceSets.ts`): `cburnett` (chessground CSS'inden), `wood` (aynı SVG'lerin
+- Görünüm (Faz 4, 2026-12-09): ana renk mor `#6D28D9` (`styles/pro.css` değişkenleri; koyu temada metin için `--accent-text`,
+  doğru/kazanç anlamı için `--success` yeşil), yazı tipi Inter (`@fontsource-variable/inter`, OFL, pakete gömülü).
+  Varsayılan tahta `pawnup` (leylak/mor), varsayılan taş seti `pawnup` (özgün geometrik çizim). Başka bir sitenin
+  renklerini kullanma (eski `green` teması Chess.com renklerine çok benziyordu, değiştirildi).
+- Taş setleri dosya değil koddur (`lib/pieceSets.ts`): `pawnup` (özgün), `cburnett` (chessground CSS'inden), `wood` (aynı SVG'lerin
   renkleri değiştirilmiş), `glyph` (Unicode simge + sistem yazı tipi), `letter` (dile göre: TR Ş V K F A P, EN K Q R B N P, DE K D T L S B). Yeni set = `SETS`'e
   "rol.renk → url(...)" eşlemesi + `PIECE_SETS` + `pieces.<id>` metni.
 - Hamle onayı (`confirmMove`) yalnızca Oyna ekranında (bot / arkadaş): hamle `PlayScreen` içinde "bekleyen"

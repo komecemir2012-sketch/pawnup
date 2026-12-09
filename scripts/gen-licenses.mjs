@@ -64,7 +64,7 @@ function walk(name, from) {
 for (const r of roots) walk(r, root)
 
 const packages = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name))
-const ALLOWED = /^(MIT|ISC|BSD-2-Clause|BSD-3-Clause|Apache-2\.0|0BSD|BlueOak-1\.0\.0|GPL-3\.0(-or-later)?|GPL-3\.0-only|Unlicense|Python-2.0|CC0-1\.0|\(MIT OR CC0-1\.0\))$/
+const ALLOWED = /^(MIT|ISC|BSD-2-Clause|BSD-3-Clause|Apache-2\.0|0BSD|BlueOak-1\.0\.0|GPL-3\.0(-or-later)?|GPL-3\.0-only|Unlicense|Python-2.0|CC0-1\.0|OFL-1\.1|\(MIT OR CC0-1\.0\))$/
 const bad = packages.filter((p) => !ALLOWED.test(p.license) || !p.text)
 if (bad.length) {
   for (const b of bad) console.error(`! ${b.name}@${b.version}: lisans=${b.license} metin=${b.text ? 'var' : 'YOK'}`)

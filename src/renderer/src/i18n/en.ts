@@ -163,6 +163,7 @@ export const en: Record<TKey, string> = {
   'settings.dataFolder': 'Data folder',
   'settings.engine': 'Engine',
   'settings.license': 'PawnUp is free software (GPL-3.0-or-later) and uses the Stockfish chess engine.',
+  'board.pawnup': 'PawnUp',
   'board.green': 'Green',
   'board.brown': 'Brown',
   'board.blue': 'Blue',

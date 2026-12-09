@@ -5,8 +5,8 @@ import { accounts, useAccount } from '@/store/account'
 
 export type { Lang } from '@shared/lang'
 import type { Lang } from '@shared/lang'
-export type BoardTheme = 'green' | 'brown' | 'blue' | 'gray' | 'purple' | 'rose' | 'walnut' | 'slate' | 'ice'
-export type PieceSetId = 'cburnett' | 'wood' | 'glyph' | 'letter'
+export type BoardTheme = 'pawnup' | 'green' | 'brown' | 'blue' | 'gray' | 'purple' | 'rose' | 'walnut' | 'slate' | 'ice'
+export type PieceSetId = 'pawnup' | 'cburnett' | 'wood' | 'glyph' | 'letter'
 export type ReviewDepth = 'fast' | 'normal' | 'deep'
 
 export interface Settings {
@@ -35,8 +35,8 @@ export const DEFAULT_SETTINGS: Settings = {
   playerName: 'Oyuncu',
   language: 'tr',
   theme: 'dark',
-  boardTheme: 'green',
-  pieceSet: 'cburnett',
+  boardTheme: 'pawnup',
+  pieceSet: 'pawnup',
   notation: 'letters',
   showCoordinates: true,
   showLegalMoves: true,
@@ -49,8 +49,8 @@ export const DEFAULT_SETTINGS: Settings = {
   reviewDepth: 'normal'
 }
 
-export const BOARD_THEMES: readonly BoardTheme[] = ['green', 'brown', 'blue', 'gray', 'purple', 'rose', 'walnut', 'slate', 'ice']
-export const PIECE_SETS: readonly PieceSetId[] = ['cburnett', 'wood', 'glyph', 'letter']
+export const BOARD_THEMES: readonly BoardTheme[] = ['pawnup', 'green', 'brown', 'blue', 'gray', 'purple', 'rose', 'walnut', 'slate', 'ice']
+export const PIECE_SETS: readonly PieceSetId[] = ['pawnup', 'cburnett', 'wood', 'glyph', 'letter']
 
 interface SettingsStore extends Settings {
   loaded: boolean

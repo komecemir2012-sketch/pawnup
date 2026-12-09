@@ -1,7 +1,11 @@
-/* Tahta renk temaları (açık kare / koyu kare) */
+/* Tahta renk temaları (açık kare / koyu kare). PawnUp varsayılandır; hepsi özgün renkler. */
+.board-theme-pawnup {
+  --sq-light: #ddd5ef;
+  --sq-dark: #7a68ac;
+}
 .board-theme-green {
-  --sq-light: #ebecd0;
-  --sq-dark: #739552;
+  --sq-light: #e3e8d6;
+  --sq-dark: #7f9873;
 }
 .board-theme-brown {
   --sq-light: #f0d9b5;
@@ -54,10 +58,10 @@
 }
 
 .board-root cg-board square.last-move {
-  background-color: rgba(255, 255, 51, 0.42);
+  background-color: rgba(250, 204, 21, 0.38);
 }
 .board-root cg-board square.selected {
-  background-color: rgba(255, 255, 51, 0.5);
+  background-color: rgba(250, 204, 21, 0.48);
 }
 .board-root cg-board square.move-dest {
   background: radial-gradient(rgba(0, 0, 0, 0.16) 19%, rgba(0, 0, 0, 0) 20%);
@@ -166,7 +170,7 @@
 .eval-bar {
   width: 26px;
   position: relative;
-  background: #403d39;
+  background: #2a2537;
   border-radius: 3px;
   overflow: hidden;
   flex-shrink: 0;
@@ -187,7 +191,7 @@
   font-weight: 800;
 }
 .eval-label.on-white {
-  color: #403d39;
+  color: #2a2537;
 }
 .eval-label.on-black {
   color: #f2f1ef;

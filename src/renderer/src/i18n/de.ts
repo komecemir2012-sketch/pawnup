@@ -164,6 +164,7 @@ export const de: Record<TKey, string> = {
   'settings.engine': 'Engine',
   'settings.license': 'PawnUp ist freie Software (GPL-3.0-or-later) und nutzt die Schach-Engine Stockfish.',
 
+  'board.pawnup': 'PawnUp',
   'board.green': 'Grün',
   'board.brown': 'Braun',
   'board.blue': 'Blau',

@@ -2,6 +2,7 @@
 export const trPolish = {
   'board.purple': 'Mor',
   'board.rose': 'Gül',
+  'pieces.pawnup': 'PawnUp',
   'pieces.cburnett': 'Klasik',
   'pieces.wood': 'Ahşap',
   'pieces.glyph': 'Simge',

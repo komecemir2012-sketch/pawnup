@@ -1,55 +1,71 @@
 /*
- * Hamle — "profesyonel" görünüm katmanı (1.3).
+ * PawnUp — "profesyonel" görünüm katmanı (1.3).
  * global.css'teki bileşenlerin üzerine yazar: daha sakin, soğuk tonlu bir palet, düz düğmeler,
  * gruplanmış yan menü, net tipografi. Yeni bileşenler (gösterge paneli, rapor) de burada.
  */
 :root {
-  --bg: #121519;
-  --bg-sidebar: #0d1013;
-  --panel: #181c21;
-  --panel-2: #20252c;
-  --panel-3: #2a3039;
-  --panel-hover: #262c34;
-  --text: #e9edf2;
-  --text-muted: #8c96a3;
-  --text-faint: #5f6873;
+  /* PawnUp paleti: ana renk mor #6D28D9; nötrler hafif mor tonlu */
+  --bg: #100e16;
+  --bg-sidebar: #0b0a10;
+  --panel: #17141f;
+  --panel-2: #1f1b29;
+  --panel-3: #2a2537;
+  --panel-hover: #241f31;
+  --text: #ece9f4;
+  --text-muted: #9a93ad;
+  --text-faint: #655e78;
   --border: rgba(255, 255, 255, 0.07);
   --border-strong: rgba(255, 255, 255, 0.12);
-  --accent: #5bb26a;
-  --accent-hover: #6cc27b;
-  --accent-shadow: #3c8049;
-  --accent-soft: rgba(91, 178, 106, 0.14);
-  --accent-text: #7fd08c;
+  --accent: #6d28d9;
+  --accent-hover: #7c3aed;
+  --accent-shadow: #4c1d95;
+  --accent-soft: rgba(139, 92, 246, 0.16);
+  --accent-text: #b39dfa;
+  --success: #3fbf6f;
   --info: #5b9bd5;
-  --danger: #e0594f;
+  --danger: #e5566b;
   --warn: #e7a93b;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --radius: 12px;
   --radius-sm: 8px;
-  --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
-  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --font: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  --font-display: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
 }
 
 :root[data-theme='light'] {
-  --bg: #f4f6f8;
+  --bg: #f6f5fa;
   --bg-sidebar: #ffffff;
   --panel: #ffffff;
-  --panel-2: #eef1f4;
-  --panel-3: #e3e7ec;
-  --panel-hover: #f0f3f6;
-  --text: #171b20;
-  --text-muted: #5d6772;
-  --text-faint: #98a1ab;
-  --border: rgba(16, 24, 40, 0.08);
-  --border-strong: rgba(16, 24, 40, 0.14);
-  --accent: #3f9b50;
-  --accent-hover: #358a45;
-  --accent-shadow: #2d7039;
-  --accent-soft: rgba(63, 155, 80, 0.12);
-  --accent-text: #2f8a40;
-  --shadow: 0 10px 30px rgba(16, 24, 40, 0.1);
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.08);
+  --panel-2: #f0eef6;
+  --panel-3: #e4e0ee;
+  --panel-hover: #f3f1f8;
+  --text: #1a1625;
+  --text-muted: #625b74;
+  --text-faint: #9d96ad;
+  --border: rgba(30, 16, 60, 0.08);
+  --border-strong: rgba(30, 16, 60, 0.14);
+  --accent: #6d28d9;
+  --accent-hover: #5b21b6;
+  --accent-shadow: #4c1d95;
+  --accent-soft: rgba(109, 40, 217, 0.1);
+  --accent-text: #5b21b6;
+  --success: #1f9d55;
+  --shadow: 0 10px 30px rgba(30, 16, 60, 0.1);
+  --shadow-sm: 0 1px 2px rgba(30, 16, 60, 0.08);
+}
+
+/* başarı anlamı taşıyanlar mor değil yeşil kalır */
+.pos,
+.fen-status.ok,
+.status-box.ok,
+.result-score.ok,
+.game-over.won .game-over-title {
+  color: var(--success);
+}
+.choice.right {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 18%, var(--panel-2));
 }
 
 body {
@@ -277,7 +293,7 @@ button.card:hover:not(:disabled),
   font-weight: 600;
 }
 .chip.selected {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   background: var(--accent-soft);
 }
 .segmented {
@@ -323,7 +339,7 @@ textarea {
   font-weight: 500;
 }
 .offline-badge svg {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .side-panel,
 .panel {
@@ -405,7 +421,7 @@ textarea {
 }
 .rating-tile .spark {
   margin-left: auto;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .spark path.area {
   fill: currentColor;

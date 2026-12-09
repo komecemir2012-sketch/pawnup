@@ -46,7 +46,7 @@ function createWindow(): void {
     minWidth: 1024,
     minHeight: 680,
     show: false,
-    backgroundColor: '#302e2b',
+    backgroundColor: '#100e16',
     autoHideMenuBar: true,
     title: APP_META.name,
     ...(app.isPackaged ? {} : { icon: join(__dirname, '../../build/icon.png') }),

@@ -423,6 +423,7 @@ export const enExtra = {
   'ed.badFen': 'Invalid FEN.',
   'board.purple': 'Purple',
   'board.rose': 'Rose',
+  'pieces.pawnup': 'PawnUp',
   'pieces.cburnett': 'Classic',
   'pieces.wood': 'Wood',
   'pieces.glyph': 'Glyph',

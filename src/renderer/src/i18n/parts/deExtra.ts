@@ -423,6 +423,7 @@ export const deExtra = {
   'ed.badFen': 'Ungültige FEN.',
   'board.purple': 'Lila',
   'board.rose': 'Rosé',
+  'pieces.pawnup': 'PawnUp',
   'pieces.cburnett': 'Klassisch',
   'pieces.wood': 'Holz',
   'pieces.glyph': 'Symbole',

@@ -27,21 +27,21 @@ test.afterAll(async () => {
 const plyCount = (): Promise<number> => page.locator('[data-testid=move-list] .move:not(.empty)').count()
 const html = (attr: string): Promise<string | null> => page.evaluate((a) => (globalThis as any).document.documentElement.getAttribute(a), attr)
 
-test('görünüm: tema, tahta rengi ve 4 taş seti; seçimler kalıcı', async () => {
+test('görünüm: tema, tahta rengi ve 5 taş seti; seçimler kalıcı', async () => {
   await page.getByTestId('nav-settings').click()
   const root = page.getByTestId('settings-screen')
-  await expect(root).toHaveAttribute('data-piece-set', 'cburnett')
+  await expect(root).toHaveAttribute('data-piece-set', 'pawnup')
 
   await page.getByTestId('theme-light').click()
   expect(await html('data-theme')).toBe('light')
 
-  for (const id of ['green', 'brown', 'blue', 'gray', 'purple', 'rose']) await expect(page.getByTestId(`board-theme-${id}`)).toBeVisible()
+  for (const id of ['pawnup', 'green', 'brown', 'blue', 'gray', 'purple', 'rose']) await expect(page.getByTestId(`board-theme-${id}`)).toBeVisible()
   await page.getByTestId('board-theme-purple').click()
   await expect(root).toHaveAttribute('data-board-theme', 'purple')
 
   // her taş seti 12 taş için görsel üretir ve birbirinden farklıdır
   const seen = new Set<string>()
-  for (const id of ['wood', 'glyph', 'letter', 'cburnett']) {
+  for (const id of ['wood', 'glyph', 'letter', 'cburnett', 'pawnup']) {
     await page.getByTestId(`piece-set-${id}`).click()
     await expect(root).toHaveAttribute('data-piece-set', id)
     expect(await html('data-piece-set')).toBe(id)
@@ -50,7 +50,7 @@ test('görünüm: tema, tahta rengi ve 4 taş seti; seçimler kalıcı', async (
     expect(css).toContain('data:image/svg+xml')
     seen.add(css)
   }
-  expect(seen.size).toBe(4)
+  expect(seen.size).toBe(5)
 
   await page.getByTestId('piece-set-letter').click()
   await page.reload()
@@ -146,8 +146,8 @@ test('yedekle → sıfırla → geri yükle: veriler dosyadan aynen döner', asy
   await page.getByTestId('confirm-yes').click()
   await expect(page.getByTestId('toast').filter({ hasText: 'sıfırlandı' })).toBeVisible()
   await expect(page.getByTestId('data-counts')).toHaveAttribute('data-games', '0')
-  await expect(page.getByTestId('settings-screen')).toHaveAttribute('data-piece-set', 'cburnett')
-  await expect(page.getByTestId('settings-screen')).toHaveAttribute('data-board-theme', 'green')
+  await expect(page.getByTestId('settings-screen')).toHaveAttribute('data-piece-set', 'pawnup')
+  await expect(page.getByTestId('settings-screen')).toHaveAttribute('data-board-theme', 'pawnup')
   // tema profil verisi değil, son kullanılan uygulama tercihi (giriş ekranıyla aynı) olarak kalır
   expect(await html('data-theme')).toBe('light')
   let raw = await page.evaluate(() => (globalThis as any).hamle.stats.raw())
