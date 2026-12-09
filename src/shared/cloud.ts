@@ -27,6 +27,8 @@ export type CloudStatus =
 
 export type CloudError =
   | 'network'
+  | 'server'
+  | 'emailSend'
   | 'invalidEmail'
   | 'username'
   | 'usernameTaken'

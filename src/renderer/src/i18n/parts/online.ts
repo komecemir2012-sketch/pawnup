@@ -41,6 +41,8 @@ export const trOnline = {
   'online.disabledTitle': 'Çevrimdışı mod',
   'online.disabledBody': 'Uygulama çevrimdışı modda açıldı; çevrimiçi özellikler kapalı.',
   'online.err.network': 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.',
+  'online.err.server': 'Sunucuda bir sorun oluştu. Biraz sonra tekrar dene.',
+  'online.err.emailSend': 'Doğrulama e-postası şu an gönderilemedi. Biraz sonra tekrar dene.',
   'online.err.invalidEmail': 'Geçerli bir e-posta adresi yaz.',
   'online.err.username': 'Kullanıcı adı 3–20 karakter olmalı; yalnızca harf, rakam ve alt çizgi.',
   'online.err.usernameTaken': 'Bu kullanıcı adı alınmış.',

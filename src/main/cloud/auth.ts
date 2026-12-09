@@ -46,7 +46,13 @@ export function emailLang(lang: unknown): 'tr' | 'en' | 'de' {
 /** Supabase hata kodunu arayüzün bildiği hataya çevirir. */
 export function mapAuthError(e: AuthErrorLike | null | undefined): CloudError {
   if (!e) return 'unknown'
-  if (e.name === 'AuthRetryableFetchError' || e.status === 0 || /fetch failed|network/i.test(e.message ?? '')) return 'network'
+  if (process.env.NODE_ENV !== 'test') console.warn('[cloud] auth hatası:', e.name, e.status, e.code, e.message)
+  const msg = e.message ?? ''
+  // Sunucu e-postayı gönderemedi (SMTP ayarı/alan adı doğrulaması); ağ sorunu değil
+  if (/error sending .*email/i.test(msg)) return 'emailSend'
+  // 5xx (supabase-js 502/503/504'ü AuthRetryableFetchError olarak verir): sunucu tarafı
+  if (typeof e.status === 'number' && e.status >= 500) return 'server'
+  if (e.name === 'AuthRetryableFetchError' || e.status === 0 || /fetch failed|network/i.test(msg)) return 'network'
   switch (e.code) {
     case 'invalid_credentials':
       return 'invalidCredentials'
@@ -92,6 +98,7 @@ export function createCloudAuth(client: AuthClientLike) {
     try {
       return await fn()
     } catch (e) {
+      console.warn('[cloud] auth istisnası:', (e as Error)?.name, (e as Error)?.message)
       return fail(mapAuthError(e as AuthErrorLike))
     }
   }

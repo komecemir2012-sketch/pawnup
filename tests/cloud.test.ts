@@ -52,6 +52,12 @@ describe('Supabase hatalarının eşlenmesi', () => {
     expect(mapAuthError({ code: 'weak_password' })).toBe('weakPassword')
     expect(mapAuthError({ code: 'email_not_confirmed' })).toBe('emailNotConfirmed')
   })
+  it('sunucu ve e-posta gönderim hataları ağ hatası sayılmaz', () => {
+    expect(mapAuthError({ name: 'AuthApiError', status: 500, code: 'unexpected_failure', message: 'Error sending confirmation email' })).toBe('emailSend')
+    expect(mapAuthError({ name: 'AuthRetryableFetchError', status: 504, message: '{}' })).toBe('server')
+    expect(mapAuthError({ name: 'AuthApiError', status: 500, message: 'x' })).toBe('server')
+    expect(mapAuthError({ name: 'AuthRetryableFetchError', status: 0, message: 'fetch failed' })).toBe('network')
+  })
   it('ağ hatası ve kayıt tetikleyicisi', () => {
     expect(mapAuthError({ name: 'AuthRetryableFetchError', status: 0 })).toBe('network')
     expect(mapAuthError(new TypeError('fetch failed') as never)).toBe('network')
