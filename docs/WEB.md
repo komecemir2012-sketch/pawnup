@@ -23,7 +23,7 @@ puanlar masaüstüyle ortaktır (aynı Supabase projesi), yani web ve masaüstü
 
 ## Yalnızca oyun (Emir, 2026-12-09)
 
-Yayındaki web sürümünde yalnızca **Oyna, Çevrimiçi, Profil, Ayarlar, Hakkında** açık (`lib/platform.ts → webAllows`).
+Yayındaki web sürümünde yalnızca **Oyna, Çevrimiçi, Ayarlar, Hakkında** açık; yerel profil sistemi yok (tarayıcı başına tek gizli profil, `HAS_PROFILES`), çevrimiçi için PawnUp hesabı aynen var (`lib/platform.ts → webAllows`).
 Diğer bölümler menüde kilit simgesiyle durur ve açılınca "Bu bölüm PawnUp uygulamasında" ekranı + Microsoft Store
 düğmesi gösterir (`features/web/AppOnly.tsx`, adres `APP_META.STORE_ID` → apps.microsoft.com/detail/9PMF2GCRSSBM).
 Sebep: insanları uygulamayı indirmeye yönlendirmek; telefon uygulaması da gelecek. Testler bütün bölümleri denediği için

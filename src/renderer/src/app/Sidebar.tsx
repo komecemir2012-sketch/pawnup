@@ -5,7 +5,7 @@ import { Logo } from '@/components/Logo'
 import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { useT, type TKey } from '@/i18n'
 import { useAccount } from '@/store/account'
-import { IS_WEB, isLocked, WEB_LOCKED } from '@/lib/platform'
+import { HAS_PROFILES, IS_WEB, isLocked, WEB_LOCKED } from '@/lib/platform'
 import { StoreButton } from '@/features/web/AppOnly'
 import { STORE_URL } from '@shared/appMeta'
 
@@ -89,7 +89,7 @@ export function Sidebar(): React.JSX.Element {
       <TabBar open={open} onMore={() => setOpen((o) => !o)} />
       <div className="nav-bottom">
         {IS_WEB && <StoreButton className="btn primary nav-store" />}
-        <ProfileChip />
+        {HAS_PROFILES && <ProfileChip />}
         <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`} data-testid="nav-settings">
           <Icon name="settings" size={22} />
           <span>{t('nav.settings')}</span>
@@ -118,8 +118,7 @@ function ProfileChip(): React.JSX.Element | null {
 const TABS: readonly { to: string; icon: IconName; label: TKey; id: string }[] = WEB_LOCKED
   ? [
       { to: '/play', icon: 'play', label: 'nav.play', id: 'play' },
-      { to: '/online', icon: 'users', label: 'nav.online', id: 'online' },
-      { to: '/profile', icon: 'user', label: 'profile.title', id: 'profile' }
+      { to: '/online', icon: 'users', label: 'nav.online', id: 'online' }
     ]
   : [
       { to: '/', icon: 'home', label: 'nav.home', id: 'home' },

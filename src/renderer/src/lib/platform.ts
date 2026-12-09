@@ -10,11 +10,17 @@ export const IS_WEB = mode === 'locked' || mode === 'full'
 export const WEB_LOCKED = mode === 'locked'
 
 /** Kilitli web sürümünde açık olan bölümler (kök sayfa Oyna'ya gider) */
-const WEB_OPEN = ['/play', '/online', '/profile', '/settings', '/about']
+const WEB_OPEN = ['/play', '/online', '/settings', '/about']
 
 export function webAllows(pathname: string): boolean {
   return WEB_OPEN.some((p) => pathname === p || pathname.startsWith(p + '/'))
 }
+
+/**
+ * Kilitli web sürümünde yerel profil sistemi yok (Emir, 2026-12-09): tarayıcı tek bir gizli profille açılır,
+ * giriş ekranı ve Profil sayfası gösterilmez. Çevrimiçi için PawnUp hesabıyla giriş aynen var.
+ */
+export const HAS_PROFILES = !WEB_LOCKED
 
 /** Bu bölüm o anki sürümde kilitli mi */
 export const isLocked = (pathname: string): boolean => WEB_LOCKED && pathname !== '/' && !webAllows(pathname)

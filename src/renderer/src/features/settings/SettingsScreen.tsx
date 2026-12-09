@@ -1,3 +1,4 @@
+import { HAS_PROFILES } from '@/lib/platform'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { AppInfo, BackupCounts } from '@shared/api'
@@ -75,12 +76,14 @@ export function SettingsScreen(): React.JSX.Element {
 
       <section className="card">
         <h2>{t('settings.profile')}</h2>
+        {HAS_PROFILES && (
         <div className="setting-row">
           <span>{t('settings.playerName')}</span>
           <Link className="btn small" to="/profile" data-testid="player-name">
             {s.playerName} · {t('profile.edit')}
           </Link>
         </div>
+        )}
         <div className="setting-row">
           <span>{t('settings.language')}</span>
           <div className="segmented small">

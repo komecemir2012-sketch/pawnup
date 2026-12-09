@@ -4,9 +4,9 @@ import { webAllows } from '../src/renderer/src/lib/platform'
 import { STORE_URL } from '../src/shared/appMeta'
 
 describe('web kilidi', () => {
-  it('oyun, çevrimiçi, profil ve ayarlar açık; çalışma araçları kapalı', () => {
-    for (const p of ['/play', '/online', '/online/game/abc', '/online/watch', '/profile', '/settings', '/about']) expect(webAllows(p)).toBe(true)
-    for (const p of ['/puzzles', '/puzzles/rated', '/lessons', '/openings', '/endgames', '/analysis', '/review/3', '/library', '/insights', '/tools', '/report', '/playground'])
+  it("oyun, çevrimiçi ve ayarlar açık; profil (web'de yok) ve çalışma araçları kapalı", () => {
+    for (const p of ['/play', '/online', '/online/game/abc', '/online/watch', '/settings', '/about']) expect(webAllows(p)).toBe(true)
+    for (const p of ['/puzzles', '/puzzles/rated', '/lessons', '/openings', '/endgames', '/analysis', '/review/3', '/library', '/insights', '/tools', '/report', '/playground', '/profile'])
       expect(webAllows(p)).toBe(false)
   })
   it('Store bağlantısı ürün sayfasına gider', () => {

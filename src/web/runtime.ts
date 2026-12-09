@@ -256,12 +256,17 @@ export function createRuntime(puzzleSource: PuzzleSource) {
     },
 
     /** Sayfa açılışında: bu sekmede açık profil varsa onu aç. */
-    async restore(autoProfile?: string | null): Promise<void> {
+    /**
+     * `single`: profil sistemi olmayan web sürümü — şifresiz en son profil (yoksa yeni) açılır, misafir yok.
+     */
+    async restore(autoProfile?: string | null, single = false): Promise<void> {
       const id = sessionStorage.getItem(SESSION_KEY)
-      if (id === GUEST_ID) current = await openSession(GUEST_ID, true)
-      else if (id && find(id)) current = await openSession(id, false)
+      if (id === GUEST_ID && !single) current = await openSession(GUEST_ID, true)
+      else if (id && find(id) && !(single && find(id)?.password)) current = await openSession(id, false)
       else if (autoProfile) {
-        let p = reg.profiles.find((x) => x.name === autoProfile)
+        let p = reg.profiles.find((x) => x.name === autoProfile && !(single && x.password))
+        if (!p && single) p = [...reg.profiles].sort((a, b) => b.lastUsedAt - a.lastUsedAt).find((x) => !x.password)
+        if (!p && single && nameTaken(autoProfile)) autoProfile = `${autoProfile} ${reg.profiles.length + 1}`
         if (!p) {
           const r = await this.create({ name: autoProfile, avatar: DEFAULT_AVATAR })
           p = r.ok ? find(r.value.id) : undefined

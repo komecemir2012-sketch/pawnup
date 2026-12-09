@@ -64,7 +64,11 @@ async function boot(): Promise<void> {
   const puzzles = createLazyPuzzleSource(new URL('data/puzzles.db.gz', document.baseURI).href)
   const runtime = createRuntime(puzzles.source)
   const params = new URLSearchParams(location.search)
-  await runtime.restore(params.get('autoProfile'))
+  // Yayındaki web sürümünde yerel profil seçimi yok: tarayıcı başına tek gizli profil, giriş ekranı atlanır
+  const lang = (navigator.language || 'en').slice(0, 2)
+  const defaultName = lang === 'tr' ? 'Oyuncu' : lang === 'de' ? 'Spieler' : 'Player'
+  const single = !__PAWNUP_WEB_FULL__
+  await runtime.restore(params.get('autoProfile') ?? (single ? defaultName : null), single)
   window.hamle = createWebApi({ runtime, ensurePuzzles: puzzles.ensure, version: __APP_VERSION__ })
   window.__pawnupWeb = { flush: () => runtime.flush() }
   // Yalnızca oyun bölümleri açık (Emir); testler her şeyi açık derlemeyle çalışır (PAWNUP_WEB_FULL=1)
