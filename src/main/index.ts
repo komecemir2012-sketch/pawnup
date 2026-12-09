@@ -1,17 +1,14 @@
 import { app, BrowserWindow, session } from 'electron'
 import { join } from 'node:path'
-import { openDatabase } from './db'
+import { createSessionHolder, registerAccountIpc } from './account'
 import { registerIpc } from './ipc'
 import { installNetworkGuard } from './networkGuard'
 import { APP_ORIGIN, registerAppProtocol, registerAppScheme } from './protocol'
-import { createRepo } from './repo'
 import { openPuzzleSource } from './puzzleDb'
-import { createPuzzleService } from './puzzleService'
-import { createMyPuzzleService } from './myPuzzles'
-import { createExtraStore, registerExtraIpc } from './extra'
-import { createStatsStore } from './statsStore'
+import { registerExtraIpc } from './extra'
 import { registerBackupIpc } from './backup'
-import { createBackupStore } from './backupStore'
+import { createProfileManager } from './profiles'
+import { live } from './session'
 import { registerUpdater } from './updater'
 
 registerAppScheme()
@@ -86,16 +83,29 @@ if (!app.requestSingleInstanceLock()) {
 
     registerAppProtocol(join(__dirname, '../renderer'))
 
-    const db = openDatabase(join(app.getPath('userData'), 'hamle.db'))
-    const repo = createRepo(db)
+    // Profil sistemi: her profilin ayrı veritabanı var; IPC uçları o anki profile vekil (live) üzerinden gider.
+    const profiles = createProfileManager(app.getPath('userData'))
     const puzzleSource = openPuzzleSource(puzzleDbPath())
-    registerIpc(repo, createPuzzleService(repo, puzzleSource), createMyPuzzleService(repo), () => mainWindow)
-    registerExtraIpc(createExtraStore(db), createStatsStore(db, (ids) => puzzleSource.themesOf(ids)))
-    registerBackupIpc(createBackupStore(db), () => mainWindow)
+    const sessions = createSessionHolder(profiles, puzzleSource)
+    const cur = <K extends 'repo' | 'puzzles' | 'myPuzzles' | 'extra' | 'stats' | 'backup'>(k: K) =>
+      live(() => sessions.get()?.[k] ?? null)
+    registerAccountIpc(profiles, sessions)
+    // Otomatik testler: giriş ekranını atlayıp adı verilen profille açılır (yoksa oluşturulur).
+    const autoProfile = process.env.HAMLE_AUTO_PROFILE
+    if (autoProfile) {
+      const found = profiles.list().find((p) => p.name === autoProfile)
+      const id = found?.id ?? (profiles.create({ name: autoProfile, avatar: 'k-violet' }) as { value: { id: string } }).value.id
+      profiles.authorize(id)
+      sessions.open(id)
+    }
+    const dataDir = (): string => sessions.get()?.dir ?? app.getPath('userData')
+    registerIpc(cur('repo'), cur('puzzles'), cur('myPuzzles'), () => mainWindow, dataDir)
+    registerExtraIpc(cur('extra'), cur('stats'))
+    registerBackupIpc(cur('backup'), () => mainWindow, dataDir)
     registerUpdater(() => mainWindow)
     app.on('will-quit', () => {
       puzzleSource.close()
-      db.close()
+      sessions.close()
     })
 
     createWindow()

@@ -145,3 +145,9 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
   npm dışı varlıklar `LICENSES/assets.json`. `tests/licenses.test.ts` güncelliği denetler.
 - Logo/simgeler: `npm run icons` (`scripts/make-icons.mjs`) → `build/icon.{svg,png,ico}`, `build/appx/*`, `src/renderer/src/assets/logo.ts`.
   Logo: düz mor (#6D28D9) zemin + özgün beyaz şah silüeti.
+- Profiller (Emir'in kararı, 2026-12-09: şimdilik yalnızca yerel; Microsoft hesabıyla giriş sonra): `docs/DATA-LAYER.md`.
+  `userData/profiles.json` + `profiles/<id>/hamle.db`; eski tek `hamle.db` ilk açılışta ilk profile taşınır.
+  Şifre scrypt + tuz. Misafir = bellek içi DB. IPC uçları `live()` vekilleriyle açık profile gider; profil değişince
+  renderer `reloadApp()` yapar (`leaveProfile` önce ekranı kapatır). E2E: `launchApp()` varsayılan `HAMLE_AUTO_PROFILE=Oyuncu`
+  ile giriş ekranını atlar; `launchApp({ profile: null })` giriş ekranıyla açar.
+- Dil ve tema "son kullanılan" olarak `profiles.json → prefs`'te de tutulur (giriş ekranı ve yeni profil bununla açılır).

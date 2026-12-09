@@ -12,6 +12,7 @@ import type {
   RunMode,
   RunSaveResult
 } from './puzzles'
+import type { AccountApi } from './account'
 import type { StatsRaw } from './insights'
 import type { GameReview } from './review'
 
@@ -309,4 +310,6 @@ export interface HamleApi {
   app: {
     info(): Promise<AppInfo>
   }
+  /** Yerel profiller (bkz. src/shared/account.ts, docs/DATA-LAYER.md) */
+  account: AccountApi
 }

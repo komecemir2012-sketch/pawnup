@@ -41,7 +41,10 @@ const PATHS = {
   upload: 'M12 16V4 M7 9l5-5 5 5 M4 16v4h16v-4',
   trophy: 'M8 4h8v5a4 4 0 0 1-8 0z M8 6H4a3 3 0 0 0 4 4 M16 6h4a3 3 0 0 1-4 4 M12 13v4 M8 21h8 M9 17h6v4H9z',
   alert: 'M12 3l10 18H2z M12 10v4 M12 18h.01',
-  target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 12h.01'
+  target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 12h.01',
+  lock: 'M6 11h12v10H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 21a8 8 0 0 1 16 0',
+  logout: 'M15 4h4v16h-4 M10 8l-4 4 4 4 M6 12h10'
 } as const
 
 export type IconName = keyof typeof PATHS

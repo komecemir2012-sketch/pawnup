@@ -19,9 +19,12 @@ export interface LaunchedApp {
  * Uygulamayı çevrimdışı açar (HAMLE_FORCE_OFFLINE=1) ve geçici bir kullanıcı klasörü kullanır.
  * HAMLE_E2E_EXE verilirse paketlenmiş uygulama (ör. dist/win-unpacked/Hamle.exe) test edilir.
  */
-export async function launchApp(): Promise<LaunchedApp> {
-  const userData = mkdtempSync(join(tmpdir(), 'hamle-e2e-'))
-  const env = { ...process.env, HAMLE_FORCE_OFFLINE: '1', HAMLE_USER_DATA: userData }
+export async function launchApp(opts: { profile?: string | null; userData?: string } = {}): Promise<LaunchedApp> {
+  // profile: null → giriş ekranıyla açılır; aksi hâlde verilen adla (varsayılan 'Oyuncu') otomatik giriş
+  const userData = opts.userData ?? mkdtempSync(join(tmpdir(), 'hamle-e2e-'))
+  const profile = opts.profile === undefined ? 'Oyuncu' : opts.profile
+  const env: Record<string, string> = { ...(process.env as Record<string, string>), HAMLE_FORCE_OFFLINE: '1', HAMLE_USER_DATA: userData }
+  if (profile) env.HAMLE_AUTO_PROFILE = profile
   const exe = process.env.HAMLE_E2E_EXE
   const app = exe
     ? await electron.launch({ executablePath: resolve(ROOT, exe), args: [], env })
@@ -33,13 +36,14 @@ export async function launchApp(): Promise<LaunchedApp> {
   page.on('console', (m) => {
     if (m.type() === 'error') pageErrors.push(`console: ${m.text()}`)
   })
-  await page.waitForSelector('.sidebar')
+  await page.waitForSelector(profile ? '.sidebar' : '[data-testid=profile-gate]')
   return {
     app,
     page,
     pageErrors,
     async close() {
       await app.close()
+      if (opts.userData) return // çağıran temizler
       try {
         rmSync(userData, { recursive: true, force: true })
       } catch {

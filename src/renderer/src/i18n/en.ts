@@ -1,4 +1,5 @@
 import { enAbout } from './parts/about'
+import { enProfile } from './parts/profile'
 import { enReview } from './parts/review'
 import type { TKey } from './tr'
 
@@ -275,5 +276,6 @@ export const en: Partial<Record<TKey, string>> = {
   'coming.insights': 'Rating graphs, your weaknesses, an automatic daily plan, streaks and badges.',
   'coming.tools': 'Coordinate trainer, vision drills, model games, glossary, board editor and focus mode.',
   ...enReview,
-  ...enAbout
+  ...enAbout,
+  ...enProfile
 }

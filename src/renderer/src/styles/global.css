@@ -1906,3 +1906,38 @@ svg.muted { color: var(--text-muted); }
 .license-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .license-row .btn { margin-left: auto; }
 .license-text { max-height: 320px; overflow: auto; white-space: pre-wrap; font-size: 12px; padding: 12px; border-radius: 8px; background: var(--panel-2); margin-top: 8px; }
+
+/* Profiller */
+.profile-avatar { display: inline-grid; place-items: center; border-radius: 50%; color: #fff; line-height: 1; flex: none; font-family: 'Segoe UI Symbol', 'Segoe UI', sans-serif; user-select: none; }
+.avatar-picker { display: grid; gap: 10px; }
+.avatar-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.avatar-opt { padding: 3px; border-radius: 50%; border: 2px solid transparent; background: none; cursor: pointer; }
+.avatar-opt.selected, .avatar-swatch.selected { border-color: var(--accent); }
+.avatar-swatch { width: 28px; height: 28px; border-radius: 50%; border: 3px solid transparent; outline: 2px solid var(--panel-2); cursor: pointer; }
+.avatar-opt:focus-visible, .avatar-swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.profile-form { display: grid; gap: 14px; }
+.profile-form-head { display: flex; gap: 16px; align-items: flex-end; }
+.field-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.field.grow { flex: 1 1 200px; }
+.form-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.form-error { color: var(--danger, #e5484d); margin: 0; font-weight: 600; }
+.gate { min-height: 100vh; display: grid; place-items: center; padding: 32px 16px; overflow: auto; }
+.gate-card { width: min(560px, 100%); display: grid; gap: 16px; }
+.gate-card h1 { margin: 0; }
+.gate-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.gate-word { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
+.gate-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.gate-profile { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border, rgba(127,127,127,.25)); background: var(--panel); color: inherit; cursor: pointer; text-align: left; font: inherit; }
+.gate-profile:hover, .gate-profile:focus-visible { border-color: var(--accent); }
+.gate-profile-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.gate-profile-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gate-lock { color: var(--muted, #999); }
+.gate-plus { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; border: 2px dashed var(--border, rgba(127,127,127,.4)); }
+.gate-password { display: grid; gap: 14px; justify-items: center; text-align: center; }
+.gate-password .field { width: 100%; text-align: left; }
+.gate-password .form-actions { width: 100%; }
+.gate-guest { display: grid; justify-items: center; gap: 4px; padding-top: 8px; border-top: 1px solid var(--border, rgba(127,127,127,.2)); }
+.profile-hero { display: flex; gap: 16px; align-items: center; }
+.profile-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.danger-zone { border-color: rgba(229, 72, 77, .4); }
+.notice { padding: 10px 12px; border-radius: 8px; background: var(--panel-2); margin: 0 0 12px; }

@@ -73,10 +73,12 @@ export function SettingsScreen(): React.JSX.Element {
 
       <section className="card">
         <h2>{t('settings.profile')}</h2>
-        <label className="field">
+        <div className="setting-row">
           <span>{t('settings.playerName')}</span>
-          <input value={s.playerName} maxLength={40} onChange={(e) => s.set('playerName', e.target.value)} data-testid="player-name" />
-        </label>
+          <Link className="btn small" to="/profile" data-testid="player-name">
+            {s.playerName} · {t('profile.edit')}
+          </Link>
+        </div>
         <div className="setting-row">
           <span>{t('settings.language')}</span>
           <div className="segmented small">
@@ -95,7 +97,7 @@ export function SettingsScreen(): React.JSX.Element {
         <div className="setting-row">
           <span>{t('settings.theme')}</span>
           <div className="segmented small">
-            <button className={s.theme === 'dark' ? 'active' : ''} onClick={() => s.set('theme', 'dark')}>
+            <button className={s.theme === 'dark' ? 'active' : ''} onClick={() => s.set('theme', 'dark')} data-testid="theme-dark">
               {t('settings.themeDark')}
             </button>
             <button className={s.theme === 'light' ? 'active' : ''} onClick={() => s.set('theme', 'light')} data-testid="theme-light">

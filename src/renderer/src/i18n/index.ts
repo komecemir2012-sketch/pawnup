@@ -28,3 +28,12 @@ export function getT(): TFunction {
 }
 
 export const useLang = (): Lang => useSettings((s) => s.language)
+
+const SUPPORTED: readonly Lang[] = ['tr', 'en']
+
+/** Kayıtlı tercih yoksa sistem dilinden seçer; desteklenmeyen dillerde İngilizce. */
+export function pickLanguage(saved: string | null | undefined, systemLocale: string): Lang {
+  if (saved && (SUPPORTED as readonly string[]).includes(saved)) return saved as Lang
+  const base = (systemLocale || 'en').toLowerCase().split(/[-_]/)[0]
+  return (SUPPORTED as readonly string[]).includes(base) ? (base as Lang) : 'en'
+}

@@ -38,16 +38,59 @@ import { ToolsHub } from '@/features/tools/ToolsHub'
 import { AboutScreen } from '@/features/about/AboutScreen'
 import { useFocus } from '@/features/tools/toolStore'
 import { VisionScreen } from '@/features/tools/VisionScreen'
-import { useT } from '@/i18n'
+import { pickLanguage, useT } from '@/i18n'
 import { applyPieceSet } from '@/lib/pieceSets'
 import { toast } from '@/store/toast'
 import { NOTICE_KEY } from '@/features/settings/SettingsScreen'
+import { ProfileGate } from '@/features/profile/ProfileGate'
+import { ProfileScreen } from '@/features/profile/ProfileScreen'
+import { useAccount } from '@/store/account'
 import { useProfile } from '@/store/profile'
 import { useSettings } from '@/store/settings'
 import { Sidebar } from './Sidebar'
 
+/** Kabuk: önce profil durumu; profil yoksa giriş ekranı, varsa uygulama. */
 export function App(): React.JSX.Element {
+  const checked = useAccount((s) => s.checked)
+  const current = useAccount((s) => s.current)
+  const prefs = useAccount((s) => s.prefs)
+  const locale = useAccount((s) => s.systemLocale)
+  const leaving = useAccount((s) => s.leaving)
+
+  useEffect(() => {
+    void useAccount.getState().init()
+  }, [])
+  // giriş ekranı: son kullanılan (yoksa sistem) dil ve tema; profil ayarları henüz yüklenmedi
+  useEffect(() => {
+    if (!checked || current) return
+    const language = pickLanguage(prefs.language, locale)
+    const theme = prefs.theme ?? 'dark'
+    useSettings.setState({ language, theme })
+    document.documentElement.dataset.theme = theme
+    document.documentElement.lang = language
+  }, [checked, current, prefs, locale])
+
+  if (!checked) {
+    return (
+      <div className="splash">
+        <LogoMark size={72} />
+      </div>
+    )
+  }
+  if (!current) return <ProfileGate />
+  if (leaving) {
+    return (
+      <div className="splash">
+        <LogoMark size={72} />
+      </div>
+    )
+  }
+  return <MainApp />
+}
+
+function MainApp(): React.JSX.Element {
   const loaded = useSettings((s) => s.loaded)
+  const current = useAccount((s) => s.current)
   const theme = useSettings((s) => s.theme)
   const pieceSet = useSettings((s) => s.pieceSet)
   const lang = useSettings((s) => s.language)
@@ -63,6 +106,12 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
   }, [theme])
+  // oyunlarda (PGN, inceleme) görünen ad = profil adı
+  useEffect(() => {
+    if (!loaded || !current) return
+    const name = current.guest ? t('profile.guestName') : current.name
+    if (useSettings.getState().playerName !== name) useSettings.getState().set('playerName', name)
+  }, [loaded, current, t])
   // yedek geri yükleme / sıfırlama sonrası yeniden açılış bildirimi
   useEffect(() => {
     if (!loaded) return
@@ -110,6 +159,7 @@ export function App(): React.JSX.Element {
             <Route path="/play" element={<PlayScreen />} />
             <Route path="/settings" element={<SettingsScreen />} />
             <Route path="/about" element={<AboutScreen />} />
+            <Route path="/profile" element={<ProfileScreen />} />
             <Route path="/puzzles" element={<PuzzlesHub />} />
             <Route path="/puzzles/rated" element={<TrainScreen />} />
             <Route path="/puzzles/train" element={<TrainScreen />} />

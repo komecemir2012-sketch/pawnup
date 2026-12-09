@@ -1,7 +1,9 @@
 import { NavLink } from 'react-router-dom'
 import { Icon, type IconName } from '@/components/Icon'
 import { Logo } from '@/components/Logo'
+import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { useT, type TKey } from '@/i18n'
+import { useAccount } from '@/store/account'
 
 /** Tamamlanan son geliştirme aşaması; bu ve öncesindeki bölümler hazırdır. */
 export const CURRENT_PHASE = 7
@@ -64,14 +66,27 @@ export function Sidebar(): React.JSX.Element {
         ])}
       </div>
       <div className="nav-bottom">
+        <ProfileChip />
         <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`} data-testid="nav-settings">
           <Icon name="settings" size={22} />
           <span>{t('nav.settings')}</span>
         </NavLink>
-        <div className="offline-pill" title={t('home.offline')}>
-          <Icon name="wifiOff" size={14} /> {t('app.offlineShort')}
-        </div>
       </div>
     </nav>
+  )
+}
+
+/** Menü altında o anki profil; tıklayınca Profil sayfası. */
+function ProfileChip(): React.JSX.Element | null {
+  const t = useT()
+  const current = useAccount((s) => s.current)
+  if (!current) return null
+  const name = current.guest ? t('profile.guestName') : current.name
+  return (
+    <NavLink to="/profile" className={({ isActive }) => `nav-item profile-chip ${isActive ? 'active' : ''}`} data-testid="nav-profile">
+      <ProfileAvatar avatar={current.avatar} size={26} />
+      <span className="profile-chip-name">{name}</span>
+      {current.guest && <span className="badge">{t('profile.guestName')}</span>}
+    </NavLink>
   )
 }

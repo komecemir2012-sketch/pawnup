@@ -49,7 +49,9 @@ export function registerIpc(
   repo: Repo,
   puzzles: PuzzleService,
   myPuzzles: MyPuzzleService,
-  getWindow: () => BrowserWindow | null
+  getWindow: () => BrowserWindow | null,
+  /** o anki profilin veri klasörü */
+  getDataDir: () => string = () => app.getPath('userData')
 ): void {
   ipcMain.handle('settings:getAll', () => repo.settingsGetAll())
   ipcMain.handle('settings:set', (_e, key: unknown, value: unknown) => {
@@ -211,7 +213,7 @@ export function registerIpc(
     (): AppInfo => ({
       version: app.getVersion(),
       isPackaged: app.isPackaged,
-      userDataPath: app.getPath('userData'),
+      userDataPath: getDataDir(),
       platform: process.platform,
       electron: process.versions.electron,
       blockedRequests: getBlockedRequests(),

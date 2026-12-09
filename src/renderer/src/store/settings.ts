@@ -1,5 +1,7 @@
 import { create } from 'zustand'
+import { pickLanguage } from '@/i18n'
 import { api } from '@/lib/api'
+import { accounts, useAccount } from '@/store/account'
 
 export type Lang = 'tr' | 'en'
 export type BoardTheme = 'green' | 'brown' | 'blue' | 'gray' | 'purple' | 'rose' | 'walnut' | 'slate' | 'ice'
@@ -57,7 +59,13 @@ export const useSettings = create<SettingsStore>((set) => ({
   loaded: false,
   async load() {
     const stored = await api().settings.getAll()
-    const merged: Settings = { ...DEFAULT_SETTINGS }
+    const acc = useAccount.getState()
+    // yeni profil: dil sistemden (ya da son kullanılan dilden), tema son kullanılandan
+    const merged: Settings = {
+      ...DEFAULT_SETTINGS,
+      language: pickLanguage(acc.prefs.language, acc.systemLocale),
+      theme: acc.prefs.theme ?? DEFAULT_SETTINGS.theme
+    }
     for (const key of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {
       const v = stored[key]
       if (v !== undefined && typeof v === typeof DEFAULT_SETTINGS[key]) {
@@ -73,5 +81,7 @@ export const useSettings = create<SettingsStore>((set) => ({
   set(key, value) {
     set({ [key]: value } as Partial<SettingsStore>)
     void api().settings.set(key, value)
+    // giriş ekranı da son kullanılan dil ve temayla açılsın
+    if (key === 'language' || key === 'theme') void accounts().setPrefs({ [key]: value })
   }
 }))

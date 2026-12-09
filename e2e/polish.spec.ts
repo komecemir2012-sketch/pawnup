@@ -148,7 +148,8 @@ test('yedekle → sıfırla → geri yükle: veriler dosyadan aynen döner', asy
   await expect(page.getByTestId('data-counts')).toHaveAttribute('data-games', '0')
   await expect(page.getByTestId('settings-screen')).toHaveAttribute('data-piece-set', 'cburnett')
   await expect(page.getByTestId('settings-screen')).toHaveAttribute('data-board-theme', 'green')
-  expect(await html('data-theme')).toBe('dark')
+  // tema profil verisi değil, son kullanılan uygulama tercihi (giriş ekranıyla aynı) olarak kalır
+  expect(await html('data-theme')).toBe('light')
   let raw = await page.evaluate(() => (globalThis as any).hamle.stats.raw())
   expect(raw.games).toHaveLength(0)
   expect(raw.ratings.game).toMatchObject({ rating: 800, count: 0 })

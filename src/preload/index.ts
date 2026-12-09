@@ -92,6 +92,22 @@ const api: HamleApi = {
   },
   app: {
     info: () => ipcRenderer.invoke('app:info')
+  },
+  account: {
+    list: () => ipcRenderer.invoke('account:list'),
+    current: () => ipcRenderer.invoke('account:current'),
+    create: (input) => ipcRenderer.invoke('account:create', input),
+    signIn: (id, password) => ipcRenderer.invoke('account:signIn', id, password),
+    continueAsGuest: () => ipcRenderer.invoke('account:guest'),
+    saveGuest: (input) => ipcRenderer.invoke('account:saveGuest', input),
+    signOut: () => ipcRenderer.invoke('account:signOut'),
+    update: (id, patch) => ipcRenderer.invoke('account:update', id, patch),
+    setPassword: (id, cur, next) => ipcRenderer.invoke('account:setPassword', id, cur, next),
+    verify: (id, password) => ipcRenderer.invoke('account:verify', id, password),
+    remove: (id, password) => ipcRenderer.invoke('account:remove', id, password),
+    prefs: () => ipcRenderer.invoke('account:prefs'),
+    setPrefs: (patch) => ipcRenderer.invoke('account:setPrefs', patch),
+    systemHints: () => ipcRenderer.invoke('account:systemHints')
   }
 }
 

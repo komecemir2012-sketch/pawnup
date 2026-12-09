@@ -17,10 +17,15 @@ const stamp = (d: Date, withTime: boolean): string => {
 }
 
 /** Yedekle / geri yükle / sıfırla IPC uçları. Geri yükleme ve sıfırlamadan önce otomatik güvenlik kopyası alınır. */
-export function registerBackupIpc(store: BackupStore, getWindow: () => BrowserWindow | null): void {
-  const safetyDir = join(app.getPath('userData'), 'backups')
+export function registerBackupIpc(
+  store: BackupStore,
+  getWindow: () => BrowserWindow | null,
+  /** o anki profilin klasörü; güvenlik kopyaları <klasör>/backups altına yazılır */
+  getDir: () => string
+): void {
 
   async function safetyCopy(): Promise<string | null> {
+    const safetyDir = join(getDir(), 'backups')
     try {
       await mkdir(safetyDir, { recursive: true })
       // art arda iki kopya (ör. sıfırla + hemen geri yükle) birbirinin üzerine yazmasın: 'wx' + yeni zaman damgası
