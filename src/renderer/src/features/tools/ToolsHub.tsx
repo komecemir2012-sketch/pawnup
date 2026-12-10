@@ -9,6 +9,8 @@ const TOOLS: { id: string; route: string; icon: IconName; title: TKey; desc: TKe
   { id: 'mate', route: '/tools/mate', icon: 'bolt', title: 'tool.mate', desc: 'tool.mateDesc', bestKey: 'tool:mate-race' },
   { id: 'coords', route: '/tools/coords', icon: 'target', title: 'tool.coords', desc: 'tool.coordsDesc', bestKey: 'tool:coords-white' },
   { id: 'vision', route: '/tools/vision', icon: 'evalbar', title: 'tool.vision', desc: 'tool.visionDesc', bestKey: 'tool:vision-follow' },
+  { id: 'knight', route: '/tools/knight', icon: 'knight', title: 'tool.knight', desc: 'tool.knightDesc', bestKey: 'tool:vision-knight' },
+  { id: 'attacked', route: '/tools/attacked', icon: 'alert', title: 'tool.attacked', desc: 'tool.attackedDesc', bestKey: 'tool:vision-attacked' },
   { id: 'guess', route: '/tools/guess', icon: 'users', title: 'tool.guess', desc: 'tool.guessDesc' },
   { id: 'glossary', route: '/tools/glossary', icon: 'library', title: 'tool.glossary', desc: 'tool.glossaryDesc' },
   { id: 'editor', route: '/tools/editor', icon: 'tools', title: 'tool.editor', desc: 'tool.editorDesc' }

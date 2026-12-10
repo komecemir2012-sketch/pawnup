@@ -114,7 +114,7 @@ test('günlük hedef düzenlenir ve kalıcıdır; ana sayfada plan görünür', 
 test('araçlar: odak modu menüyü gizler, Esc ile çıkılır', async () => {
   await page.getByTestId('nav-tools').click()
   await expect(page.getByTestId('tools-hub')).toBeVisible()
-  for (const id of ['coords', 'vision', 'guess', 'glossary', 'editor']) await expect(page.getByTestId(`tool-${id}`)).toBeVisible()
+  for (const id of ['coords', 'vision', 'knight', 'attacked', 'guess', 'glossary', 'editor']) await expect(page.getByTestId(`tool-${id}`)).toBeVisible()
   await page.getByTestId('tool-focus').click()
   await expect(page.locator('.sidebar')).toHaveCount(0)
   await expect(page.getByTestId('focus-exit')).toBeVisible()
@@ -184,6 +184,49 @@ test('görüş: kare rengi (10/10) ve hamleleri kafanda oyna', async () => {
   await expect(page.getByTestId('vision-result')).toContainText('4/5')
 })
 
+test('at kaç hamlede gider: doğru/yanlış, yol gösterilir, tahtasız mod', async () => {
+  await goto('#/tools/knight')
+  const root = page.getByTestId('knight-screen')
+  for (let i = 0; i < 10; i++) {
+    await expect(root).toHaveAttribute('data-round', String(i))
+    const answer = Number(await root.getAttribute('data-answer'))
+    expect(answer).toBeGreaterThanOrEqual(1)
+    // ilk soruda bilerek yanlış
+    const pick = i === 0 ? (answer === 1 ? 2 : 1) : answer
+    await page.getByTestId(`knight-${pick}`).click()
+    await expect(root).toHaveAttribute('data-state', 'answered')
+    await expect(page.getByTestId('knight-status')).toHaveClass(i === 0 ? /bad/ : /ok/)
+    await expect(page.getByTestId('knight-status')).toContainText('→')
+    await page.getByTestId('knight-next').click()
+  }
+  await expect(root).toHaveAttribute('data-state', 'done')
+  await expect(page.getByTestId('knight-result')).toContainText('9/10')
+  await page.getByTestId('knight-blind').click()
+  await expect(root).toHaveAttribute('data-state', 'ask')
+  await expect(page.locator('.blind-board')).toHaveCount(1)
+  await expect(page.locator('[data-testid="sq-grid"] .pc')).toHaveCount(0)
+})
+
+test('hangi taşlar saldırı altında: işaretle, kontrol et, açıklama', async () => {
+  await goto('#/tools/attacked')
+  const root = page.getByTestId('attacked-screen')
+  for (let i = 0; i < 10; i++) {
+    await expect(root).toHaveAttribute('data-round', String(i))
+    const answer = (await root.getAttribute('data-answer'))!.split(',').filter(Boolean)
+    if (i === 0 && answer.length) {
+      // ilk soruda birini eksik bırak
+      for (const sq of answer.slice(1)) await page.getByTestId(`sq-${sq}`).click()
+    } else for (const sq of answer) await page.getByTestId(`sq-${sq}`).click()
+    await page.getByTestId('attacked-check').click()
+    await expect(root).toHaveAttribute('data-state', 'answered')
+    await expect(page.getByTestId('attacked-status')).toHaveClass(i === 0 && answer.length ? /bad/ : /ok/)
+    if (answer.length) await expect(page.getByTestId('attacked-why')).toContainText(answer[0])
+    await page.getByTestId('attacked-next').click()
+  }
+  await expect(root).toHaveAttribute('data-state', 'done')
+  await expect(page.getByTestId('attacked-result')).toContainText(/(9|10)\/10/)
+})
+
 test('hamleyi tahmin et: tam isabet, motorla değerlendirilen farklı hamle, sonuç ve rekor', async () => {
   await goto('#/tools/guess')
   await expect(page.locator('[data-testid^="guess-"].card')).toHaveCount(8)
@@ -192,6 +235,7 @@ test('hamleyi tahmin et: tam isabet, motorla değerlendirilen farklı hamle, son
   await expect(root).toHaveAttribute('data-state', 'guess')
   await expect(root).toHaveAttribute('data-ply', '6')
   await expect(root).toHaveAttribute('data-expected', 'b1c3')
+  await expect(page.getByTestId('guess-note')).toContainText('açmaz') // başlangıç pozisyonunun notu
   await playUci(page, 'a2a3') // ustanın hamlesi değil: motor değerlendirir
   await expect(root).toHaveAttribute('data-state', 'shown', { timeout: 20_000 })
   await expect(page.getByTestId('guess-status')).toHaveAttribute('data-kind', /good|miss/)
@@ -201,7 +245,12 @@ test('hamleyi tahmin et: tam isabet, motorla değerlendirilen farklı hamle, son
     await expect(root).toHaveAttribute('data-expected', expected)
     await playUci(page, expected)
     await expect(root).not.toHaveAttribute('data-expected', expected)
+    // bu oyunda ustanın her hamlesinin notu var: okumak için durur, Devam ile sürer
+    await expect(root).toHaveAttribute('data-state', 'shown')
+    await expect(page.getByTestId('guess-note')).toBeVisible()
+    await page.getByTestId('guess-continue').click()
   }
+  await expect(page.getByTestId('guess-note')).toContainText('Mat')
   await expect(root).toHaveAttribute('data-state', 'over')
   await expect(root).toHaveAttribute('data-pct', /^(75|83)$/)
   await expect(page.getByTestId('guess-result')).toContainText('3 tam isabet')

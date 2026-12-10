@@ -62,6 +62,10 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
 - Araçlar: mantık `src/shared/tools.ts`, veri `src/shared/data/modelGames.ts` ve `glossary.ts`, ekranlar
   `features/tools/`. Rekorlar `kv: tool:<id>`. Hamle tahmini: ustanın hamlesi 3 puan, motora göre kaybı
   ≤ %6 kazanma yüzdesi olan farklı hamle 1 puan. Odak modu `useFocus` (App kabuğu menüyü gizler).
+- Görüş alıştırmaları (2026-12-10): "At kaç hamlede gider?" (`knightPath` BFS, `/tools/knight`, rekor `tool:vision-knight`) ve
+  "Hangi taşlar saldırı altında?" (`attackedPieces` = chess.js `attackers`, pozisyonlar model oyunlardan, `/tools/attacked`).
+  Model oyun notları `ModelGame.notes` (`ply` yarım hamle oynandıktan sonra gösterilir; EN/DE içerik kataloğunda `misc.ts`);
+  notlu tam isabette tahmin ekranı Devam'a kadar bekler. Testler `tests/drills.test.ts`.
 - Bulmacada `theme` modu derecelidir (puan geçmişine yazar); testte buna dikkat.
 - Görünüm (Faz 4, 2026-12-09): ana renk mor `#6D28D9` (`styles/pro.css` değişkenleri; koyu temada metin için `--accent-text`,
   doğru/kazanç anlamı için `--success` yeşil), yazı tipi Inter (`@fontsource-variable/inter`, OFL, pakete gömülü).
