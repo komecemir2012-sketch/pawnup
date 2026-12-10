@@ -66,6 +66,13 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   "Hangi taşlar saldırı altında?" (`attackedPieces` = chess.js `attackers`, pozisyonlar model oyunlardan, `/tools/attacked`).
   Model oyun notları `ModelGame.notes` (`ply` yarım hamle oynandıktan sonra gösterilir; EN/DE içerik kataloğunda `misc.ts`);
   notlu tam isabette tahmin ekranı Devam'a kadar bekler. Testler `tests/drills.test.ts`.
+- Akıllı Koç (`src/shared/coach.ts`, saf + `tests/coach.test.ts`): incelemedeki hatalı hamleye kurallarla koç yorumu
+  (çatal/açmaz/şiş, saldırı altına giden ya da savunucusu çekilen taş, f7/f2, arka sıra matı, kaçırılan mat/çatal/alma,
+  erken vezir, rok hakkı). Girdi: önceki FEN + `MoveReview` + rakibin cevabı (= sonraki hamlenin `bestPv`'si); incelemede
+  saklanmaz, ekranda hesaplanır. Ana sayfa `CoachCard` son 5 incelenmiş oyundan `coachFocus` ile konu seçer → tema bulmacası
+  oturumu `/puzzles/train?theme=&session=N&lesson=` (TrainScreen ilerleme + bitiş paneli). Ders sonu köprüsü `LESSON_PUZZLE_THEME`
+  (her ders için tanımlı olmalı, test). Açılış tuzakları: kurs grubu `traps` (`courses/traps.ts`), `tests/trapsEngine.test.ts`
+  rakibin `?` hatasından sonra öğrencinin hamlelerini Stockfish ile denetler.
 - Bulmacada `theme` modu derecelidir (puan geçmişine yazar); testte buna dikkat.
 - Görünüm (Faz 4, 2026-12-09): ana renk mor `#6D28D9` (`styles/pro.css` değişkenleri; koyu temada metin için `--accent-text`,
   doğru/kazanç anlamı için `--success` yeşil), yazı tipi Inter (`@fontsource-variable/inter`, OFL, pakete gömülü).

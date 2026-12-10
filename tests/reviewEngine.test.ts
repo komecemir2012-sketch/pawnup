@@ -4,6 +4,7 @@ import { UciEngine } from '../src/renderer/src/engine/UciEngine'
 import { mainlineUci, parsePgn } from '../src/shared/pgn'
 import { buildReview, selfTestItems } from '../src/shared/review'
 import { createNodeTransport } from './helpers/nodeEngine'
+import { gameCoachNotes, playerMotifs } from '../src/shared/coach'
 
 /** Gerçek Stockfish ile Game Review: bariz büyük hata ve mat doğru sınıflanmalı. */
 let engine: UciEngine
@@ -36,5 +37,8 @@ describe('Game Review (gerçek motor)', () => {
     expect(review.white.accuracy).toBeGreaterThan(review.black.accuracy)
     const tests = selfTestItems(review, moves, 'b')
     expect(tests.map((t) => t.ply)).toContain(5)
+    // koç yorumu: mat f7'de → f7 zayıflığı
+    expect(gameCoachNotes(review, moves)[5][0]).toMatchObject({ motif: 'weakF7', square: 'f7' })
+    expect(playerMotifs(review, moves, 'b')).toContain('weakF7')
   }, 60_000)
 })

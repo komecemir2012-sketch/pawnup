@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { PuzzleAttemptResult, PuzzleRecord } from '@shared/puzzles'
 import { Icon } from '@/components/Icon'
 import { useLang, useT } from '@/i18n'
@@ -28,6 +28,11 @@ export function TrainScreen(): React.JSX.Element {
   const theme = params.get('theme')
   const opening = params.get('opening')
   const mode = theme || opening ? 'theme' : 'rated'
+  // Akıllı koç / ders köprüsü: belirli sayıda bulmacalık oturum (?session=6&lesson=l2-catal)
+  const sessionTotal = Math.max(0, Math.min(30, Number(params.get('session')) || 0))
+  const sessionLesson = params.get('lesson')
+  const nav = useNavigate()
+  const [extra, setExtra] = useState(0)
 
   const [puzzle, setPuzzle] = useState<PuzzleRecord | null>(null)
   const [empty, setEmpty] = useState(false)
@@ -94,6 +99,9 @@ export function TrainScreen(): React.JSX.Element {
   }
 
   const done = solver.phase === 'done'
+  const sessionGoal = sessionTotal + extra
+  const sessionOver = sessionTotal > 0 && history.length >= sessionGoal && done
+  const sessionOk = history.filter((h) => h.success).length
   return (
     <PuzzleLayout solver={solver} testId="puzzle-train">
       <PanelHead
@@ -138,7 +146,46 @@ export function TrainScreen(): React.JSX.Element {
 
         {done && puzzle && <PuzzleExplanation puzzle={puzzle} />}
 
-        {done && (
+        {sessionTotal > 0 && (
+          <div className="coach-session" data-testid="coach-session" data-done={sessionOver ? '1' : '0'}>
+            <div className="row gap">
+              <span className="badge">{t('coachSession.badge')}</span>
+              <span className="muted small grow">{t('coachSession.progress', { done: Math.min(history.length, sessionGoal), total: sessionGoal })}</span>
+            </div>
+            <div className="progress">
+              <div className="progress-fill" style={{ width: `${(Math.min(history.length, sessionGoal) / Math.max(1, sessionGoal)) * 100}%` }} />
+            </div>
+            {sessionOver && (
+              <>
+                <div className="status-box ok" data-testid="coach-session-done">
+                  {t('coachSession.done', { ok: sessionOk, total: history.length })}
+                </div>
+                <div className="row gap wrap">
+                  <button className="btn primary" onClick={() => nav('/')} data-testid="coach-session-home">
+                    <Icon name="home" size={16} /> {t('coachSession.home')}
+                  </button>
+                  {sessionLesson && (
+                    <button className="btn" onClick={() => nav(`/lessons/${sessionLesson}`)} data-testid="coach-session-lesson">
+                      <Icon name="lessons" size={16} /> {t('coachSession.lesson')}
+                    </button>
+                  )}
+                  <button
+                    className="btn ghost"
+                    onClick={() => {
+                      setExtra((x) => x + 5)
+                      void loadNext()
+                    }}
+                    data-testid="coach-session-more"
+                  >
+                    {t('coachSession.more')}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {done && !sessionOver && (
           <button className="btn primary big" onClick={() => void loadNext()} data-testid="puzzle-next" autoFocus>
             {t('puz.next')} <Icon name="next" size={18} />
           </button>

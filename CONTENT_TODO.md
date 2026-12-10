@@ -38,7 +38,7 @@ Her satranç satırı chess.js ile test içinde doğrulanır.
 - [ ] Daha fazla paket (ör. Beyaz: Vezir Gambiti; Siyah: Sicilya, Şah Hint, 1...e5) ve var olan paketlere
   daha derin satırlar. Biçim: paket nesnesine `lines` dizisine 1. hamleden başlayan PGN satırı eklemek yeterli;
   `npm test` yasallığı ve "her pozisyonda tek cevap" kuralını denetler.
-- [ ] Tipik açılış tuzakları için ayrı "tuzaklar" paketi.
+- [x] Tipik açılış tuzakları için ayrı "tuzaklar" paketi (7 kurs, `courses/traps.ts`).
 
 ### Aşama 5 — Dersler ve oyun sonları
 - [x] 20 özgün ders (4 seviye × 5): `src/shared/data/lessons/level1.ts` … `level4.ts`.
@@ -49,7 +49,7 @@ Her satranç satırı chess.js ile test içinde doğrulanır.
   (`free` olmayan adımlarda) motor denetimini yapar.
 - [ ] Daha fazla oyun sonu: at + fil ile mat, vezir – 7. yataydaki piyon, kale – piyon (Vancura), karşıt renkli
   filler, kısa taraf savunması. `ENDGAME_DRILLS` dizisine eklenen her pozisyon testte motor–motor oynatılır.
-- [ ] Derslerde konuyla ilgili bulmaca temasına doğrudan bağlantı ("bu konuda 10 bulmaca çöz").
+- [x] Derslerde konuyla ilgili bulmaca temasına doğrudan bağlantı ("bu konuda 10 bulmaca çöz", `LESSON_PUZZLE_THEME`).
 
 ### Aşama 6 — Ek araçlar
 - [x] 8 kamu malı klasik oyun (1620–1912): `src/shared/data/modelGames.ts` (tanıtım metinleri özgün).

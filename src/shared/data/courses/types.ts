@@ -9,7 +9,7 @@ import type { RepColor } from '../../repertoire'
  * (`match`, açılış veritabanındaki İngilizce adın bir parçası) ve öğrencinin her pozisyonda
  * tek cevabı olduğu denetlenir.
  */
-export type CourseGroup = 'open' | 'sicilian' | 'semiopen' | 'closed' | 'indian' | 'flank'
+export type CourseGroup = 'open' | 'sicilian' | 'semiopen' | 'closed' | 'indian' | 'flank' | 'traps'
 
 export type CourseLevel = 'başlangıç' | 'orta' | 'ileri'
 
@@ -40,5 +40,6 @@ export const COURSE_GROUPS: { id: CourseGroup; name: string }[] = [
   { id: 'semiopen', name: '1.e4’e diğer cevaplar' },
   { id: 'closed', name: 'Vezir piyonu (1.d4 d5)' },
   { id: 'indian', name: 'Hint savunmaları (1.d4 Af6)' },
-  { id: 'flank', name: 'Kanat açılışları' }
+  { id: 'flank', name: 'Kanat açılışları' },
+  { id: 'traps', name: 'Açılış tuzakları' }
 ]

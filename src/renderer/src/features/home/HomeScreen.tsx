@@ -14,6 +14,7 @@ import { DailyPlanCard } from '@/features/insights/DailyPlanCard'
 import { useStats } from '@/features/insights/statsData'
 import { useSetup } from '@/features/play/setupStore'
 import { usePlay } from '@/features/play/playStore'
+import { CoachCard } from './CoachCard'
 
 export function HomeScreen(): React.JSX.Element {
   const t = useT()
@@ -133,6 +134,8 @@ export function HomeScreen(): React.JSX.Element {
           </button>
         </div>
       </div>
+
+      <CoachCard themes={stats.data?.raw.themes ?? []} />
 
       <div className="dash-quick">
         {QUICK.map((q) => (

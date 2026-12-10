@@ -138,6 +138,12 @@ test('sınavda %70 altı geçmez; tekrar denenince geçer', async () => {
   await finish(root)
   await expect(result).toHaveAttribute('data-passed', '1')
   await expect(result).toHaveAttribute('data-done', '1')
+  // Ders → bulmaca köprüsü: konunun bulmacalarına 10'luk oturum
+  await expect(page.getByTestId('lesson-bridge')).toBeVisible()
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/ders-sonu-bulmaca.png` })
+  await page.getByTestId('res-puzzles').click()
+  await expect(page).toHaveURL(/#\/puzzles\/train\?theme=quietMove&session=10&lesson=l4-plan-yapma/)
+  await expect(page.getByTestId('coach-session')).toBeVisible()
 })
 
 test('seviyenin son dersi bitince rozet kazanılır', async () => {
