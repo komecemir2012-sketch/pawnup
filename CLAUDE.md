@@ -62,6 +62,13 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
 - Araçlar: mantık `src/shared/tools.ts`, veri `src/shared/data/modelGames.ts` ve `glossary.ts`, ekranlar
   `features/tools/`. Rekorlar `kv: tool:<id>`. Hamle tahmini: ustanın hamlesi 3 puan, motora göre kaybı
   ≤ %6 kazanma yüzdesi olan farklı hamle 1 puan. Odak modu `useFocus` (App kabuğu menüyü gizler).
+- Akıllı Koç (`src/shared/coach.ts`, saf + `tests/coach.test.ts`): incelemedeki hatalı hamleye kurallarla koç yorumu
+  (çatal/açmaz/şiş, saldırı altına giden ya da savunucusu çekilen taş, f7/f2, arka sıra matı, kaçırılan mat/çatal/alma,
+  erken vezir, rok hakkı). Girdi: önceki FEN + `MoveReview` + rakibin cevabı (= sonraki hamlenin `bestPv`'si); incelemede
+  saklanmaz, ekranda hesaplanır. Ana sayfa `CoachCard` son 5 incelenmiş oyundan `coachFocus` ile konu seçer → tema bulmacası
+  oturumu `/puzzles/train?theme=&session=N&lesson=` (TrainScreen ilerleme + bitiş paneli). Ders sonu köprüsü `LESSON_PUZZLE_THEME`
+  (her ders için tanımlı olmalı, test). Açılış tuzakları: kurs grubu `traps` (`courses/traps.ts`), `tests/trapsEngine.test.ts`
+  rakibin `?` hatasından sonra öğrencinin hamlelerini Stockfish ile denetler.
 - Bulmacada `theme` modu derecelidir (puan geçmişine yazar); testte buna dikkat.
 - Görünüm (Faz 4, 2026-12-09): ana renk mor `#6D28D9` (`styles/pro.css` değişkenleri; koyu temada metin için `--accent-text`,
   doğru/kazanç anlamı için `--success` yeşil), yazı tipi Inter (`@fontsource-variable/inter`, OFL, pakete gömülü).

@@ -26,6 +26,8 @@ import { useLang, useLocalized, useT } from '@/i18n'
 import { api } from '@/lib/api'
 import { playSound } from '@/lib/sound'
 import { loadLessonProgress } from './progress'
+import { LESSON_PUZZLE_COUNT, LESSON_PUZZLE_THEME } from '@shared/coach'
+import { themeName } from '@/features/puzzles/themes'
 
 const REPLY_MS = 500
 type Phase = 'steps' | 'quiz' | 'result'
@@ -439,9 +441,21 @@ function Result({
             <strong>{t('les.badgeWon', { name: tx(outcome.badge, lang) })}</strong>
           </div>
         )}
+        {LESSON_PUZZLE_THEME[lesson.id] && (
+          <div className="lesson-bridge" data-testid="lesson-bridge">
+            <span className="muted small">{t('les.puzzleBridgeHint', { theme: themeName(LESSON_PUZZLE_THEME[lesson.id], lang) })}</span>
+            <button
+              className={`btn ${passed ? 'primary big' : ''}`}
+              onClick={() => nav(`/puzzles/train?theme=${LESSON_PUZZLE_THEME[lesson.id]}&session=${LESSON_PUZZLE_COUNT}&lesson=${lesson.id}`)}
+              data-testid="res-puzzles"
+            >
+              <Icon name="puzzle" size={18} /> {t('les.puzzleBridge', { n: LESSON_PUZZLE_COUNT })}
+            </button>
+          </div>
+        )}
         <div className="row gap wrap center">
           {passed && next && (
-            <button className="btn primary big" onClick={() => nav(`/lessons/${next.id}`)} data-testid="res-next">
+            <button className="btn" onClick={() => nav(`/lessons/${next.id}`)} data-testid="res-next">
               {t('les.nextLesson')} <Icon name="next" size={18} />
             </button>
           )}

@@ -4,6 +4,7 @@ import { SEMI_OPEN } from './semiOpen'
 import { CLOSED } from './closed'
 import { INDIAN } from './indian'
 import { FLANK } from './flank'
+import { TRAPS } from './traps'
 import type { OpeningCourse } from './types'
 
 export * from './types'
@@ -15,7 +16,8 @@ export const OPENING_COURSES: OpeningCourse[] = [
   ...SEMI_OPEN,
   ...CLOSED,
   ...INDIAN,
-  ...FLANK
+  ...FLANK,
+  ...TRAPS
 ]
 
 export const courseById = (id: string): OpeningCourse | undefined => OPENING_COURSES.find((c) => c.id === id)

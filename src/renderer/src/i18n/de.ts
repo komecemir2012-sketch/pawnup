@@ -4,6 +4,7 @@ import { deReview } from './parts/deReview'
 import { deExtra } from './parts/deExtra'
 import { deMisc } from './parts/misc'
 import { deOnline } from './parts/online'
+import { deCoach } from './parts/coach'
 import type { TKey } from './tr'
 
 // Deutsch. Anrede: "du" (wie im Türkischen "sen"). Schachbegriffe: König, Dame, Turm, Läufer, Springer, Bauer.
@@ -280,5 +281,6 @@ export const de: Record<TKey, string> = {
   ...deAbout,
   ...deProfile,
   ...deMisc,
-  ...deOnline
+  ...deOnline,
+  ...deCoach
 }

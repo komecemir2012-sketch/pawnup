@@ -7,6 +7,7 @@ import { DE_LESSONS2 } from './de/lessons2'
 import { DE_LESSONS3 } from './de/lessons3'
 import { DE_MISC } from './de/misc'
 import { DE_PACKS } from './de/packs'
+import { DE_TRAPS } from './de/traps'
 
 export const DE: Record<string, string> = {
   ...DE_COURSES1,
@@ -17,4 +18,5 @@ export const DE: Record<string, string> = {
   ...DE_LESSONS3,
   ...DE_MISC,
   ...DE_PACKS,
+  ...DE_TRAPS,
 }

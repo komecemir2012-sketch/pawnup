@@ -27,6 +27,8 @@ import { lineOf, moveInfo, uciKeys } from './line'
 import { ClassBadge, classLabel, EvalGraph, ReviewMoveList, SquareBadge } from './ReviewParts'
 import { userColorOf, useReviewQueue } from './reviewQueue'
 import { fmtSan } from '@/lib/notation'
+import { gameCoachNotes } from '@shared/coach'
+import { CoachNotes } from './CoachNotes'
 
 const EVAL_W = 26
 const NAME_H = 34
@@ -88,6 +90,14 @@ export function ReviewScreen(): React.JSX.Element {
   }, [game])
   const review = game?.review ?? null
   const userColor = game ? userColorOf(game) : null
+  const coach = useMemo(() => {
+    if (!review || !line) return null
+    try {
+      return gameCoachNotes(review, line.moves)
+    } catch {
+      return null
+    }
+  }, [review, line])
 
   useEffect(() => {
     if (game) setOrientation(userColorOf(game) === 'b' ? 'black' : 'white')
@@ -283,6 +293,7 @@ export function ReviewScreen(): React.JSX.Element {
                           {t('rev.bestLine')}: {current.bestLine.join(' ')}
                         </p>
                       )}
+                      <CoachNotes notes={coach?.[current.ply] ?? []} />
                     </>
                   ) : (
                     <p className="muted small">{t('rev.pickMove')}</p>
