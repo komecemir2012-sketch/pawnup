@@ -194,3 +194,9 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
   yeni türün ilk puanı en yakın oynanmış türden. Misafir (Supabase anonim, yalnızca web) oyunları puansız, puan satırı yok (`profiles.is_guest`).
   Yerel bot/bulmaca puanı Glicko-2 (`src/shared/rating/glicko2.ts`) olarak kaldı.
   Ekranlar: `/online/watch` (izleme), `/online/player/:id` (profil); oyuncu olmayan `/online/game/:id`'yi izleyici kipinde görür.
+- Çevrimiçi oyun kalitesi (2026-12-10, migration `20261210000003_online_quality.sql`): kurallar `supabase/functions/_shared/community.ts`
+  (`@shared/community`). Hazır sohbet = `games.chat` (yalnızca mesaj kimlikleri, serbest yazı yok; `live-game` `op: chat`, hız/adet sınırı,
+  oyun bitince 3 dk açık; ayar `quickChat`). Bildir = `reports` (RLS: yalnızca kendi oyunundaki rakip, oyun başına bir kez; okuma yalnızca panelden).
+  Geri bildirim = `feedback` (hesapsız da; saatlik sınır tetikleyicisi). Bulut yedeği = `cloud_backups` (yerel yedek JSON'u gzip+base64, hesap başına
+  tek, misafir yok; `src/main/cloud/cloudBackup.ts` hem masaüstü hem web; geri yüklemeden önce yerel güvenlik kopyası; ayar `cloudAutoBackup`).
+  E2E sahte sunucusu `online.spec.ts` içinde; telefon önizlemesi aynı dosyada (`PREVIEW_WEB`, `PREVIEW_DIR`, `PAWNUP_FAKE_PORT`).

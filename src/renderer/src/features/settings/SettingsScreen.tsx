@@ -12,6 +12,7 @@ import { api } from '@/lib/api'
 import { playSound } from '@/lib/sound'
 import { BOARD_THEMES, PIECE_SETS, useSettings } from '@/store/settings'
 import { APP_META } from '@shared/appMeta'
+import { CloudBackupCard, FeedbackCard } from './CommunityCards'
 
 /** Yeniden yüklemeden sonra gösterilecek bildirim (App okur) */
 export const NOTICE_KEY = 'hamle.notice'
@@ -174,6 +175,7 @@ export function SettingsScreen(): React.JSX.Element {
         <Toggle label={t('settings.autoQueen')} value={s.autoQueen} onChange={(v) => s.set('autoQueen', v)} />
         <Toggle label={t('settings.premoves')} value={s.premoves} onChange={(v) => s.set('premoves', v)} />
         <Toggle label={t('settings.confirmMove')} value={s.confirmMove} onChange={(v) => s.set('confirmMove', v)} testId="confirm-move-toggle" />
+        <Toggle label={t('settings.quickChat')} value={s.quickChat} onChange={(v) => s.set('quickChat', v)} testId="quick-chat-toggle" />
         <p className="muted small">{t('settings.confirmMoveHint')}</p>
         <div className="setting-row">
           <span>{t('settings.animation')}</span>
@@ -243,6 +245,8 @@ export function SettingsScreen(): React.JSX.Element {
         </div>
       </section>
 
+      <CloudBackupCard />
+
       {ask === 'import' && (
         <ConfirmDialog
           text={t('data.importAsk')}
@@ -262,6 +266,8 @@ export function SettingsScreen(): React.JSX.Element {
           danger
         />
       )}
+
+      <FeedbackCard version={info?.version ?? '…'} offline={info?.forcedOffline === true} />
 
       <section className="card">
         <h2>{t('settings.about')}</h2>

@@ -2,6 +2,8 @@ import { createClient } from '@supabase/supabase-js'
 import type { CloudResult, CloudStatus, LiveGame } from '../shared/cloud'
 import { createCloudAuth, type AuthClientLike, type CloudAuth } from '../main/cloud/auth'
 import { createLiveService, type LiveService } from '../main/cloud/live'
+import { createCloudBackup, sendFeedback, type CloudBackupDeps, type CloudBackupService } from '../main/cloud/cloudBackup'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../main/cloud/config'
 import type { HamleApi } from '../shared/api'
 
@@ -26,12 +28,16 @@ function profileStorage(profileId: string) {
   }
 }
 
-export function createWebCloud(getProfile: () => { id: string; guest: boolean } | null): HamleApi['cloud'] {
-  let cached: { id: string; auth: CloudAuth; live: LiveService } | null = null
+/** Bulut yedeği için yerel veritabanı erişimi (api.ts verir: döküm, güvenlik kopyası + geri yükleme) */
+export type WebBackupDeps = Omit<CloudBackupDeps, 'platform'>
+
+export function createWebCloud(getProfile: () => { id: string; guest: boolean } | null, backupDeps: WebBackupDeps): HamleApi['cloud'] {
+  let cached: { id: string; client: SupabaseClient; auth: CloudAuth; live: LiveService; backup: CloudBackupService } | null = null
+  let anonClient: SupabaseClient | null = null
   const gameListeners = new Set<Listener<LiveGame>>()
   const viewerListeners = new Set<Listener<{ gameId: string; count: number }>>()
 
-  const session = (): { auth: CloudAuth; live: LiveService } | null => {
+  const session = (): { client: SupabaseClient; auth: CloudAuth; live: LiveService; backup: CloudBackupService } | null => {
     const p = getProfile()
     if (!p || p.guest) return null
     if (cached?.id !== p.id) {
@@ -41,6 +47,8 @@ export function createWebCloud(getProfile: () => { id: string; guest: boolean } 
       })
       cached = {
         id: p.id,
+        client,
+        backup: createCloudBackup(client, { ...backupDeps, platform: 'web' }),
         auth: createCloudAuth(client as unknown as AuthClientLike),
         live: createLiveService(
           client,
@@ -66,6 +74,11 @@ export function createWebCloud(getProfile: () => { id: string; guest: boolean } 
     return r
   }
 
+  const backupCall = async <T>(fn: (b: CloudBackupService) => Promise<CloudResult<T>>): Promise<CloudResult<T>> => {
+    const s = session()
+    return s ? fn(s.backup) : { ok: false, error: 'noProfile' }
+  }
+
   return {
     status: async (): Promise<CloudStatus> => session()?.auth.status() ?? { state: 'noProfile' },
     usernameAvailable: (name) => call((a) => a.usernameAvailable(name)),
@@ -87,7 +100,23 @@ export function createWebCloud(getProfile: () => { id: string; guest: boolean } 
       if (r.ok) await session()?.auth.signOut()
       return changed(r)
     },
+    feedback: (input, lang) => {
+      const client =
+        session()?.client ??
+        (anonClient ??= createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'sb-anon' }
+        }))
+      return sendFeedback(client, input, { appVersion: backupDeps.appVersion, platform: 'web', lang: lang ?? '' })
+    },
+    backup: {
+      info: () => backupCall((b) => b.info()),
+      upload: () => backupCall((b) => b.upload()),
+      restore: () => backupCall((b) => b.restore()),
+      remove: () => backupCall((b) => b.remove())
+    },
     live: {
+      chat: (gameId, msg) => live((l) => l.chat(gameId, msg)),
+      report: (gameId, reportedId, reason, note) => live((l) => l.report(gameId, reportedId, reason, note)),
       create: (tc, color) => live((l) => l.create(tc, color)),
       join: (code) => live((l) => l.join(code)),
       cancel: (gameId) => live((l) => l.cancel(gameId)),

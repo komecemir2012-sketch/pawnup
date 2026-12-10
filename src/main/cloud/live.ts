@@ -1,11 +1,12 @@
 import type { SupabaseClient, RealtimeChannel } from '@supabase/supabase-js'
 import type { CloudError, CloudResult, LiveColorChoice, LiveGame, LivePlayer, OnlineProfile, OnlineRating, RatingCategory } from '../../shared/cloud'
 import type { GameAction } from '../../shared/liveGame'
+import { chatOpen, cleanChat, REPORT_NOTE_MAX, REPORT_REASONS, type ReportReason } from '../../shared/community'
 
 export const LIVE_FUNCTION = 'live-game'
 
 const GAME_COLS =
-  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta'
+  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta, chat'
 import { DEFAULT_START, GLICKO, seedRating } from '../../../supabase/functions/_shared/glicko1'
 
 const CATEGORIES: readonly RatingCategory[] = ['bullet', 'blitz', 'rapid']
@@ -20,7 +21,12 @@ const FN_ERRORS: Record<string, CloudError> = {
   notYourTurn: 'notYourTurn',
   notActive: 'notActive',
   unauthorized: 'notSignedIn',
-  badTimeControl: 'gameError'
+  badTimeControl: 'gameError',
+  // hazır sohbet
+  tooFast: 'chatTooFast',
+  chatClosed: 'chatClosed',
+  chatFull: 'chatClosed',
+  badMessage: 'chatClosed'
 }
 export const mapFunctionError = (code: unknown): CloudError =>
   typeof code === 'string' ? (FN_ERRORS[code] ?? 'gameError') : 'gameError'
@@ -67,6 +73,7 @@ export function createLiveService(
     await players([row.white_id, row.black_id])
     return {
       ...row,
+      chat: cleanChat(row.chat),
       white: row.white_id ? (names.get(row.white_id) ?? { id: row.white_id, username: '?' }) : null,
       black: row.black_id ? (names.get(row.black_id) ?? { id: row.black_id, username: '?' }) : null,
       clockSkewMs: skew
@@ -115,7 +122,7 @@ export function createLiveService(
   function deliver(g: LiveGame): void {
     const w = watched.get(g.id)
     if (w) {
-      const key = `${g.ply}|${g.status}|${g.draw_offer ?? ''}|${g.white_id ?? ''}|${g.black_id ?? ''}`
+      const key = `${g.ply}|${g.status}|${g.draw_offer ?? ''}|${g.white_id ?? ''}|${g.black_id ?? ''}|${g.chat?.length ?? 0}`
       if (w.lastKey === key) return
       w.lastKey = key
     }
@@ -130,7 +137,8 @@ export function createLiveService(
       async () => {
         const r = await fetchGame(gameId)
         if (r.ok) deliver(r.value)
-        if (r.ok && (r.value.status === 'finished' || r.value.status === 'aborted')) return
+        // biten oyun: hazır sohbet birkaç dakika daha açık, o süre boyunca yoklama sürer
+        if (r.ok && (r.value.status === 'finished' || r.value.status === 'aborted') && !chatOpen(r.value, Date.now() - skew)) return
         schedulePoll(gameId)
       },
       w.live ? POLL_SLOW_MS : POLL_FAST_MS
@@ -152,6 +160,34 @@ export function createLiveService(
     },
 
     get: (gameId: unknown) => fetchGame(String(gameId)),
+
+    /** Hazır sohbet mesajı (yalnızca kimlik). Aynı anda gelen iki mesajda "stale" olursa bir kez yeniden dener. */
+    async chat(gameId: unknown, msg: unknown): Promise<CloudResult<LiveGame>> {
+      let r = await call<Row>({ op: 'chat', gameId: String(gameId), msg: String(msg) })
+      if (!r.ok && r.error === 'stale') r = await call<Row>({ op: 'chat', gameId: String(gameId), msg: String(msg) })
+      if (!r.ok) return r
+      const g = await decorate(r.value)
+      deliver(g)
+      return { ok: true, value: g }
+    },
+
+    /** Rakibi bildir (hile, kötü davranış, oyunu oyalama…). Oyun başına bir kez; ikinci deneme 'alreadyReported'. */
+    async report(gameId: unknown, reportedId: unknown, reason: unknown, note: unknown): Promise<CloudResult> {
+      if (!(REPORT_REASONS as readonly unknown[]).includes(reason) || typeof reportedId !== 'string' || !reportedId) {
+        return { ok: false, error: 'unknown' }
+      }
+      const text = typeof note === 'string' ? note.trim().slice(0, REPORT_NOTE_MAX) : ''
+      try {
+        const { error } = await client
+          .from('reports')
+          .insert({ game_id: String(gameId), reported_id: reportedId, reason: reason as ReportReason, note: text || null })
+        if (!error) return { ok: true, value: undefined }
+        if (error.code === '23505') return { ok: false, error: 'alreadyReported' }
+        return { ok: false, error: /fetch/i.test(error.message) ? 'network' : 'server' }
+      } catch {
+        return { ok: false, error: 'network' }
+      }
+    },
 
     async mine(): Promise<CloudResult<LiveGame[]>> {
       try {

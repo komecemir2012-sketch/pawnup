@@ -29,6 +29,10 @@ export interface Settings {
   volume: number
   /** Game Review analiz derinliği */
   reviewDepth: ReviewDepth
+  /** Çevrimiçi oyunlarda hazır sohbet (kapatılırsa mesajlar gösterilmez ve gönderilemez) */
+  quickChat: boolean
+  /** Hesaplı kullanıcı: uygulama açılınca, son bulut yedeği bir günden eskiyse otomatik yedekle */
+  cloudAutoBackup: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -46,7 +50,9 @@ export const DEFAULT_SETTINGS: Settings = {
   confirmMove: false,
   sound: true,
   volume: 0.7,
-  reviewDepth: 'normal'
+  reviewDepth: 'normal',
+  quickChat: true,
+  cloudAutoBackup: false
 }
 
 export const BOARD_THEMES: readonly BoardTheme[] = ['pawnup', 'green', 'brown', 'blue', 'gray', 'purple', 'rose', 'walnut', 'slate', 'ice']

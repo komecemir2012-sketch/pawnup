@@ -1,6 +1,9 @@
-import { ipcMain, safeStorage, type BrowserWindow } from 'electron'
+import { app, ipcMain, safeStorage, type BrowserWindow } from 'electron'
 import { join } from 'node:path'
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { BackupStore } from '../backupStore'
+import { writeSafetyCopy } from '../backup'
+import { createCloudBackup, sendFeedback, type CloudBackupService } from './cloudBackup'
 import type { CloudResult, CloudStatus, LiveGame } from '../../shared/cloud'
 import { recordBlocked } from '../networkGuard'
 import { createCloudAuth, type AuthClientLike, type CloudAuth } from './auth'
@@ -15,7 +18,11 @@ interface ProfileRef {
   id: string
   dir: string
   guest: boolean
+  backup: BackupStore
 }
+
+/** Bulut yedeği / geri bildirimde gönderilen platform etiketi */
+const platformTag = (): 'desktop' | 'store' => (process.windowsStore ? 'store' : 'desktop')
 
 /**
  * Yalnızca PawnUp'ın Supabase adresine izin veren fetch. Ana süreçteki Node fetch'i Electron'un
@@ -31,11 +38,14 @@ const guardedFetch: typeof fetch = (input, init) => {
 }
 
 interface CloudSession {
+  client: SupabaseClient
   auth: CloudAuth
   live: LiveService
+  backup: CloudBackupService
 }
 
-function createSessionFor(dir: string, emit: (g: LiveGame) => void, emitViewers: (v: { gameId: string; count: number }) => void): CloudSession {
+function createSessionFor(profile: ProfileRef, getStore: () => BackupStore, emit: (g: LiveGame) => void, emitViewers: (v: { gameId: string; count: number }) => void): CloudSession {
+  const dir = profile.dir
   const storage = createEncryptedFileStorage(join(dir, CLOUD_SESSION_FILE), {
     available: () => safeStorage.isEncryptionAvailable(),
     encrypt: (s) => safeStorage.encryptString(s),
@@ -45,7 +55,18 @@ function createSessionFor(dir: string, emit: (g: LiveGame) => void, emitViewers:
     auth: { storage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
     global: { fetch: guardedFetch }
   })
-  return { auth: createCloudAuth(client as unknown as AuthClientLike), live: createLiveService(client, emit, emitViewers) }
+  const backup = createCloudBackup(client, {
+    // profilin veritabanı yeniden açılabilir: her seferinde güncel depoyu al
+    dump: () => getStore().dump(app.getVersion()),
+    counts: () => getStore().counts(),
+    restore: async (file) => {
+      await writeSafetyCopy(getStore(), dir) // önce yerel güvenlik kopyası (Ayarlar → Veri ile aynı klasör)
+      return getStore().restore(file)
+    },
+    appVersion: app.getVersion(),
+    platform: platformTag()
+  })
+  return { client, auth: createCloudAuth(client as unknown as AuthClientLike), live: createLiveService(client, emit, emitViewers), backup }
 }
 
 /**
@@ -62,7 +83,7 @@ export function registerCloudIpc(getProfile: () => ProfileRef | null, offline: b
     if (!p || p.guest) return null
     if (cached?.id !== p.id) {
       void cached?.s.live.stopAll()
-      cached = { id: p.id, s: createSessionFor(p.dir, emit, emitViewers) }
+      cached = { id: p.id, s: createSessionFor(p, () => getProfile()?.backup ?? p.backup, emit, emitViewers) }
     }
     return cached.s
   }
@@ -112,6 +133,35 @@ export function registerCloudIpc(getProfile: () => ProfileRef | null, offline: b
     if (r.ok) await current()?.signOut()
     return r
   })
+  ipcMain.handle('cloud:live:chat', (_e, id: unknown, msg: unknown) => liveCall((l) => l.chat(id, msg)))
+  ipcMain.handle('cloud:live:report', (_e, id: unknown, reported: unknown, reason: unknown, note: unknown) =>
+    liveCall((l) => l.report(id, reported, reason, note))
+  )
+
+  // Bulut yedeği: yalnızca hesaplı (giriş yapmış, misafir olmayan) kullanıcı
+  const backupCall = async <T>(fn: (b: CloudBackupService) => Promise<CloudResult<T>>): Promise<CloudResult<T>> => {
+    if (offline) return { ok: false, error: 'disabled' }
+    const s = session()
+    return s ? fn(s.backup) : { ok: false, error: 'noProfile' }
+  }
+  ipcMain.handle('cloud:backup:info', () => backupCall((b) => b.info()))
+  ipcMain.handle('cloud:backup:upload', () => backupCall((b) => b.upload()))
+  ipcMain.handle('cloud:backup:restore', () => backupCall((b) => b.restore()))
+  ipcMain.handle('cloud:backup:remove', () => backupCall((b) => b.remove()))
+
+  // Geri bildirim: hesap gerekmez. Profil oturumu varsa onun istemcisi (kullanıcıya bağlanır), yoksa oturumsuz istemci.
+  let anonClient: SupabaseClient | null = null
+  ipcMain.handle('cloud:feedback', (_e, input: unknown, lang: unknown) => {
+    if (offline) return { ok: false, error: 'disabled' }
+    const client =
+      session()?.client ??
+      (anonClient ??= createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        global: { fetch: guardedFetch }
+      }))
+    return sendFeedback(client, input as never, { appVersion: app.getVersion(), platform: platformTag(), lang: String(lang ?? '') })
+  })
+
   ipcMain.handle('cloud:live:seek', (_e, tc: unknown) => liveCall((l) => l.seek(tc)))
   ipcMain.handle('cloud:live:unseek', async () => {
     if (!offline) await session()?.live.unseek()

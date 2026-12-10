@@ -16,6 +16,32 @@ const stamp = (d: Date, withTime: boolean): string => {
   return `${day}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-${String(d.getMilliseconds()).padStart(3, '0')}`
 }
 
+/** Geri yükleme / sıfırlamadan önceki otomatik güvenlik kopyası (<profil>/backups, son 5 tanesi tutulur). Bulut yedeği de kullanır. */
+export async function writeSafetyCopy(store: BackupStore, dir: string): Promise<string | null> {
+  const safetyDir = join(dir, 'backups')
+  try {
+    await mkdir(safetyDir, { recursive: true })
+    // art arda iki kopya (ör. sıfırla + hemen geri yükle) birbirinin üzerine yazmasın: 'wx' + yeni zaman damgası
+    const data = JSON.stringify(store.dump(app.getVersion()))
+    let file = ''
+    for (let i = 0; ; i++) {
+      file = join(safetyDir, `otomatik-${stamp(new Date(), true)}.json`)
+      try {
+        await writeFile(file, data, { encoding: 'utf8', flag: 'wx' })
+        break
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'EEXIST' || i >= 20) throw e
+        await new Promise((r) => setTimeout(r, 3))
+      }
+    }
+    const old = (await readdir(safetyDir)).filter((f) => f.startsWith('otomatik-') && f.endsWith('.json')).sort()
+    for (const f of old.slice(0, Math.max(0, old.length - KEEP_SAFETY_COPIES))) await unlink(join(safetyDir, f)).catch(() => {})
+    return file
+  } catch {
+    return null
+  }
+}
+
 /** Yedekle / geri yükle / sıfırla IPC uçları. Geri yükleme ve sıfırlamadan önce otomatik güvenlik kopyası alınır. */
 export function registerBackupIpc(
   store: BackupStore,
@@ -24,30 +50,7 @@ export function registerBackupIpc(
   getDir: () => string
 ): void {
 
-  async function safetyCopy(): Promise<string | null> {
-    const safetyDir = join(getDir(), 'backups')
-    try {
-      await mkdir(safetyDir, { recursive: true })
-      // art arda iki kopya (ör. sıfırla + hemen geri yükle) birbirinin üzerine yazmasın: 'wx' + yeni zaman damgası
-      const data = JSON.stringify(store.dump(app.getVersion()))
-      let file = ''
-      for (let i = 0; ; i++) {
-        file = join(safetyDir, `otomatik-${stamp(new Date(), true)}.json`)
-        try {
-          await writeFile(file, data, { encoding: 'utf8', flag: 'wx' })
-          break
-        } catch (e) {
-          if ((e as NodeJS.ErrnoException).code !== 'EEXIST' || i >= 20) throw e
-          await new Promise((r) => setTimeout(r, 3))
-        }
-      }
-      const old = (await readdir(safetyDir)).filter((f) => f.startsWith('otomatik-') && f.endsWith('.json')).sort()
-      for (const f of old.slice(0, Math.max(0, old.length - KEEP_SAFETY_COPIES))) await unlink(join(safetyDir, f)).catch(() => {})
-      return file
-    } catch {
-      return null
-    }
-  }
+  const safetyCopy = (): Promise<string | null> => writeSafetyCopy(store, getDir())
 
   ipcMain.handle('backup:counts', () => store.counts())
 

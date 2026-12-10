@@ -120,6 +120,13 @@ const api: HamleApi = {
     requestPasswordReset: (email) => ipcRenderer.invoke('cloud:requestPasswordReset', email),
     resetPassword: (email, code, password) => ipcRenderer.invoke('cloud:resetPassword', email, code, password),
     deleteAccount: () => ipcRenderer.invoke('cloud:deleteAccount'),
+    feedback: (input, lang) => ipcRenderer.invoke('cloud:feedback', input, lang),
+    backup: {
+      info: () => ipcRenderer.invoke('cloud:backup:info'),
+      upload: () => ipcRenderer.invoke('cloud:backup:upload'),
+      restore: () => ipcRenderer.invoke('cloud:backup:restore'),
+      remove: () => ipcRenderer.invoke('cloud:backup:remove')
+    },
     live: {
       create: (tc, color) => ipcRenderer.invoke('cloud:live:create', tc, color),
       join: (code) => ipcRenderer.invoke('cloud:live:join', code),
@@ -133,6 +140,8 @@ const api: HamleApi = {
       unseek: () => ipcRenderer.invoke('cloud:live:unseek'),
       profile: (userId) => ipcRenderer.invoke('cloud:live:profile', userId),
       liveGames: () => ipcRenderer.invoke('cloud:live:liveGames'),
+      chat: (gameId, msg) => ipcRenderer.invoke('cloud:live:chat', gameId, msg),
+      report: (gameId, reportedId, reason, note) => ipcRenderer.invoke('cloud:live:report', gameId, reportedId, reason, note),
       onViewers: (cb) => {
         const h = (_e: unknown, v: { gameId: string; count: number }): void => cb(v)
         ipcRenderer.on('cloud:viewers', h)
