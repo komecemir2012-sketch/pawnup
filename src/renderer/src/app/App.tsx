@@ -32,11 +32,13 @@ import { TrainScreen } from '@/features/puzzles/TrainScreen'
 import { ReviewScreen as GameReviewScreen } from '@/features/review/ReviewScreen'
 import { SelfTestScreen } from '@/features/review/SelfTestScreen'
 import { SettingsScreen } from '@/features/settings/SettingsScreen'
+import { AttackedScreen } from '@/features/tools/AttackedScreen'
 import { CoordsScreen } from '@/features/tools/CoordsScreen'
 import { EditorScreen } from '@/features/tools/EditorScreen'
 import { GlossaryScreen } from '@/features/tools/GlossaryScreen'
 import { MateRaceScreen } from '@/features/tools/MateRaceScreen'
 import { GuessHub, GuessScreen } from '@/features/tools/GuessScreen'
+import { KnightScreen } from '@/features/tools/KnightScreen'
 import { ToolsHub } from '@/features/tools/ToolsHub'
 import { AboutScreen } from '@/features/about/AboutScreen'
 import { useFocus } from '@/features/tools/toolStore'
@@ -199,6 +201,8 @@ function MainApp(): React.JSX.Element {
             <Route path="/tools" element={<ToolsHub />} />
             <Route path="/tools/coords" element={<CoordsScreen />} />
             <Route path="/tools/vision" element={<VisionScreen />} />
+            <Route path="/tools/knight" element={<KnightScreen />} />
+            <Route path="/tools/attacked" element={<AttackedScreen />} />
             <Route path="/tools/guess" element={<GuessHub />} />
             <Route path="/tools/guess/:id" element={<GuessScreen />} />
             <Route path="/tools/glossary" element={<GlossaryScreen />} />

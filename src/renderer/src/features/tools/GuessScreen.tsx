@@ -132,6 +132,8 @@ function GuessPlayer({ game }: { game: ModelGame }): React.JSX.Element {
     }
   }, [])
 
+  const noteAt = (n: number): string | undefined => game.notes?.find((x) => x.ply === n)?.text
+  const note = noteAt(ply)
   const fen = line.fens[ply]
   const chess = useMemo(() => new Chess(fen), [fen])
   const sideName = game.side === 'w' ? t('play.white') : t('play.black')
@@ -176,7 +178,8 @@ function GuessPlayer({ game }: { game: ModelGame }): React.JSX.Element {
       playSound('gameStart')
       award('exact', GUESS_EXACT)
       setPhase('shown')
-      timer.current = setTimeout(() => alive.current && proceed(ply + 1), AUTO_MS)
+      // hamlenin notu varsa okuması için bekle (Devam düğmesi); yoksa rakip kendiliğinden oynar
+      if (!noteAt(ply + 1)) timer.current = setTimeout(() => alive.current && proceed(ply + 1), AUTO_MS)
       return
     }
     setPhase('checking')
@@ -251,6 +254,12 @@ function GuessPlayer({ game }: { game: ModelGame }): React.JSX.Element {
             {phase === 'over' ? (
               <>
                 <div className="game-over-title">{t('guess.over')}</div>
+                {note && (
+                  <div className="note-box" data-testid="guess-note">
+                    <span className="note-head">{t('guess.note')}</span>
+                    {note}
+                  </div>
+                )}
                 <div className={`status-box ${result?.record ? 'ok' : ''}`} data-testid="guess-result">
                   {t('guess.result', { pct: guessPercent(points, total), exact, good })} {result?.record ? t('tool.newRecord') : ''}
                 </div>
@@ -274,7 +283,13 @@ function GuessPlayer({ game }: { game: ModelGame }): React.JSX.Element {
                         ? t('guess.opponent')
                         : t('guess.yourMove', { side: sideName })}
                 </div>
-                {phase === 'shown' && feedback && feedback.kind !== 'exact' && (
+                {note && phase !== 'checking' && (
+                  <div className="note-box" data-testid="guess-note">
+                    <span className="note-head">{t('guess.note')}</span>
+                    {note}
+                  </div>
+                )}
+                {phase === 'shown' && feedback && (feedback.kind !== 'exact' || note) && (
                   <button className="btn primary big" onClick={() => proceed(ply)} data-testid="guess-continue">
                     {t('guess.continue')} <Icon name="next" size={18} />
                   </button>

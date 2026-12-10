@@ -195,3 +195,130 @@ export function guessPoints(exact: boolean, lossPct: number | null): number {
 }
 
 export const guessPercent = (points: number, moves: number): number => (moves > 0 ? Math.round((points / (moves * GUESS_EXACT)) * 100) : 0)
+
+// ---------------------------------------------------------------------------
+// At kaç hamlede gider? (boş tahtada atın en kısa yolu)
+
+const KNIGHT_JUMPS: readonly [number, number][] = [
+  [1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]
+]
+
+const sqXY = (sq: string): [number, number] => [sq.charCodeAt(0) - 97, Number(sq[1]) - 1]
+const xySq = (x: number, y: number): string => `${FILES[x]}${y + 1}`
+
+/** Bir karedeki atın gidebileceği kareler. */
+export function knightMoves(sq: string): string[] {
+  const [x, y] = sqXY(sq)
+  const out: string[] = []
+  for (const [dx, dy] of KNIGHT_JUMPS) {
+    const nx = x + dx
+    const ny = y + dy
+    if (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) out.push(xySq(nx, ny))
+  }
+  return out
+}
+
+/** Boş tahtada `from`'dan `to`'ya en kısa at yolu (iki kare dahil; aynı kare → tek elemanlı). BFS. */
+export function knightPath(from: string, to: string): string[] {
+  const prev = new Map<string, string | null>([[from, null]])
+  const queue = [from]
+  while (queue.length) {
+    const cur = queue.shift()!
+    if (cur === to) break
+    for (const n of knightMoves(cur)) {
+      if (prev.has(n)) continue
+      prev.set(n, cur)
+      queue.push(n)
+    }
+  }
+  const path: string[] = []
+  for (let s: string | null | undefined = to; s; s = prev.get(s)) path.unshift(s)
+  return path
+}
+
+/** En kısa yoldaki at hamlesi sayısı (0–6). */
+export const knightDistance = (from: string, to: string): number => knightPath(from, to).length - 1
+
+export interface KnightTask {
+  from: string
+  to: string
+  /** Doğru cevap: en az kaç hamle */
+  answer: number
+  /** Örnek bir en kısa yol (from … to) */
+  path: string[]
+}
+
+/** Cevap seçenekleri (tahtada en uzak at mesafesi 6'dır: a1 → h8). */
+export const KNIGHT_CHOICES = [1, 2, 3, 4, 5, 6] as const
+
+/** Rastgele görev: önce mesafe (1–5 eşit olasılıkla, ara sıra 6), sonra o mesafede bir hedef seçilir. */
+export function makeKnightTask(rng: Rng): KnightTask {
+  const want = rng() < 0.04 ? 6 : 1 + Math.min(4, Math.floor(rng() * 5))
+  for (let i = 0; i < 200; i++) {
+    const from = randomSquare(rng)
+    const targets = ALL_SQUARES.filter((s) => knightDistance(from, s) === want)
+    if (!targets.length) continue
+    const to = targets[Math.min(targets.length - 1, Math.floor(rng() * targets.length))]
+    return { from, to, answer: want, path: knightPath(from, to) }
+  }
+  return { from: 'b1', to: 'c3', answer: 1, path: ['b1', 'c3'] }
+}
+
+// ---------------------------------------------------------------------------
+// Hangi taşlar saldırı altında?
+
+export interface AttackTask {
+  fen: string
+  /** Soru hangi rengin taşları için */
+  color: Color
+  /** Rakibin saldırdığı taşların kareleri (sıralı) */
+  answer: string[]
+  /** kare → o taşa saldıran rakip taşların kareleri */
+  attackers: Record<string, string[]>
+}
+
+/** `color` renkli taşlardan rakip tarafından saldırılanlar (şah da sayılır: şah çekilmişse). */
+export function attackedPieces(fen: string, color: Color): { squares: string[]; attackers: Record<string, string[]> } {
+  const c = new Chess(fen)
+  const them: Color = color === 'w' ? 'b' : 'w'
+  const squares: string[] = []
+  const attackers: Record<string, string[]> = {}
+  for (const row of c.board()) {
+    for (const p of row) {
+      if (!p || p.color !== color) continue
+      const by = c.attackers(p.square, them)
+      if (by.length) {
+        squares.push(p.square)
+        attackers[p.square] = [...by].sort()
+      }
+    }
+  }
+  squares.sort()
+  return { squares, attackers }
+}
+
+/**
+ * Oyun kayıtlarından görev: rastgele bir pozisyon (açılıştan sonra, son hamleden önce), soru hamle sırası olan tarafın taşları için.
+ * Çoğu soruda en az bir taş saldırı altındadır; ara sıra cevap "hiçbiri" olabilir.
+ */
+export function attackTaskFromGames(games: readonly string[][], rng: Rng, minPly = 8): AttackTask | null {
+  const allowEmpty = rng() < 0.15
+  for (let i = 0; i < 60; i++) {
+    const sans = games[Math.min(games.length - 1, Math.floor(rng() * games.length))]
+    if (sans.length <= minPly + 1) continue
+    const ply = minPly + Math.floor(rng() * (sans.length - minPly - 1))
+    const c = new Chess()
+    for (const s of sans.slice(0, ply)) c.move(s)
+    const fen = c.fen()
+    const color = c.turn()
+    const { squares, attackers } = attackedPieces(fen, color)
+    if (!squares.length && !allowEmpty) continue
+    if (squares.length > 5) continue
+    return { fen, color, answer: squares, attackers }
+  }
+  return null
+}
+
+/** İki kare kümesi aynı mı (sıra önemsiz). */
+export const sameSquares = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && [...a].sort().join() === [...b].sort().join()

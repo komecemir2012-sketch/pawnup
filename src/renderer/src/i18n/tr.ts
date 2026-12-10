@@ -1,3 +1,4 @@
+import { trDrills } from './parts/drills'
 import { trAbout } from './parts/about'
 import { trMisc } from './parts/misc'
 import { trProfile } from './parts/profile'
@@ -303,7 +304,8 @@ export const tr = {
   ...trAbout,
   ...trProfile,
   ...trMisc,
-  ...trOnline
+  ...trOnline,
+  ...trDrills
 } as const
 
 export type TKey = keyof typeof tr
