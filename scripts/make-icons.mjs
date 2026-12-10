@@ -1,6 +1,7 @@
 // Uygulama logosu ve tüm simge boyutlarını üretir (Chromium ile SVG → PNG):
 //   build/icon.svg, build/icon.png (512), build/icon.ico (16–256)
 //   build/appx/*.png   → Microsoft Store / MSIX görselleri (scale-100/125/150/200/400 + targetsize)
+//   src/web/public/icons/*.png → web sürümü (PWA: ana ekrana ekle) simgeleri
 //   src/renderer/src/assets/logo-king.ts → uygulama içi LogoMark ile aynı şah yolu
 // Kullanım: node scripts/make-icons.mjs
 import { chromium } from '@playwright/test'
@@ -85,6 +86,13 @@ for (const n of TARGET_SIZES) {
   writeFileSync(join(root, 'build', 'appx', `Square44x44Logo.targetsize-${n}_altform-unplated.png`), buf)
   count += 2
 }
+// Web (PWA): yuvarlatılmış 192/512, "maskable" (Android şekle kırpar: şah güvenli alanda) ve iOS 180
+const webIcons = join(root, 'src', 'web', 'public', 'icons')
+mkdirSync(webIcons, { recursive: true })
+for (const n of [192, 512]) writeFileSync(join(webIcons, `icon-${n}.png`), await png(svg(n, n, { ratio: 0.64, rx: Math.round(n * 0.19) }), n, n))
+writeFileSync(join(webIcons, 'maskable-512.png'), await png(svg(512, 512, { ratio: 0.5 }), 512, 512))
+writeFileSync(join(webIcons, 'apple-touch-icon.png'), await png(svg(180, 180, { ratio: 0.6 }), 180, 180))
+count += 4
 await browser.close()
 
 writeFileSync(

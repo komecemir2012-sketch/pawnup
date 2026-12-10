@@ -1078,3 +1078,236 @@ a.btn {
   .chat-presets .chip { padding: 7px 12px; }
 }
 .error.small, p.error { color: var(--danger, #e5484d); margin: 4px 0 10px; }
+
+/* ---- Büyüme ve oyuncu tutma (2026-12-10): rövanş, arkadaşlar, liderlik, paylaşım, tadımlık, PWA ---- */
+.rematch-btn {
+  width: 100%;
+  justify-content: center;
+  margin-top: 4px;
+}
+.rematch-offer {
+  border-left: 3px solid var(--accent);
+}
+.segmented.wrap {
+  flex-wrap: wrap;
+}
+.lb-filters .segmented button {
+  white-space: nowrap;
+}
+
+.friend-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.friend-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.friend-row:first-child {
+  border-top: 0;
+}
+.friend-avatar {
+  position: relative;
+  display: inline-flex;
+}
+.presence-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text-faint);
+  border: 2px solid var(--panel);
+}
+.presence-dot.on,
+.presence-text.on {
+  background: var(--success);
+}
+.presence-text.on {
+  background: none;
+  color: var(--success);
+}
+
+.lb-filters {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.lb-card {
+  padding: 8px 0;
+}
+.lb-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.lb-table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 8px 16px;
+}
+.lb-table td {
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+}
+.lb-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.lb-rank {
+  width: 44px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.lb-medal svg {
+  display: block;
+}
+.lb-medal-1 {
+  color: #e7b93b;
+}
+.lb-medal-2 {
+  color: #b8b4c8;
+}
+.lb-medal-3 {
+  color: #c98a4f;
+}
+.lb-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+.lb-player:hover span {
+  text-decoration: underline;
+}
+.lb-me td {
+  background: var(--accent-soft);
+}
+.lb-gap td {
+  text-align: center;
+  color: var(--text-faint);
+  padding: 2px;
+}
+
+.challenge-inbox {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  max-width: 360px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--accent);
+  color: var(--accent-text);
+}
+.challenge-inbox p {
+  margin: 0 0 8px;
+  color: var(--text);
+}
+.challenge-inbox .form-actions {
+  margin: 0;
+}
+
+.shared-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 18px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+.shared-banner .btn {
+  background: #fff;
+  color: var(--accent);
+  border-color: #fff;
+}
+
+.taster-cta {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.taster-cta p {
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 14px;
+}
+.taster-cta .muted {
+  color: var(--text-muted);
+}
+
+.install-card {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  border: 1px solid var(--accent);
+}
+.install-card h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.install-card .form-actions {
+  margin-top: 8px;
+}
+
+@media (max-width: 760px) {
+  .challenge-inbox {
+    left: 10px;
+    right: 10px;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    max-width: none;
+  }
+  .lb-table th,
+  .lb-table td {
+    padding: 8px 10px;
+  }
+  .lb-games {
+    display: none;
+  }
+  .friend-row {
+    flex-wrap: wrap;
+  }
+  /* bulmaca (web'de günün bulmacası): oyuncu çubukları yerine tek sıra çubuğu (52) + 40 → boşluk kalmasın */
+  .puzzle-screen .board-column {
+    height: calc(100vw + 76px);
+  }
+  .shared-banner {
+    left: 10px;
+    right: 10px;
+    transform: none;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    border-radius: var(--radius);
+    font-size: 13px;
+    white-space: normal;
+  }
+}

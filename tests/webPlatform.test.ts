@@ -5,9 +5,14 @@ import { STORE_URL } from '../src/shared/appMeta'
 
 describe('web kilidi', () => {
   it("oyun, çevrimiçi ve ayarlar açık; profil (web'de yok) ve çalışma araçları kapalı", () => {
-    for (const p of ['/play', '/online', '/online/game/abc', '/online/watch', '/settings', '/about']) expect(webAllows(p)).toBe(true)
-    for (const p of ['/puzzles', '/puzzles/rated', '/lessons', '/openings', '/endgames', '/analysis', '/review/3', '/library', '/insights', '/tools', '/report', '/playground', '/profile'])
+    for (const p of ['/play', '/online', '/online/game/abc', '/online/watch', '/online/friends', '/online/leaderboard', '/settings', '/about'])
+      expect(webAllows(p)).toBe(true)
+    for (const p of ['/puzzles', '/puzzles/rated', '/lessons', '/openings', '/endgames', '/analysis', '/review/3/test', '/library', '/insights', '/tools', '/report', '/playground', '/profile'])
       expect(webAllows(p)).toBe(false)
+  })
+  it('tadımlık: günün bulmacası ve oyun incelemesi açık (inceleme günde 1, ekranda sayılır)', () => {
+    for (const p of ['/puzzles/daily', '/review/3', '/review/128']) expect(webAllows(p)).toBe(true)
+    for (const p of ['/puzzles/daily/x', '/review', '/review/3/test']) expect(webAllows(p)).toBe(false)
   })
   it('Store bağlantısı ürün sayfasına gider', () => {
     expect(STORE_URL).toBe('https://apps.microsoft.com/detail/9PMF2GCRSSBM')

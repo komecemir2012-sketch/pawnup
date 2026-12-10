@@ -35,6 +35,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   // "Oyna" çevrimiçi oyuna gider, bota karşı ayrı (Emir, 2026-12-09); test kimlikleri rotadan gelir (nav-online, nav-play)
   { to: '/online', icon: 'play', label: 'nav.play', phase: 1, group: 'main' },
   { to: '/play', icon: 'bot', label: 'nav.playBot', phase: 1, group: 'main' },
+  { to: '/online/friends', icon: 'users', label: 'nav.friends', phase: 1, group: 'main' },
+  { to: '/online/leaderboard', icon: 'trophy', label: 'nav.leaderboard', phase: 1, group: 'main' },
   { to: '/puzzles', icon: 'puzzle', label: 'nav.puzzles', phase: 2, group: 'train' },
   { to: '/tools', icon: 'tools', label: 'nav.tools', phase: 6, group: 'train' },
   { to: '/endgames', icon: 'endgames', label: 'nav.endgames', phase: 5, group: 'train' },
@@ -45,6 +47,18 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/insights', icon: 'insights', label: 'nav.insights', phase: 6, group: 'progress' },
   { to: '/report', icon: 'report', label: 'nav.report', phase: 1, group: 'progress' }
 ]
+
+/** Kendi menü öğesi olan çevrimiçi alt sayfaları ("Oyna" bunlarda seçili görünmez) */
+const SUB_PAGES = /^\/online\/(friends|leaderboard)/
+
+/**
+ * Web'de tadımlık (2026-12-10): Bulmacalar bölümü kilitli kalır ama günün bulmacası açıktır;
+ * menüdeki öğe doğrudan oraya gider.
+ */
+function webItem(item: NavItem): NavItem {
+  if (WEB_LOCKED && item.to === '/puzzles') return { ...item, to: '/puzzles/daily', label: 'nav.dailyPuzzle' }
+  return item
+}
 
 export function Sidebar(): React.JSX.Element {
   const t = useT()
@@ -71,13 +85,13 @@ export function Sidebar(): React.JSX.Element {
           <div key={`g-${g.id}`} className="nav-group-label">
             {t(g.label)}
           </div>,
-          ...NAV_ITEMS.filter((item) => item.group === g.id && !(WEB_LOCKED && item.to === '/')).map((item) => (
+          ...NAV_ITEMS.filter((item) => item.group === g.id && !(WEB_LOCKED && item.to === '/')).map(webItem).map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             end={item.to === '/'}
-            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
-            data-testid={`nav-${item.to === '/' ? 'home' : item.to.slice(1)}`}
+            className={({ isActive }) => `nav-item ${isActive && !(item.to === '/online' && SUB_PAGES.test(pathname)) ? 'active' : ''}`}
+            data-testid={`nav-${item.to === '/' ? 'home' : item.to.slice(1).replace(/\//g, '-')}`}
           >
             <Icon name={item.icon} size={22} />
             <span>{t(item.label)}</span>

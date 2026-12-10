@@ -8,6 +8,7 @@ import { ConfirmDialog } from '@/components/Modal'
 import { toast } from '@/store/toast'
 import { RatingsRow, useDisplayName } from './parts'
 import { HAS_PROFILES } from '@/lib/platform'
+import { InstallPrompt } from '@/features/web/InstallPrompt'
 import { CUSTOM_BOT_ID } from '@/engine/personalities'
 import { usePlay } from '@/features/play/playStore'
 import { categoryOf } from '@shared/liveGame'
@@ -30,6 +31,7 @@ export function OnlineScreen(): React.JSX.Element {
           <p className="muted">{t('online.subtitle')}</p>
         </div>
       </header>
+      <InstallPrompt />
       {status?.state === 'signedIn' && <SignedIn status={status} onChange={refresh} />}
       {status?.state === 'signedOut' && <AuthForms onDone={refresh} />}
       {status?.state === 'noProfile' && (
@@ -103,6 +105,14 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
           <Link className="btn" to="/online/watch" data-testid="online-watch-link">
             {t('watch.title')}
           </Link>
+          <Link className="btn" to="/online/leaderboard" data-testid="online-leaderboard-link">
+            {t('nav.leaderboard')}
+          </Link>
+          {!guest && (
+            <Link className="btn" to="/online/friends" data-testid="online-friends-link">
+              {t('nav.friends')}
+            </Link>
+          )}
           {guest ? (
             <button className="btn primary" onClick={() => void toAccount()} data-testid="online-guest-upgrade">
               {t('online.guestUpgrade')}
@@ -338,7 +348,7 @@ function FriendPlay(): React.JSX.Element {
         <p className="muted">{t('live.friendIntro')}</p>
         <div className="field">
           <span>{t('live.timeControl')}</span>
-          <div className="segmented small" role="radiogroup">
+          <div className="segmented small wrap" role="radiogroup">
             {LIVE_TIME_CONTROLS.map((x) => (
               <button key={x.id} className={tc === x.id ? 'active' : ''} aria-pressed={tc === x.id} onClick={() => setTc(x.id)} data-testid={`live-tc-${x.id}`}>
                 {x.id}

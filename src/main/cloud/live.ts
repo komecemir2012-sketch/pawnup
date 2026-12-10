@@ -1,12 +1,26 @@
 import type { SupabaseClient, RealtimeChannel } from '@supabase/supabase-js'
-import type { CloudError, CloudResult, LiveColorChoice, LiveGame, LivePlayer, OnlineProfile, OnlineRating, RatingCategory } from '../../shared/cloud'
+import type {
+  CloudError,
+  CloudResult,
+  Friend,
+  FriendRequestResult,
+  FriendsState,
+  LeaderboardPeriod,
+  LeaderRow,
+  LiveColorChoice,
+  LiveGame,
+  LivePlayer,
+  OnlineProfile,
+  OnlineRating,
+  RatingCategory
+} from '../../shared/cloud'
 import type { GameAction } from '../../shared/liveGame'
 import { chatOpen, cleanChat, REPORT_NOTE_MAX, REPORT_REASONS, type ReportReason } from '../../shared/community'
 
 export const LIVE_FUNCTION = 'live-game'
 
 const GAME_COLS =
-  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta, chat'
+  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta, chat, rematch_offer, rematch_id, challenged_id'
 import { DEFAULT_START, GLICKO, seedRating } from '../../../supabase/functions/_shared/glicko1'
 
 const CATEGORIES: readonly RatingCategory[] = ['bullet', 'blitz', 'rapid']
@@ -26,7 +40,12 @@ const FN_ERRORS: Record<string, CloudError> = {
   tooFast: 'chatTooFast',
   chatClosed: 'chatClosed',
   chatFull: 'chatClosed',
-  badMessage: 'chatClosed'
+  badMessage: 'chatClosed',
+  guest: 'guest',
+  notFriend: 'notFriend',
+  tooLate: 'tooLate',
+  declined: 'declined',
+  noOffer: 'noOffer'
 }
 export const mapFunctionError = (code: unknown): CloudError =>
   typeof code === 'string' ? (FN_ERRORS[code] ?? 'gameError') : 'gameError'
@@ -36,6 +55,10 @@ type Row = Omit<LiveGame, 'white' | 'black' | 'clockSkewMs'>
 /** Dinlenen oyun: güncel olmadığı anda (Realtime kopuk) daha sık sorulur. */
 const POLL_FAST_MS = 3_000
 const POLL_SLOW_MS = 15_000
+/** Biten oyun rövanş için bu kadar süre daha izlenir */
+const REMATCH_POLL_MS = 10 * 60_000
+/** Herkesin göründüğü Presence kanalı (çevrimiçi arkadaşlar) */
+const LOBBY = 'lobby'
 
 /**
  * Canlı oyun servisi (ana süreç). Yazmalar Edge Function üzerinden, okumalar RLS'li tablodan.
@@ -122,7 +145,7 @@ export function createLiveService(
   function deliver(g: LiveGame): void {
     const w = watched.get(g.id)
     if (w) {
-      const key = `${g.ply}|${g.status}|${g.draw_offer ?? ''}|${g.white_id ?? ''}|${g.black_id ?? ''}|${g.chat?.length ?? 0}`
+      const key = `${g.ply}|${g.status}|${g.draw_offer ?? ''}|${g.white_id ?? ''}|${g.black_id ?? ''}|${g.chat?.length ?? 0}|${g.rematch_offer ?? ''}|${g.rematch_id ?? ''}`
       if (w.lastKey === key) return
       w.lastKey = key
     }
@@ -137,12 +160,49 @@ export function createLiveService(
       async () => {
         const r = await fetchGame(gameId)
         if (r.ok) deliver(r.value)
-        // biten oyun: hazır sohbet birkaç dakika daha açık, o süre boyunca yoklama sürer
-        if (r.ok && (r.value.status === 'finished' || r.value.status === 'aborted') && !chatOpen(r.value, Date.now() - skew)) return
+        // biten oyun: hazır sohbet birkaç dakika daha açık; rövanş cevabı gelene kadar (en çok 10 dk) da yoklama sürer
+        const chatStillOpen = r.ok && chatOpen(r.value, Date.now() - skew)
+        if (r.ok && r.value.status === 'aborted' && !chatStillOpen) return
+        if (r.ok && r.value.status === 'finished' && !chatStillOpen) {
+          const ended = r.value.ended_at ? Date.parse(r.value.ended_at) : 0
+          if (r.value.rematch_id || r.value.rematch_offer === 'no' || Date.now() - ended - skew > REMATCH_POLL_MS) return
+        }
         schedulePoll(gameId)
       },
       w.live ? POLL_SLOW_MS : POLL_FAST_MS
     )
+  }
+
+  // Çevrimiçi arkadaşlar: herkes giriş yapınca lobi kanalında kendi kimliğiyle görünür
+  let lobby: RealtimeChannel | null = null
+  const onlineIds = new Set<string>()
+  async function ensureLobby(): Promise<void> {
+    if (lobby) return
+    const me = await myId()
+    if (!me) return
+    try {
+      const ch = client.channel(LOBBY, { config: { presence: { key: me } } })
+      lobby = ch
+      ch.on('presence', { event: 'sync' }, () => {
+        onlineIds.clear()
+        for (const k of Object.keys(ch.presenceState())) onlineIds.add(k)
+      }).subscribe((status) => {
+        if (status === 'SUBSCRIBED') void ch.track({ at: Date.now() }).catch(() => undefined)
+      })
+    } catch {
+      lobby = null
+    }
+  }
+
+  /** security definer SQL fonksiyonu çağırır */
+  async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<CloudResult<T>> {
+    try {
+      const { data, error } = await client.rpc(fn, args)
+      if (error) return { ok: false, error: /fetch/i.test(error.message) ? 'network' : 'server' }
+      return { ok: true, value: data as T }
+    } catch {
+      return { ok: false, error: 'network' }
+    }
   }
 
   return {
@@ -268,6 +328,92 @@ export function createLiveService(
       }
     },
 
+    rematch: (gameId: unknown) => call<{ gameId: string | null }>({ op: 'rematch', gameId: String(gameId) }),
+    declineRematch: (gameId: unknown) => call<void>({ op: 'declineRematch', gameId: String(gameId) }),
+    challenge: (friendId: unknown, tc: unknown, color: unknown) =>
+      call<{ gameId: string; code: string }>({ op: 'challenge', friendId: String(friendId), tc: String(tc), color: color as LiveColorChoice }),
+    acceptChallenge: (gameId: unknown) => call<{ gameId: string }>({ op: 'join', gameId: String(gameId) }),
+    declineChallenge: (gameId: unknown) => call<void>({ op: 'declineChallenge', gameId: String(gameId) }),
+
+    async incoming(): Promise<CloudResult<LiveGame[]>> {
+      try {
+        const uid = await myId()
+        if (!uid) return { ok: false, error: 'notSignedIn' }
+        void ensureLobby()
+        const { data, error } = await client
+          .from('games')
+          .select(GAME_COLS)
+          .eq('status', 'waiting')
+          .eq('challenged_id', uid)
+          .order('created_at', { ascending: false })
+          .limit(10)
+        if (error) return { ok: false, error: 'network' }
+        return { ok: true, value: await Promise.all((data as Row[]).map(decorate)) }
+      } catch {
+        return { ok: false, error: 'network' }
+      }
+    },
+
+    async friends(): Promise<CloudResult<FriendsState>> {
+      try {
+        const uid = await myId()
+        if (!uid) return { ok: false, error: 'notSignedIn' }
+        await ensureLobby()
+        const { data, error } = await client
+          .from('friendships')
+          .select('user_id, friend_id, status')
+          .or(`user_id.eq.${uid},friend_id.eq.${uid}`)
+        if (error) return { ok: false, error: 'network' }
+        const rows = (data ?? []) as { user_id: string; friend_id: string; status: 'pending' | 'accepted' }[]
+        await players(rows.map((r) => (r.user_id === uid ? r.friend_id : r.user_id)))
+        const out: FriendsState = { friends: [], incoming: [], outgoing: [] }
+        for (const r of rows) {
+          const other = r.user_id === uid ? r.friend_id : r.user_id
+          const f: Friend = { id: other, username: names.get(other)?.username ?? '?', online: onlineIds.has(other) }
+          if (r.status === 'accepted') out.friends.push(f)
+          else if (r.friend_id === uid) out.incoming.push(f)
+          else out.outgoing.push(f)
+        }
+        // çevrimiçi olanlar önce, sonra ada göre
+        out.friends.sort((a, b) => Number(b.online) - Number(a.online) || a.username.localeCompare(b.username))
+        return { ok: true, value: out }
+      } catch {
+        return { ok: false, error: 'network' }
+      }
+    },
+
+    friendRequest: (username: unknown) => rpc<FriendRequestResult>('friend_request', { p_username: String(username ?? '').trim() }),
+    async friendRespond(userId: unknown, accept: unknown): Promise<CloudResult> {
+      const r = await rpc<boolean>('friend_respond', { p_other: String(userId), p_accept: accept === true })
+      return r.ok ? { ok: true, value: undefined } : r
+    },
+    async friendRemove(userId: unknown): Promise<CloudResult> {
+      const r = await rpc<boolean>('friend_remove', { p_other: String(userId) })
+      return r.ok ? { ok: true, value: undefined } : r
+    },
+
+    async leaderboard(category: unknown, period: unknown): Promise<CloudResult<LeaderRow[]>> {
+      const cat = CATEGORIES.includes(category as RatingCategory) ? (category as RatingCategory) : 'blitz'
+      const per: LeaderboardPeriod = period === 'week' ? 'week' : 'all'
+      const r = await rpc<{ rank: number; user_id: string; username: string; rating: number; games: number; gain: number }[]>('leaderboard', {
+        p_category: cat,
+        p_period: per,
+        p_limit: 50
+      })
+      if (!r.ok) return r
+      return {
+        ok: true,
+        value: (r.value ?? []).map((x) => ({
+          rank: Number(x.rank),
+          userId: x.user_id,
+          username: x.username,
+          rating: Number(x.rating),
+          games: Number(x.games),
+          gain: Number(x.gain)
+        }))
+      }
+    },
+
     async watch(gameId: unknown): Promise<void> {
       const id = String(gameId)
       if (watched.has(id)) return
@@ -311,6 +457,9 @@ export function createLiveService(
 
     async stopAll(): Promise<void> {
       for (const id of [...watched.keys()]) await this.unwatch(id)
+      if (lobby) await client.removeChannel(lobby).catch(() => undefined)
+      lobby = null
+      onlineIds.clear()
     }
   }
 }

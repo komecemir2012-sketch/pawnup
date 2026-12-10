@@ -142,6 +142,17 @@ const api: HamleApi = {
       liveGames: () => ipcRenderer.invoke('cloud:live:liveGames'),
       chat: (gameId, msg) => ipcRenderer.invoke('cloud:live:chat', gameId, msg),
       report: (gameId, reportedId, reason, note) => ipcRenderer.invoke('cloud:live:report', gameId, reportedId, reason, note),
+      rematch: (gameId) => ipcRenderer.invoke('cloud:live:rematch', gameId),
+      declineRematch: (gameId) => ipcRenderer.invoke('cloud:live:declineRematch', gameId),
+      challenge: (friendId, tc, color) => ipcRenderer.invoke('cloud:live:challenge', friendId, tc, color),
+      acceptChallenge: (gameId) => ipcRenderer.invoke('cloud:live:acceptChallenge', gameId),
+      declineChallenge: (gameId) => ipcRenderer.invoke('cloud:live:declineChallenge', gameId),
+      incoming: () => ipcRenderer.invoke('cloud:live:incoming'),
+      friends: () => ipcRenderer.invoke('cloud:live:friends'),
+      friendRequest: (name) => ipcRenderer.invoke('cloud:live:friendRequest', name),
+      friendRespond: (userId, accept) => ipcRenderer.invoke('cloud:live:friendRespond', userId, accept),
+      friendRemove: (userId) => ipcRenderer.invoke('cloud:live:friendRemove', userId),
+      leaderboard: (category, period) => ipcRenderer.invoke('cloud:live:leaderboard', category, period),
       onViewers: (cb) => {
         const h = (_e: unknown, v: { gameId: string; count: number }): void => cb(v)
         ipcRenderer.on('cloud:viewers', h)

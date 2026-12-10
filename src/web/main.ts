@@ -15,8 +15,26 @@ declare const __PAWNUP_WEB_FULL__: boolean
 declare global {
   interface Window {
     __pawnupWeb?: { flush(): Promise<void> }
+    /** Android Chrome'un "yükle" olayı; arayüz hazır olmadan gelebilir, burada saklanır (features/web/InstallPrompt) */
+    __pawnupInstall?: Event | null
   }
 }
+
+// Ana ekrana ekleme (PWA): tarayıcının yükleme isteği erken gelir, arayüz sonra kullanır
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault()
+  window.__pawnupInstall = e
+  window.dispatchEvent(new Event('pawnup:installable'))
+})
+
+/** Service worker yalnızca yayın derlemesinde (testlerin kilitsiz derlemesinde ve geliştirmede değil) */
+function registerServiceWorker(): void {
+  if (!import.meta.env.PROD || __PAWNUP_WEB_FULL__ || !('serviceWorker' in navigator)) return
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register(new URL('sw.js', document.baseURI).href, { scope: './' }).catch(() => undefined)
+  })
+}
+registerServiceWorker()
 
 const LOCK = 'pawnup-app'
 

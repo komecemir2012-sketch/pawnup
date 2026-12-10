@@ -211,3 +211,6 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
   Geri bildirim = `feedback` (hesapsız da; saatlik sınır tetikleyicisi). Bulut yedeği = `cloud_backups` (yerel yedek JSON'u gzip+base64, hesap başına
   tek, misafir yok; `src/main/cloud/cloudBackup.ts` hem masaüstü hem web; geri yüklemeden önce yerel güvenlik kopyası; ayar `cloudAutoBackup`).
   E2E sahte sunucusu `online.spec.ts` içinde; telefon önizlemesi aynı dosyada (`PREVIEW_WEB`, `PREVIEW_DIR`, `PAWNUP_FAKE_PORT`).
+- Büyüme (2026-12-10, migration 5, `docs/ONLINE.md`): rövanş (`games.rematch_offer/rematch_id`), arkadaşlar (`friendships` + security definer
+  RPC'ler, Presence `lobby`), arkadaşa meydan okuma (`challenged_id`), liderlik (`leaderboard()` SQL), paylaşılan oyun bağlantısı
+  (web'de girişsiz izleme). Saf kurallar `supabase/functions/_shared/social.ts`. Web'de tadımlık (günün bulmacası, günde 1 inceleme) ve PWA: `docs/WEB.md`.

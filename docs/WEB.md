@@ -29,6 +29,19 @@ düğmesi gösterir (`features/web/AppOnly.tsx`, adres `APP_META.STORE_ID` → a
 Sebep: insanları uygulamayı indirmeye yönlendirmek; telefon uygulaması da gelecek. Testler bütün bölümleri denediği için
 `npm run test:e2e:web` kilitsiz derler (`PAWNUP_WEB_FULL=1`).
 
+## Tadımlık ve PWA (2026-12-10)
+
+- Kilitli web'de de açık: **günün bulmacası** (`/puzzles/daily`, menüde "Günün bulmacası") ve **oyun incelemesi** günde 1 oyun
+  (`/review/:id`, `features/web/taster.tsx`: hak `localStorage['pawnup.taster.review']`, aynı oyun gün içinde yeniden açılır).
+  İkisinin altında "220 bin bulmaca, 77 açılış kursu… uygulamada" çağrısı (telefonda Store düğmesi yerine "telefon uygulaması yakında").
+  Alt sayfalar (kendini test et, analiz, diğer bulmaca kipleri) kilitli kalır.
+- **PWA:** `src/web/public/manifest.webmanifest`, `sw.js`, `icons/` (`npm run icons` üretir). Service worker yalnızca yayın
+  derlemesinde kaydolur (`PAWNUP_WEB_FULL` değilken): sayfa önce ağdan, aynı adresteki dosyalar önce önbellekten, Supabase hiç
+  önbelleğe alınmaz; her derlemede önbellek adı değişir. Telefonda Çevrimiçi ekranında "Ana ekrana ekle" kartı
+  (Android: tarayıcının yükleme penceresi; iOS: Paylaş → Ana Ekrana Ekle anlatımı; "Daha sonra" kalıcı gizler).
+- Önizleme / test: `PAWNUP_FAKE_PORT=54329 PAWNUP_SUPABASE_URL=http://127.0.0.1:54329 PAWNUP_SUPABASE_KEY=sb_publishable_test PAWNUP_WEB_FULL=0 npm run test:e2e:web -- e2e/social.spec.ts`
+  (`SHOT_DIR=…` ile masaüstü + telefon ekran görüntüleri).
+
 ## Komutlar
 
 | Ne | Komut |

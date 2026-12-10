@@ -19,6 +19,8 @@ import { useBoardSize, useNow } from '@/features/play/hooks'
 import { deltaText, tcLabel, useDisplayName } from './parts'
 import { QuickChat } from './QuickChat'
 import { ReportDialog } from './ReportDialog'
+import { RematchPanel, ShareGameButton } from './social'
+import { Icon } from '@/components/Icon'
 
 const errKey = (e: CloudError): TKey => `online.err.${e}` as TKey
 
@@ -257,8 +259,20 @@ export function LiveGameScreen(): React.JSX.Element {
               </button>
             </div>
           )}
+          {!active && game.status === 'finished' && myColor && <RematchPanel game={game} myColor={myColor} />}
+          {active && !myColor && (
+            <div className="form-actions">
+              <ShareGameButton game={game} />
+            </div>
+          )}
           {!active && (
             <div className="form-actions">
+              {localId !== null && (
+                <button className="btn" onClick={() => nav(`/review/${localId}`)} data-testid="live-review">
+                  <Icon name="analysis" size={18} />
+                  <span>{t('play.review')}</span>
+                </button>
+              )}
               {localId !== null && (
                 <button className="btn" onClick={() => nav(`/analysis?game=${localId}`)} data-testid="live-analyze">
                   {t('live.analyze')}
@@ -269,6 +283,7 @@ export function LiveGameScreen(): React.JSX.Element {
                   {reported ? t('report.done') : t('report.button')}
                 </button>
               )}
+              {game.status === 'finished' && <ShareGameButton game={game} />}
               {!myColor && game.white && (
                 <Link className="btn" to="/online/watch">
                   {t('watch.title')}
@@ -333,6 +348,15 @@ function Result({ game, myColor }: { game: LiveGame; myColor: Color | null }): R
 function Waiting({ game }: { game: LiveGame }): React.JSX.Element {
   const t = useT()
   const nav = useNavigate()
+  const show = useDisplayName()
+  // arkadaşa meydan okuma: davet edilen kişinin adı
+  const [friend, setFriend] = useState<string | null>(null)
+  useEffect(() => {
+    if (!game.challenged_id) return
+    void api()
+      .cloud.live.profile(game.challenged_id)
+      .then((r) => r.ok && setFriend(r.value.username))
+  }, [game.challenged_id])
   const copy = async (): Promise<void> => {
     // app:// kaynağında navigator.clipboard izin vermiyor: ana süreç üzerinden kopyala
     await api().files.copyText(game.invite_code ?? '')
@@ -346,8 +370,10 @@ function Waiting({ game }: { game: LiveGame }): React.JSX.Element {
   return (
     <div className="page" data-testid="live-waiting">
       <section className="card" style={{ maxWidth: 520 }}>
-        <h1>{t('live.waitingTitle')}</h1>
-        <p className="muted">{t('live.waitingBody')}</p>
+        <h1 data-testid={game.challenged_id ? 'live-challenge-waiting' : undefined}>
+          {game.challenged_id ? t('challenge.waitingFor', { name: show(friend ?? '…') }) : t('live.waitingTitle')}
+        </h1>
+        <p className="muted">{t(game.challenged_id ? 'challenge.waitingBody' : 'live.waitingBody')}</p>
         <p className="invite-code" data-testid="live-code" style={{ fontSize: 40, fontWeight: 700, letterSpacing: 8, margin: '16px 0' }}>
           {game.invite_code}
         </p>
