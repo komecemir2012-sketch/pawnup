@@ -22,6 +22,8 @@ export type Termination =
   | 'timeoutVsInsufficient'
   | 'abort'
   | 'cancel'
+  /** arkadaş meydan okumayı reddetti */
+  | 'declined'
 
 /** `games` tablosunun bu mantığın kullandığı sütunları */
 export interface GameRow {

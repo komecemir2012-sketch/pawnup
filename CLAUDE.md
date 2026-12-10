@@ -194,3 +194,6 @@ Node 26 taşınabilir kurulumda (`%LOCALAPPDATA%`); Git Bash'te PATH'e ekli olma
   yeni türün ilk puanı en yakın oynanmış türden. Misafir (Supabase anonim, yalnızca web) oyunları puansız, puan satırı yok (`profiles.is_guest`).
   Yerel bot/bulmaca puanı Glicko-2 (`src/shared/rating/glicko2.ts`) olarak kaldı.
   Ekranlar: `/online/watch` (izleme), `/online/player/:id` (profil); oyuncu olmayan `/online/game/:id`'yi izleyici kipinde görür.
+- Büyüme (2026-12-10, migration 5, `docs/ONLINE.md`): rövanş (`games.rematch_offer/rematch_id`), arkadaşlar (`friendships` + security definer
+  RPC'ler, Presence `lobby`), arkadaşa meydan okuma (`challenged_id`), liderlik (`leaderboard()` SQL), paylaşılan oyun bağlantısı
+  (web'de girişsiz izleme). Saf kurallar `supabase/functions/_shared/social.ts`. Web'de tadımlık (günün bulmacası, günde 1 inceleme) ve PWA: `docs/WEB.md`.

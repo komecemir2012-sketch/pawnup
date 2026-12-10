@@ -85,6 +85,25 @@ Bkz. `supabase/README.md`.
 - `/online/game/:id` oyuncu değilsen izleyici kipinde açılır: tahta salt okunur, düğme yok, kütüphaneye kaydedilmez.
 - İzleyici sayısı Realtime Presence (`game:<id>` kanalı, anahtar = kullanıcı kimliği); oyuncular sayılmaz.
 
+## Rövanş, arkadaşlar, liderlik, paylaşım (2026-12-10, migration 5)
+
+- **Rövanş:** `games.rematch_offer` (`w`/`b` = isteyen, `no` = reddedildi) ve `rematch_id`. `live-game` `op: rematch`
+  (kurallar `supabase/functions/_shared/social.ts → rematchStep`): ilk istek kaydedilir; rakip de isterse renkler değişmiş
+  yeni oyun açılır (dereceliyse yine dereceli), eski oyunun `rematch_id`'si ona bağlanır ve iki ekran da oraya geçer.
+  10 dakika sonra istenemez. `op: declineRematch`. Uygulama biten oyunu bu süre boyunca yoklamaya devam eder.
+- **Arkadaşlar:** `friendships` (tek satır = istek, kabulde `accepted`; çift başına tek satır). Yazma yalnızca security definer
+  fonksiyonlarla: `friend_request(kullanıcı adı)` (karşı taraf zaten istediyse doğrudan kabul), `friend_respond`, `friend_remove`.
+  Misafirler arkadaş ekleyemez/eklenemez. Kim çevrimiçi: Realtime Presence `lobby` kanalı (anahtar = kullanıcı kimliği),
+  giriş yapmış her uygulama gelen davetleri sorarken katılır.
+- **Meydan okuma:** `op: challenge` (yalnızca kabul edilmiş arkadaşa; `are_friends`) bekleyen oyun açar, `games.challenged_id`.
+  RLS bekleyen oyunu davet edilene de gösterir. Davet edilen `op: join` + `gameId` ile kabul eder ya da
+  `op: declineChallenge` (sonlanma `declined`). Gelen davetler her ekranda sağ altta kart (`ChallengeInbox`, 15 sn yoklama).
+- **Liderlik:** `leaderboard(kategori, 'all' | 'week', limit)` SQL fonksiyonu: genel = güncel puan (en az 5 dereceli oyun),
+  haftalık = son 7 günde dereceli oyunlardaki toplam puan kazancı; ilk 50 + çağıranın kendi sırası. Ekran `/online/leaderboard`.
+- **Paylaşılan oyun:** `https://pawnup.net/play/#/online/game/<id>` (`gameLink`). Web'de giriş yapmamış biri bu adresi
+  açınca giriş ekranı yerine izleyici kipi + üstte "Sen de ücretsiz oyna" şeridi (`WebAuthGate`). Okuma anonim anahtarla (RLS izin veriyor).
+- Testler: kurallar `tests/social.test.ts`; tarayıcıda uçtan uca `e2e/social.spec.ts` (sahte Supabase `e2e/fakeSupabase.ts`).
+
 ## Hesap silme
 
 - Çevrimiçi ekranında "Hesabı sil" (onaylı). `live-game` `op: deleteAccount`: süren oyunlar terk/iptal sayılır, sonra

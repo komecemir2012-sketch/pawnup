@@ -124,4 +124,16 @@ export function registerCloudIpc(getProfile: () => ProfileRef | null, offline: b
   ipcMain.handle('cloud:live:unwatch', async (_e, id: unknown) => {
     if (!offline) await session()?.live.unwatch(id)
   })
+  // rövanş, meydan okuma, arkadaşlar, liderlik tablosu
+  ipcMain.handle('cloud:live:rematch', (_e, id: unknown) => liveCall((l) => l.rematch(id)))
+  ipcMain.handle('cloud:live:declineRematch', (_e, id: unknown) => liveCall((l) => l.declineRematch(id)))
+  ipcMain.handle('cloud:live:challenge', (_e, friendId: unknown, tc: unknown, color: unknown) => liveCall((l) => l.challenge(friendId, tc, color)))
+  ipcMain.handle('cloud:live:acceptChallenge', (_e, id: unknown) => liveCall((l) => l.acceptChallenge(id)))
+  ipcMain.handle('cloud:live:declineChallenge', (_e, id: unknown) => liveCall((l) => l.declineChallenge(id)))
+  ipcMain.handle('cloud:live:incoming', () => liveCall((l) => l.incoming()))
+  ipcMain.handle('cloud:live:friends', () => liveCall((l) => l.friends()))
+  ipcMain.handle('cloud:live:friendRequest', (_e, name: unknown) => liveCall((l) => l.friendRequest(name)))
+  ipcMain.handle('cloud:live:friendRespond', (_e, id: unknown, accept: unknown) => liveCall((l) => l.friendRespond(id, accept)))
+  ipcMain.handle('cloud:live:friendRemove', (_e, id: unknown) => liveCall((l) => l.friendRemove(id)))
+  ipcMain.handle('cloud:live:leaderboard', (_e, cat: unknown, period: unknown) => liveCall((l) => l.leaderboard(cat, period)))
 }

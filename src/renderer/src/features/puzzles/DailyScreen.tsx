@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import type { DailyPuzzle } from '@shared/puzzles'
 import { LOCALE, useLang, useT } from '@/i18n'
 import { api } from '@/lib/api'
+import { WEB_LOCKED } from '@/lib/platform'
+import { TasterCta } from '@/features/web/taster'
 import { toast } from '@/store/toast'
 import { NoPuzzleData, PanelHead, PuzzleExplanation, PuzzleLayout, SolverStatus } from './PuzzleLayout'
 import { usePuzzleMeta } from './puzzleStore'
@@ -71,6 +73,7 @@ export function DailyScreen(): React.JSX.Element {
             <PuzzleExplanation puzzle={daily.puzzle} />
           </>
         )}
+        {WEB_LOCKED && <TasterCta compact />}
       </div>
     </PuzzleLayout>
   )

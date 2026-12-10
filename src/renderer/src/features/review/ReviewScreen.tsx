@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { WEB_LOCKED } from '@/lib/platform'
+import { TasterCta } from '@/features/web/taster'
 import { Chess } from 'chess.js'
 import type { DrawShape } from 'chessground/draw'
 import { formatScore } from '@shared/evaluation'
@@ -384,6 +386,7 @@ export function ReviewScreen(): React.JSX.Element {
               <Icon name="copy" size={18} /> {t('play.copyPgn')}
             </button>
           </div>
+          {WEB_LOCKED && <TasterCta compact />}
         </div>
       </aside>
     </div>

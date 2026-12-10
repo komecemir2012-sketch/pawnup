@@ -17,6 +17,8 @@ export const CLOUD_CHANGED = 'pawnup:cloud-changed'
  * PawnUp hesabıyla giriş/kayıt ya da altta "Misafir olarak oyna" (Supabase anonim hesap, çevrimiçi de oynar).
  */
 export function WebAuthGate({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const t = useT()
+  const hash = useHash()
   const [status, setStatus] = useState<CloudStatus | null>(null)
   const check = useCallback(async () => setStatus(await api().cloud.status()), [])
   useEffect(() => {
@@ -34,8 +36,37 @@ export function WebAuthGate({ children }: { children: React.ReactNode }): React.
     )
   }
   // Supabase'e ulaşılamıyorsa (disabled) bile botla oynamak açık kalsın
-  if (status.state === 'signedOut') return <WebSignIn onDone={check} />
+  if (status.state === 'signedOut') {
+    // Paylaşılan oyun bağlantısı (pawnup.net/play/#/online/game/<id>): giriş yapmadan izlenir
+    if (SHARED_GAME.test(hash)) {
+      return (
+        <>
+          <div className="shared-banner" data-testid="shared-banner">
+            <span>{t('share.viewBanner')}</span>
+            <button className="btn primary small" onClick={() => (location.hash = '#/online')} data-testid="shared-play">
+              {t('share.playToo')}
+            </button>
+          </div>
+          {children}
+        </>
+      )
+    }
+    return <WebSignIn onDone={check} />
+  }
   return <>{children}</>
+}
+
+/** Giriş yapmadan açılabilen adres: tek bir oyunun izleme sayfası */
+const SHARED_GAME = /^#\/online\/game\/[^/?]+/
+
+function useHash(): string {
+  const [hash, setHash] = useState(() => location.hash)
+  useEffect(() => {
+    const on = (): void => setHash(location.hash)
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
+  return hash
 }
 
 const LANGS = ['tr', 'en', 'de'] as const

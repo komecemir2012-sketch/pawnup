@@ -1,0 +1,19 @@
+{
+  "name": "PawnUp",
+  "short_name": "PawnUp",
+  "description": "Satranç oyna: çevrimiçi rakipler ve botlar. Play chess online and against bots.",
+  "id": "./",
+  "start_url": "./#/online",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#100e16",
+  "theme_color": "#6D28D9",
+  "lang": "tr",
+  "categories": ["games", "education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

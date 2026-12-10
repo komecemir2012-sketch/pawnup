@@ -106,6 +106,17 @@ export function createWebCloud(getProfile: () => { id: string; guest: boolean } 
       },
       profile: (userId) => live((l) => l.profile(userId)),
       liveGames: () => live((l) => l.liveGames()),
+      rematch: (gameId) => live((l) => l.rematch(gameId)),
+      declineRematch: (gameId) => live((l) => l.declineRematch(gameId)),
+      challenge: (friendId, tc, color) => live((l) => l.challenge(friendId, tc, color)),
+      acceptChallenge: (gameId) => live((l) => l.acceptChallenge(gameId)),
+      declineChallenge: (gameId) => live((l) => l.declineChallenge(gameId)),
+      incoming: () => live((l) => l.incoming()),
+      friends: () => live((l) => l.friends()),
+      friendRequest: (name) => live((l) => l.friendRequest(name)),
+      friendRespond: (userId, accept) => live((l) => l.friendRespond(userId, accept)),
+      friendRemove: (userId) => live((l) => l.friendRemove(userId)),
+      leaderboard: (category, period) => live((l) => l.leaderboard(category, period)),
       onViewers: (cb) => {
         viewerListeners.add(cb)
         return () => viewerListeners.delete(cb)

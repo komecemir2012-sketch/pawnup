@@ -10,7 +10,8 @@ const ROOT = resolve(import.meta.dirname, '..')
 const OUT = join(ROOT, 'out/web')
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm',
-  '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.gz': 'application/gzip', '.png': 'image/png'
+  '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.gz': 'application/gzip', '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json'
 }
 const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx'
 
@@ -20,7 +21,8 @@ if (!process.argv.includes('--no-build')) {
     cwd: ROOT,
     stdio: 'inherit',
     shell: process.platform === 'win32',
-    env: { ...process.env, PAWNUP_WEB_FULL: '1' }
+    // PAWNUP_WEB_FULL=0: yayındaki gibi kilitli derleme (e2e/social.spec.ts tadımlık bölümleri dener)
+    env: { ...process.env, PAWNUP_WEB_FULL: process.env.PAWNUP_WEB_FULL ?? '1' }
   })
   if (b.status !== 0) process.exit(b.status ?? 1)
 }

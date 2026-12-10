@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { Chess } from 'chess.js'
 import { MATE_CP, toWhitePov, type EngineScore } from '@shared/evaluation'
 import { getAnalysisEngine } from '@/engine/engines'
@@ -9,11 +9,11 @@ export const PLAYER_BAR_H = 56
 export function useBoardSize(
   extraWidth: number,
   extraHeight: number = 2 * PLAYER_BAR_H + 24
-): [React.RefObject<HTMLDivElement | null>, number] {
-  const ref = useRef<HTMLDivElement>(null)
+): [(el: HTMLDivElement | null) => void, number] {
+  // Geri çağrımlı ref: ekran önce "yükleniyor" çizip sütunu sonra eklese de (canlı oyun, inceleme) ölçüm başlar
+  const [el, ref] = useState<HTMLDivElement | null>(null)
   const [size, setSize] = useState(480)
   useLayoutEffect(() => {
-    const el = ref.current
     if (!el) return
     const compute = (): void => {
       const r = el.getBoundingClientRect()
@@ -24,7 +24,7 @@ export function useBoardSize(
     const ro = new ResizeObserver(compute)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [extraWidth, extraHeight])
+  }, [el, extraWidth, extraHeight])
   return [ref, size]
 }
 

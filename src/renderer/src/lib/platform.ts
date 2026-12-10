@@ -11,9 +11,14 @@ export const WEB_LOCKED = mode === 'locked'
 
 /** Kilitli web sürümünde açık olan bölümler (kök sayfa Oyna'ya gider) */
 const WEB_OPEN = ['/play', '/online', '/settings', '/about']
+/**
+ * Tadımlık (Emir'in onayıyla, 2026-12-10): günün bulmacası ve oyun incelemesi (günde 1, `features/web/taster.ts`)
+ * web'de de açık; arkasından uygulamayı indirme çağrısı gelir. Alt sayfaları (kendini test et vb.) kilitli kalır.
+ */
+const WEB_TASTER = [/^\/puzzles\/daily$/, /^\/review\/[^/]+$/]
 
 export function webAllows(pathname: string): boolean {
-  return WEB_OPEN.some((p) => pathname === p || pathname.startsWith(p + '/'))
+  return WEB_OPEN.some((p) => pathname === p || pathname.startsWith(p + '/')) || WEB_TASTER.some((re) => re.test(pathname))
 }
 
 /**

@@ -54,6 +54,12 @@ export type CloudError =
   | 'notYourTurn'
   | 'notActive'
   | 'gameError'
+  // rövanş / arkadaşlar
+  | 'guest'
+  | 'notFriend'
+  | 'tooLate'
+  | 'declined'
+  | 'noOffer'
   | 'unknown'
 
 export type CloudResult<T = void> = { ok: true; value: T } | { ok: false; error: CloudError }
@@ -76,6 +82,11 @@ export interface LiveGame extends GameRow {
   black_rating: number | null
   white_delta: number | null
   black_delta: number | null
+  /** rövanş: isteyen renk, 'no' = reddedildi; açılınca yeni oyunun kimliği */
+  rematch_offer?: 'w' | 'b' | 'no' | null
+  rematch_id?: string | null
+  /** arkadaşa meydan okuma: davet edilen oyuncu */
+  challenged_id?: string | null
   white: LivePlayer | null
   black: LivePlayer | null
   /** yerel saat − sunucu saati (ms, yaklaşık); saat gösteriminde kullanılır */
@@ -101,6 +112,37 @@ export interface OnlineProfile {
   recent: LiveGame[]
 }
 
+/** Arkadaş listesindeki kişi */
+export interface Friend {
+  id: string
+  username: string
+  /** şu anda PawnUp açık mı (Realtime Presence) */
+  online: boolean
+}
+
+export interface FriendsState {
+  friends: Friend[]
+  /** bana gelen istekler */
+  incoming: Friend[]
+  /** benim gönderdiğim, bekleyen istekler */
+  outgoing: Friend[]
+}
+
+export type FriendRequestResult = 'sent' | 'accepted' | 'already' | 'notFound' | 'self' | 'guest'
+
+export type LeaderboardPeriod = 'all' | 'week'
+
+export interface LeaderRow {
+  rank: number
+  userId: string
+  username: string
+  rating: number
+  /** genel: toplam dereceli oyun; haftalık: bu haftaki oyun */
+  games: number
+  /** son 7 günde puan kazancı */
+  gain: number
+}
+
 export interface LiveApi {
   /** Davet oluşturur: arkadaşına verilecek 6 karakterlik kod */
   create(tc: string, color: LiveColorChoice): Promise<CloudResult<{ gameId: string; code: string }>>
@@ -124,6 +166,21 @@ export interface LiveApi {
   liveGames(): Promise<CloudResult<LiveGame[]>>
   /** İzlenen oyundaki izleyici sayısı (oyuncular hariç) */
   onViewers(cb: (e: { gameId: string; count: number }) => void): () => void
+  /** Rövanş iste (rakip de istemişse yeni oyun açılır ve kimliği döner) */
+  rematch(gameId: string): Promise<CloudResult<{ gameId: string | null }>>
+  declineRematch(gameId: string): Promise<CloudResult>
+  /** Arkadaşa doğrudan meydan okuma (bekleyen oyun; arkadaş kabul edince başlar) */
+  challenge(friendId: string, tc: string, color: LiveColorChoice): Promise<CloudResult<{ gameId: string; code: string }>>
+  acceptChallenge(gameId: string): Promise<CloudResult<{ gameId: string }>>
+  declineChallenge(gameId: string): Promise<CloudResult>
+  /** Bana gelen meydan okumalar */
+  incoming(): Promise<CloudResult<LiveGame[]>>
+  friends(): Promise<CloudResult<FriendsState>>
+  friendRequest(username: string): Promise<CloudResult<FriendRequestResult>>
+  friendRespond(userId: string, accept: boolean): Promise<CloudResult>
+  friendRemove(userId: string): Promise<CloudResult>
+  /** Liderlik tablosu (ilk 50 + listede değilsem kendi sıram) */
+  leaderboard(category: RatingCategory, period: LeaderboardPeriod): Promise<CloudResult<LeaderRow[]>>
 }
 
 export interface CloudApi {

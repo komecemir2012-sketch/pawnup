@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import type { CloudError, OnlineProfile } from '@shared/cloud'
+import type { CloudError, FriendsState, OnlineProfile } from '@shared/cloud'
+import { toast } from '@/store/toast'
+import { ChallengeDialog } from './social'
 import { useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
 import { deltaText, RatingsRow, tcLabel, useDisplayName } from './parts'
@@ -30,9 +32,12 @@ export function PlayerScreen(): React.JSX.Element {
           <h1 data-testid="player-name">{show(p.username)}</h1>
           <p className="muted small">{t('player.joined', { date: new Date(p.createdAt).toLocaleDateString() })}</p>
         </div>
-        <Link className="btn" to="/online">
-          {t('live.back')}
-        </Link>
+        <div className="form-actions">
+          {!p.guest && <FriendAction player={p} />}
+          <Link className="btn" to="/online">
+            {t('live.back')}
+          </Link>
+        </div>
       </header>
       <section className="card">
         {p.guest ? <p className="muted" data-testid="player-guest">{t('player.guest')}</p> : <RatingsRow ratings={p.ratings} testId="player-ratings" />}
@@ -69,5 +74,67 @@ export function PlayerScreen(): React.JSX.Element {
         )}
       </section>
     </div>
+  )
+}
+
+/** Profilde arkadaşlık düğmesi: ekle / istek gönderildi / kabul et / meydan oku */
+function FriendAction({ player }: { player: OnlineProfile }): React.JSX.Element | null {
+  const t = useT()
+  const [me, setMe] = useState<{ id: string; guest: boolean } | null>(null)
+  const [fs, setFs] = useState<FriendsState | null>(null)
+  const [challenge, setChallenge] = useState(false)
+  const load = async (): Promise<void> => {
+    const st = await api().cloud.status()
+    if (st.state !== 'signedIn') return
+    setMe({ id: st.user.id, guest: st.user.guest === true })
+    if (st.user.guest) return
+    const r = await api().cloud.live.friends()
+    if (r.ok) setFs(r.value)
+  }
+  useEffect(() => {
+    void load()
+  }, [player.id])
+  if (!me || me.guest || me.id === player.id || !fs) return null
+  const has = (list: { id: string }[]): boolean => list.some((f) => f.id === player.id)
+  if (has(fs.friends)) {
+    return (
+      <>
+        <span className="badge" data-testid="player-friend">{t('friends.isFriend')}</span>
+        <button className="btn primary" onClick={() => setChallenge(true)} data-testid="player-challenge">
+          {t('friends.challenge')}
+        </button>
+        {challenge && <ChallengeDialog friend={player} onClose={() => setChallenge(false)} />}
+      </>
+    )
+  }
+  if (has(fs.outgoing)) return <span className="badge" data-testid="player-pending">{t('friends.pending')}</span>
+  if (has(fs.incoming)) {
+    return (
+      <button
+        className="btn primary"
+        onClick={async () => {
+          await api().cloud.live.friendRespond(player.id, true)
+          toast(t('friends.result.accepted'), 'success')
+          await load()
+        }}
+        data-testid="player-accept"
+      >
+        {t('friends.accept')}
+      </button>
+    )
+  }
+  return (
+    <button
+      className="btn primary"
+      onClick={async () => {
+        const r = await api().cloud.live.friendRequest(player.username)
+        if (r.ok) toast(t(`friends.result.${r.value}` as TKey), r.value === 'sent' || r.value === 'accepted' ? 'success' : 'error')
+        else toast(t(`online.err.${r.error}` as TKey), 'error')
+        await load()
+      }}
+      data-testid="player-add-friend"
+    >
+      {t('friends.add')}
+    </button>
   )
 }

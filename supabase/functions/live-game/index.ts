@@ -2,7 +2,8 @@
  * live-game Edge Function: canlı oyunun tek yazarı. İstemci (PawnUp uygulaması) oturum belirteciyle çağırır;
  * kullanıcı belirteçten doğrulanır, oyun satırı service_role ile okunup yazılır. Kurallar `_shared/liveGame.ts`.
  *
- * İstek gövdesi: { op: 'create' | 'join' | 'cancel' | 'act' | 'seek' | 'unseek' | 'deleteAccount', ... }
+ * İstek gövdesi: { op: 'create' | 'join' | 'cancel' | 'act' | 'seek' | 'unseek' | 'deleteAccount'
+ *                 | 'rematch' | 'declineRematch' | 'challenge' | 'declineChallenge', ... }
  * Dereceli oyun bitince iki oyuncunun puanı (Glicko-1, chess.com gibi; `_shared/glicko1.ts`) burada güncellenir.
  * Misafir (anonim) hesapların oyunları puansızdır.
  */
@@ -16,6 +17,7 @@ import {
   type GameAction,
   type GameRow
 } from '../_shared/liveGame.ts'
+import { canAnswerChallenge, canDeclineRematch, rematchStep, type RematchRow } from '../_shared/social.ts'
 import { ageRd, DEFAULT_START, rateGame, seedRating, type Category } from '../_shared/glicko1.ts'
 
 const URL_ = Deno.env.get('SUPABASE_URL')!
@@ -28,7 +30,7 @@ const json = (status: number, body: Record<string, unknown>): Response =>
 const fail = (error: string, status = 400): Response => json(status, { ok: false, error })
 
 const GAME_COLS =
-  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta'
+  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta, rematch_offer, rematch_id, challenged_id'
 
 type Rating = { rating: number; rd: number; games: number }
 /**
@@ -140,9 +142,18 @@ async function handle(req: Request): Promise<Response> {
     }
 
     case 'join': {
-      const code = normalizeInviteCode(body.code)
-      if (!code) return fail('badCode')
-      const { data: g } = await admin.from('games').select('id, white_id, black_id, status').eq('invite_code', code).maybeSingle()
+      // Kodla (arkadaş daveti) ya da oyun kimliğiyle (bana gelen meydan okuma)
+      let g: { id: string; white_id: string | null; black_id: string | null; status: string; challenged_id: string | null } | null = null
+      if (typeof body.gameId === 'string') {
+        const { data } = await admin.from('games').select('id, white_id, black_id, status, challenged_id').eq('id', body.gameId).maybeSingle()
+        if (!data || !canAnswerChallenge(data, userId)) return fail('badCode')
+        g = data
+      } else {
+        const code = normalizeInviteCode(body.code)
+        if (!code) return fail('badCode')
+        const { data } = await admin.from('games').select('id, white_id, black_id, status, challenged_id').eq('invite_code', code).maybeSingle()
+        g = data
+      }
       if (!g || g.status !== 'waiting') return fail('badCode')
       if (g.white_id === userId || g.black_id === userId) return fail('ownGame')
       const seat = g.white_id ? { black_id: userId } : { white_id: userId }
@@ -208,6 +219,116 @@ async function handle(req: Request): Promise<Response> {
     case 'unseek': {
       await admin.from('match_queue').delete().eq('user_id', userId)
       return json(200, { ok: true })
+    }
+
+    case 'rematch': {
+      const { data: row } = await admin.from('games').select(GAME_COLS).eq('id', String(body.gameId)).maybeSingle()
+      if (!row) return fail('notFound')
+      const step = rematchStep(row as RematchRow, userId, now)
+      if (step.kind === 'error') return fail(step.error)
+      if (step.kind === 'existing') return json(200, { ok: true, value: { gameId: step.gameId } })
+      if (step.kind === 'offer') {
+        // Koşullu yazım: arada rakip de istediyse (offer değişti) yeniden denensin
+        const q = admin.from('games').update({ rematch_offer: step.offer }).eq('id', row.id).is('rematch_id', null)
+        const { data } = await (row.rematch_offer === null ? q.is('rematch_offer', null) : q.eq('rematch_offer', row.rematch_offer)).select('id')
+        if (!data?.length) return fail('stale')
+        return json(200, { ok: true, value: { gameId: null } })
+      }
+      // İki taraf da istedi: renkler değişmiş yeni oyun. Dereceliyse yine dereceli (iki hesaplı oyuncu).
+      const rated = row.rated === true
+      const [w, b] = rated
+        ? await Promise.all([ratingOf(step.white_id, row.category), ratingOf(step.black_id, row.category)])
+        : [null, null]
+      const { data: created, error } = await admin
+        .from('games')
+        .insert({
+          white_id: step.white_id,
+          black_id: step.black_id,
+          category: row.category,
+          rated,
+          initial_ms: row.initial_ms,
+          increment_ms: row.increment_ms,
+          white_ms: row.initial_ms,
+          black_ms: row.initial_ms,
+          status: 'active',
+          last_move_at: new Date(now).toISOString(),
+          white_rating: w?.rating ?? null,
+          black_rating: b?.rating ?? null
+        })
+        .select('id')
+        .single()
+      if (error) return fail('db', 500)
+      // Aynı anda iki istek: yalnızca biri bağlanır, diğerinin açtığı oyun iptal edilir
+      const { data: linked } = await admin
+        .from('games')
+        .update({ rematch_id: created.id, rematch_offer: null })
+        .eq('id', row.id)
+        .is('rematch_id', null)
+        .select('id')
+      if (!linked?.length) {
+        await admin.from('games').delete().eq('id', created.id)
+        const { data: again } = await admin.from('games').select('rematch_id').eq('id', row.id).maybeSingle()
+        return json(200, { ok: true, value: { gameId: again?.rematch_id ?? null } })
+      }
+      return json(200, { ok: true, value: { gameId: created.id } })
+    }
+
+    case 'declineRematch': {
+      const { data: row } = await admin.from('games').select(GAME_COLS).eq('id', String(body.gameId)).maybeSingle()
+      if (!row) return fail('notFound')
+      if (!canDeclineRematch(row as RematchRow, userId)) return fail('noOffer')
+      await admin.from('games').update({ rematch_offer: 'no' }).eq('id', row.id).is('rematch_id', null)
+      return json(200, { ok: true })
+    }
+
+    case 'challenge': {
+      // Arkadaşa doğrudan meydan okuma: yalnızca karşılıklı arkadaşlar, misafir yok
+      if (guest) return fail('guest')
+      const tc = LIVE_TIME_CONTROLS.find((t) => t.id === body.tc)
+      if (!tc) return fail('badTimeControl')
+      const friendId = String(body.friendId ?? '')
+      const { data: ok } = await admin.rpc('are_friends', { a: userId, b: friendId })
+      if (ok !== true) return fail('notFriend')
+      const pick = body.color === 'w' || body.color === 'b' ? body.color : Math.random() < 0.5 ? 'w' : 'b'
+      await admin
+        .from('games')
+        .update({ status: 'aborted', termination: 'cancel', invite_code: null, ended_at: new Date(now).toISOString() })
+        .eq('status', 'waiting')
+        .or(`white_id.eq.${userId},black_id.eq.${userId}`)
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const code = makeInviteCode()
+        const { data, error } = await admin
+          .from('games')
+          .insert({
+            white_id: pick === 'w' ? userId : null,
+            black_id: pick === 'b' ? userId : null,
+            challenged_id: friendId,
+            category: categoryOf(tc.initialMs, tc.incrementMs),
+            rated: false,
+            initial_ms: tc.initialMs,
+            increment_ms: tc.incrementMs,
+            white_ms: tc.initialMs,
+            black_ms: tc.initialMs,
+            invite_code: code,
+            status: 'waiting'
+          })
+          .select('id')
+          .single()
+        if (!error) return json(200, { ok: true, value: { gameId: data.id, code } })
+        if (error.code !== '23505') return fail('db', 500)
+      }
+      return fail('db', 500)
+    }
+
+    case 'declineChallenge': {
+      const { data } = await admin
+        .from('games')
+        .update({ status: 'aborted', termination: 'declined', invite_code: null, ended_at: new Date(now).toISOString() })
+        .eq('id', String(body.gameId))
+        .eq('status', 'waiting')
+        .eq('challenged_id', userId)
+        .select('id')
+      return data?.length ? json(200, { ok: true }) : fail('notFound')
     }
 
     case 'deleteAccount': {

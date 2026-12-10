@@ -31,7 +31,14 @@ function webPublicDir(): Plugin {
       })
     },
     generateBundle() {
-      for (const f of files(webPublic)) this.emitFile({ type: 'asset', fileName: f, source: readFileSync(join(webPublic, f)) })
+      for (const f of files(webPublic)) {
+        // service worker: her derlemede yeni önbellek adı (eski dosyalar telefonda kalmasın)
+        const source =
+          f === 'sw.js'
+            ? readFileSync(join(webPublic, f), 'utf8').replace('__PAWNUP_VERSION__', `${pkg.version}-${Date.now().toString(36)}`)
+            : readFileSync(join(webPublic, f))
+        this.emitFile({ type: 'asset', fileName: f, source })
+      }
     }
   }
 }
