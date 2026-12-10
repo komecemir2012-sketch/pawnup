@@ -15,6 +15,8 @@ export const APP_META = {
   PRIVACY_URL: 'https://pawnup.net/privacy',
   /** Microsoft Store ürün kimliği (Partner Center → Ürün kimliği → Store ID); boşsa mağaza araması açılır */
   STORE_ID: '9PMF2GCRSSBM',
+  /** Herkese açık destek adresi (Emir, 2026-12-09) — geri bildirim gönderilemezse gösterilir */
+  SUPPORT_EMAIL: 'pawnupdestek@gmail.com',
   license: 'GPL-3.0-or-later'
 } as const
 

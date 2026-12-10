@@ -42,6 +42,7 @@ import { KnightScreen } from '@/features/tools/KnightScreen'
 import { ToolsHub } from '@/features/tools/ToolsHub'
 import { AboutScreen } from '@/features/about/AboutScreen'
 import { useFocus } from '@/features/tools/toolStore'
+import { autoCloudBackup } from '@/features/settings/CommunityCards'
 import { VisionScreen } from '@/features/tools/VisionScreen'
 import { pickLanguage, useT } from '@/i18n'
 import { applyPieceSet } from '@/lib/pieceSets'
@@ -128,6 +129,12 @@ function MainApp(): React.JSX.Element {
     if (!notice) return
     sessionStorage.removeItem(NOTICE_KEY)
     toast(notice, 'success', 6000)
+  }, [loaded])
+  // isteğe bağlı otomatik bulut yedeği (Ayarlar → Bulut yedeği); açılıştan biraz sonra, sessizce
+  useEffect(() => {
+    if (!loaded) return
+    const timer = setTimeout(() => void autoCloudBackup(), 8000)
+    return () => clearTimeout(timer)
   }, [loaded])
   useEffect(() => {
     applyPieceSet(pieceSet, lang)

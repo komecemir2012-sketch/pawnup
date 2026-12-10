@@ -17,6 +17,8 @@ import { playSound, soundForMove } from '@/lib/sound'
 import { toast } from '@/store/toast'
 import { useBoardSize, useNow } from '@/features/play/hooks'
 import { deltaText, tcLabel, useDisplayName } from './parts'
+import { QuickChat } from './QuickChat'
+import { ReportDialog } from './ReportDialog'
 
 const errKey = (e: CloudError): TKey => `online.err.${e}` as TKey
 
@@ -37,6 +39,8 @@ export function LiveGameScreen(): React.JSX.Element {
   const savedLocal = useRef(false)
   const [localId, setLocalId] = useState<number | null>(null)
   const [viewers, setViewers] = useState(0)
+  const [reporting, setReporting] = useState(false)
+  const [reported, setReported] = useState(false)
 
   // yükle + canlı dinle
   useEffect(() => {
@@ -236,6 +240,7 @@ export function LiveGameScreen(): React.JSX.Element {
             onSelect={(p) => setViewPly(p >= history.length ? null : Math.max(0, p))}
             emptyText={t('live.noMoves')}
           />
+          {myColor && game.white && game.black && <QuickChat game={game} myColor={myColor} onGame={setGame} />}
           {active && myColor && (
             <div className="form-actions">
               {game.ply < 2 ? (
@@ -259,6 +264,11 @@ export function LiveGameScreen(): React.JSX.Element {
                   {t('live.analyze')}
                 </button>
               )}
+              {myColor && opp && (opp === 'w' ? game.white : game.black) && (
+                <button className="btn ghost" disabled={reported} onClick={() => setReporting(true)} data-testid="live-report">
+                  {reported ? t('report.done') : t('report.button')}
+                </button>
+              )}
               {!myColor && game.white && (
                 <Link className="btn" to="/online/watch">
                   {t('watch.title')}
@@ -271,6 +281,18 @@ export function LiveGameScreen(): React.JSX.Element {
           )}
         </div>
       </aside>
+      {reporting && opp && (
+        <ReportDialog
+          game={game}
+          reported={(opp === 'w' ? game.white_id : game.black_id) ?? ''}
+          name={show((opp === 'w' ? game.white : game.black)?.username)}
+          onClose={() => setReporting(false)}
+          onSent={() => {
+            setReporting(false)
+            setReported(true)
+          }}
+        />
+      )}
       {confirmResign && (
         <ConfirmDialog
           text={t('live.resignConfirm')}

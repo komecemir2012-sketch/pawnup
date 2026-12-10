@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { Chess } from 'chess.js'
 import { MATE_CP, toWhitePov, type EngineScore } from '@shared/evaluation'
 import { getAnalysisEngine } from '@/engine/engines'
@@ -9,11 +9,12 @@ export const PLAYER_BAR_H = 56
 export function useBoardSize(
   extraWidth: number,
   extraHeight: number = 2 * PLAYER_BAR_H + 24
-): [React.RefObject<HTMLDivElement | null>, number] {
-  const ref = useRef<HTMLDivElement>(null)
+): [(el: HTMLDivElement | null) => void, number] {
+  // Geri çağırmalı ref: sütun ilk çizimden sonra gelse de (ör. "yükleniyor" ekranından sonra) ölçülür.
+  // Eskiden ilk çizimde öğe yoksa boyut hiç hesaplanmıyor, tahta 480 px kalıyordu (telefonda ekrandan taşıyordu).
+  const [el, setEl] = useState<HTMLDivElement | null>(null)
   const [size, setSize] = useState(480)
   useLayoutEffect(() => {
-    const el = ref.current
     if (!el) return
     const compute = (): void => {
       const r = el.getBoundingClientRect()
@@ -24,8 +25,8 @@ export function useBoardSize(
     const ro = new ResizeObserver(compute)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [extraWidth, extraHeight])
-  return [ref, size]
+  }, [el, extraWidth, extraHeight])
+  return [setEl, size]
 }
 
 /** Belirli aralıklarla yeniden çizim için zaman damgası (saatler). */

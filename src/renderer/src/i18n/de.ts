@@ -1,4 +1,5 @@
 import { deDrills } from './parts/drills'
+import { deCommunity } from './parts/community'
 import { deAbout } from './parts/about'
 import { deProfile } from './parts/profile'
 import { deReview } from './parts/deReview'
@@ -299,5 +300,6 @@ export const de: Record<TKey, string> = {
   ...deMisc,
   ...deOnline,
   ...deDrills,
-  ...deCoach
+  ...deCoach,
+  ...deCommunity
 }

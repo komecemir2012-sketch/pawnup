@@ -1,4 +1,5 @@
 import { enDrills } from './parts/drills'
+import { enCommunity } from './parts/community'
 import { enAbout } from './parts/about'
 import { enExtra } from './parts/enExtra'
 import { enMisc } from './parts/misc'
@@ -298,5 +299,6 @@ export const en: Record<TKey, string> = {
   ...enMisc,
   ...enOnline,
   ...enDrills,
-  ...enCoach
+  ...enCoach,
+  ...enCommunity
 }

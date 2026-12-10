@@ -2,7 +2,8 @@
  * live-game Edge Function: canlı oyunun tek yazarı. İstemci (PawnUp uygulaması) oturum belirteciyle çağırır;
  * kullanıcı belirteçten doğrulanır, oyun satırı service_role ile okunup yazılır. Kurallar `_shared/liveGame.ts`.
  *
- * İstek gövdesi: { op: 'create' | 'join' | 'cancel' | 'act' | 'seek' | 'unseek' | 'deleteAccount', ... }
+ * İstek gövdesi: { op: 'create' | 'join' | 'cancel' | 'act' | 'chat' | 'seek' | 'unseek' | 'deleteAccount', ... }
+ * `chat`: hazır sohbet mesajı (yalnızca kimlik; kurallar `_shared/community.ts`).
  * Dereceli oyun bitince iki oyuncunun puanı (Glicko-1, chess.com gibi; `_shared/glicko1.ts`) burada güncellenir.
  * Misafir (anonim) hesapların oyunları puansızdır.
  */
@@ -16,6 +17,7 @@ import {
   type GameAction,
   type GameRow
 } from '../_shared/liveGame.ts'
+import { appendChat } from '../_shared/community.ts'
 import { ageRd, DEFAULT_START, rateGame, seedRating, type Category } from '../_shared/glicko1.ts'
 
 const URL_ = Deno.env.get('SUPABASE_URL')!
@@ -28,7 +30,7 @@ const json = (status: number, body: Record<string, unknown>): Response =>
 const fail = (error: string, status = 400): Response => json(status, { ok: false, error })
 
 const GAME_COLS =
-  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta'
+  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta, chat'
 
 type Rating = { rating: number; rd: number; games: number }
 /**
@@ -184,6 +186,30 @@ async function handle(req: Request): Promise<Response> {
       if (error) return fail('db', 500)
       if (!data?.length) return fail('stale')
       return json(200, { ok: true, value: await settleRatings(data[0]) })
+    }
+
+    case 'chat': {
+      // Hazır sohbet: yalnızca oyuncular, tanınan mesaj kimliği, hız ve adet sınırı (community.ts)
+      const { data: row } = await admin
+        .from('games')
+        .select('id, white_id, black_id, status, ended_at, chat')
+        .eq('id', String(body.gameId))
+        .maybeSingle()
+      if (!row) return fail('notFound')
+      const r = appendChat(row, userId, body.msg, now)
+      if (!r.ok) return fail(r.error)
+      // Koşullu yazım: arada başka mesaj eklendiyse (aynı anda iki mesaj) biri "stale" alır, istemci tekrar dener
+      let { data, error } = await admin
+        .from('games')
+        .update({ chat: r.chat })
+        .eq('id', row.id)
+        .eq('chat', JSON.stringify(row.chat ?? []))
+        .select(GAME_COLS)
+      // jsonb karşılaştırması bir nedenle reddedilirse koşulsuz yaz (en kötü durumda aynı anda gelen bir mesaj kaybolur)
+      if (error) ({ data, error } = await admin.from('games').update({ chat: r.chat }).eq('id', row.id).select(GAME_COLS))
+      if (error) return fail('db', 500)
+      if (!data?.length) return fail('stale')
+      return json(200, { ok: true, value: data[0] })
     }
 
     case 'seek': {

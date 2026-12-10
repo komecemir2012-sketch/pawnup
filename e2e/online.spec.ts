@@ -17,6 +17,7 @@ import { join } from 'node:path'
 import { appInfo, clickSquare, isWeb, launchApp, ROOT } from './helpers'
 import { applyAction, categoryOf, makeInviteCode, normalizeInviteCode, START_FEN, type GameRow } from '../supabase/functions/_shared/liveGame'
 import { rateGame } from '../supabase/functions/_shared/glicko1'
+import { appendChat, type ChatEntry } from '../supabase/functions/_shared/community'
 
 // Sahte sunucu Electron ana sürecine ortam değişkeniyle bağlanır; web sürümünün çevrimiçi kodu aynıdır (src/web/cloud.ts)
 test.skip(isWeb, 'çevrimiçi uçtan uca testler yalnızca masaüstünde')
@@ -41,6 +42,7 @@ type FakeGame = GameRow & {
   black_rating: number | null
   white_delta: number | null
   black_delta: number | null
+  chat: ChatEntry[]
 }
 type FakeRating = { rating: number; rd: number; vol: number; games: number }
 const ratings = new Map<string, FakeRating>()
@@ -57,13 +59,17 @@ function newGame(white: string | null, black: string | null, tc: string, extra: 
     id: `g${games.length + 1}`, white_id: white, black_id: black, status: 'waiting',
     initial_ms: ini, increment_ms: inc, fen: START_FEN, moves: [], ply: 0, white_ms: ini, black_ms: ini, last_move_at: null,
     draw_offer: null, result: null, termination: null, ended_at: null, invite_code: null, category: categoryOf(ini, inc),
-    created_at: new Date().toISOString(), rated: false, white_rating: null, black_rating: null, white_delta: null, black_delta: null,
+    created_at: new Date().toISOString(), rated: false, white_rating: null, black_rating: null, white_delta: null, black_delta: null, chat: [],
     ...extra
   }
   games.push(g)
   return g
 }
 const games: FakeGame[] = []
+// bildirimler, geri bildirimler, bulut yedekleri (REST tabloları)
+const reports: Record<string, unknown>[] = []
+const feedback: Record<string, unknown>[] = []
+const backups = new Map<string, Record<string, unknown>>()
 
 /** Sahte live-game fonksiyonu: gerçek kurallar (_shared/liveGame.ts) ile. */
 function liveFn(userId: string, body: Record<string, any>): [number, Record<string, unknown>] {
@@ -110,6 +116,14 @@ function liveFn(userId: string, body: Record<string, any>): [number, Record<stri
     return [200, { ok: true }]
   }
   if (body.op === 'act') return actOn(body.gameId, userId, body.action)
+  if (body.op === 'chat') {
+    const g = games.find((x) => x.id === body.gameId)
+    if (!g) return [400, { ok: false, error: 'notFound' }]
+    const r = appendChat(g, userId, body.msg, Date.now())
+    if (!r.ok) return [400, { ok: false, error: r.error }]
+    g.chat = r.chat
+    return [200, { ok: true, value: g }]
+  }
   return [400, { ok: false, error: 'badRequest' }]
 }
 function joinGame(code: string | null, userId: string): [number, Record<string, unknown>] {
@@ -171,6 +185,14 @@ function startFake(): Promise<Server> {
     req.on('end', () => {
       const url = new URL(req.url ?? '/', 'http://x')
       requests.push(`${req.method} ${url.pathname}`)
+      // tarayıcı önizlemesi (web sürümü) için CORS; masaüstü ana süreci Origin göndermez
+      res.setHeader('access-control-allow-origin', '*')
+      res.setHeader('access-control-allow-headers', '*')
+      res.setHeader('access-control-allow-methods', 'GET, POST, PATCH, DELETE, OPTIONS')
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204)
+        return res.end()
+      }
       const json = (status: number, data: unknown): void => {
         res.writeHead(status, { 'content-type': 'application/json' })
         res.end(JSON.stringify(data))
@@ -198,6 +220,36 @@ function startFake(): Promise<Server> {
         rows = rows.filter((g) => g.status !== 'waiting' || g.white_id === uid || g.black_id === uid)
         rows.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : b.id.localeCompare(a.id)))
         return json(200, rows)
+      }
+      if (url.pathname === '/rest/v1/reports' && req.method === 'POST') {
+        if (!uid) return fail(401, 'unauthorized', 'no user')
+        if (reports.some((r) => r.reporter_id === uid && r.game_id === input.game_id)) {
+          return json(409, { code: '23505', message: 'duplicate key value violates unique constraint', details: null, hint: null })
+        }
+        reports.push({ ...input, reporter_id: uid })
+        res.writeHead(201)
+        return res.end()
+      }
+      if (url.pathname === '/rest/v1/feedback' && req.method === 'POST') {
+        feedback.push({ ...input, user_id: uid })
+        res.writeHead(201)
+        return res.end()
+      }
+      if (url.pathname === '/rest/v1/cloud_backups') {
+        if (!uid) return fail(401, 'unauthorized', 'no user')
+        const single = (req.headers.accept ?? '').includes('vnd.pgrst.object')
+        const out = (row: Record<string, unknown> | undefined): void =>
+          single ? (row ? json(200, row) : json(406, { code: 'PGRST116', message: 'no rows' })) : json(200, row ? [row] : [])
+        if (req.method === 'GET') return out(backups.get(uid))
+        if (req.method === 'POST') {
+          backups.set(uid, { ...input, user_id: uid, updated_at: new Date().toISOString() })
+          return out(backups.get(uid))
+        }
+        if (req.method === 'DELETE') {
+          backups.delete(uid)
+          res.writeHead(204)
+          return res.end()
+        }
       }
       if (req.method === 'GET' && url.pathname === '/rest/v1/profiles') {
         const raw = url.searchParams.get('id') ?? ''
@@ -240,7 +292,8 @@ function startFake(): Promise<Server> {
       }
     })
   })
-  return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)))
+  // önizlemede web derlemesi sabit adrese bağlanır (PAWNUP_FAKE_PORT)
+  return new Promise((r) => server.listen(Number(process.env.PAWNUP_FAKE_PORT ?? 0), '127.0.0.1', () => r(server)))
 }
 
 let server: Server
@@ -567,5 +620,194 @@ test('hesap silme: onaydan sonra hesap gider, çıkış yapılır, aynı bilgile
     await app.close()
   } finally {
     rmSync(userData, { recursive: true, force: true })
+  }
+})
+
+/** Önizleme görüntüleri (isteğe bağlı): PREVIEW_DIR verilirse ekran görüntüsü alınır */
+async function shot(page: import('@playwright/test').Page, name: string): Promise<void> {
+  const dir = process.env.PREVIEW_DIR
+  if (dir) await page.screenshot({ path: join(dir, `${name}.png`) })
+}
+
+test('hazır sohbet, rakibi bildirme, geri bildirim formu ve bulut yedeği', async () => {
+  for (const u of [
+    { id: 'sohbet-id', email: 'sohbet@ornek.com', password: 'guclusifre1', username: 'emir', confirmed: true },
+    { id: 'rakip-id', email: 'rakip@ornek.com', password: 'guclusifre1', username: 'rakip', confirmed: true }
+  ]) {
+    if (!users.some((x) => x.id === u.id)) users.push(u)
+  }
+  for (const x of games) if (x.status === 'active' || x.status === 'waiting') x.status = 'aborted'
+  const userData = mkdtempSync(join(tmpdir(), 'pawnup-community-'))
+  try {
+    const { app, page, errors } = await launchOnline(userData)
+    await page.getByTestId('nav-online').click()
+    await page.getByTestId('online-email').fill('sohbet@ornek.com')
+    await page.getByTestId('online-password').fill('guclusifre1')
+    await page.getByTestId('online-submit').click()
+    await expect(page.getByTestId('online-username')).toHaveText('emir')
+
+    await page.getByTestId('live-tc-5+3').click()
+    await page.getByTestId('live-color-w').click()
+    await page.getByTestId('live-create-btn').click()
+    const code = (await page.getByTestId('live-code').textContent())!.trim()
+    expect(joinGame(code, 'rakip-id')[0]).toBe(200)
+    await expect(page.getByTestId('live-game')).toHaveAttribute('data-status', 'active', { timeout: 10_000 })
+    const g = games[games.length - 1]
+
+    // hazır sohbet: ben "Merhaba!", rakip "İyi şanslar!" (sunucudan, yoklamayla gelir)
+    await expect(page.getByTestId('quick-chat')).toContainText('Hazır mesajlardan')
+    await page.getByTestId('chat-send-hello').click()
+    await expect(page.getByTestId('chat-msg-hello')).toContainText('Sen')
+    expect(g.chat).toEqual([expect.objectContaining({ by: 'w', m: 'hello' })])
+    // aynı oyuncu hemen ikinci mesajı yazamaz (istemci de engeller, sunucuya gitmez)
+    await page.getByTestId('chat-send-gl').click()
+    expect(g.chat).toHaveLength(1)
+    expect(liveFn('rakip-id', { op: 'chat', gameId: g.id, msg: 'gl' })[0]).toBe(200)
+    // serbest yazı sunucuda reddedilir
+    expect(liveFn('rakip-id', { op: 'chat', gameId: g.id, msg: 'kötü söz' })[1]).toMatchObject({ error: 'badMessage' })
+    await expect(page.getByTestId('chat-msg-gl')).toContainText('rakip', { timeout: 10_000 })
+    await shot(page, 'sohbet-oyun-sirasinda')
+
+    // kapat / aç (ayarlarda saklanır)
+    await page.getByTestId('chat-mute').click()
+    await expect(page.getByTestId('quick-chat')).toHaveAttribute('data-muted', '1')
+    await expect(page.getByTestId('chat-msg-gl')).toHaveCount(0)
+    await page.getByTestId('chat-unmute').click()
+    await expect(page.getByTestId('chat-msg-gl')).toBeVisible()
+
+    // oyun biter: "İyi oyundu!" düğmeleri, sonra rakibi bildir
+    await page.getByTestId('live-resign').click()
+    await page.getByTestId('confirm-yes').click()
+    await expect(page.getByTestId('live-result')).toBeVisible()
+    await page.waitForTimeout(2600)
+    await page.getByTestId('chat-send-gg').click()
+    await expect(page.getByTestId('chat-msg-gg')).toBeVisible()
+    await page.getByTestId('live-report').click()
+    await page.getByTestId('report-reason-abuse').check()
+    await page.getByTestId('report-note').fill('Oyun sırasında sürekli bekletti.')
+    await shot(page, 'bildir-penceresi')
+    await page.getByTestId('report-send').click()
+    await expect(page.getByTestId('report-dialog')).toHaveCount(0)
+    await expect(page.getByTestId('live-report')).toBeDisabled()
+    expect(reports).toEqual([
+      expect.objectContaining({ reporter_id: 'sohbet-id', reported_id: 'rakip-id', game_id: g.id, reason: 'abuse', note: 'Oyun sırasında sürekli bekletti.' })
+    ])
+    await shot(page, 'oyun-sonu-sohbet-bildirildi')
+
+    // bulut yedeği: önce yok, yedekle, geri yükle (sayfa yeniden yüklenir, bildirim görünür)
+    await page.getByTestId('nav-settings').click()
+    await expect(page.getByTestId('cloud-backup')).toHaveAttribute('data-state', 'ready')
+    await expect(page.getByTestId('cloud-status')).toHaveAttribute('data-has', '0')
+    await page.getByTestId('cloud-upload').click()
+    await expect(page.getByTestId('cloud-status')).toHaveAttribute('data-has', '1')
+    await expect(page.getByTestId('cloud-status')).toContainText('1 oyun')
+    expect(backups.get('sohbet-id')).toMatchObject({ platform: 'desktop', counts: expect.objectContaining({ games: 1 }) })
+    await page.getByTestId('cloud-backup').scrollIntoViewIfNeeded()
+    await shot(page, 'ayarlar-bulut-yedegi')
+    await page.getByTestId('cloud-restore').click()
+    await page.getByTestId('confirm-yes').click()
+    await expect(page.locator('.toast')).toContainText('Buluttan geri yüklendi: 1 oyun', { timeout: 10_000 })
+
+    // geri bildirim: kısa mesaj reddedilir, geçerli mesaj gider
+    await page.getByTestId('nav-settings').click()
+    await page.getByTestId('feedback-kind-idea').click()
+    await page.getByTestId('feedback-message').fill('kısa')
+    await page.getByTestId('feedback-send').click()
+    await expect(page.getByTestId('feedback-error')).toContainText('En az 10')
+    await page.getByTestId('feedback-message').fill('Bulmacalara süreli mod eklenirse çok iyi olur.')
+    await page.getByTestId('feedback-contact').fill('emir@ornek.com')
+    await page.getByTestId('feedback-card').scrollIntoViewIfNeeded()
+    await shot(page, 'ayarlar-geri-bildirim')
+    await page.getByTestId('feedback-send').click()
+    await expect(page.getByTestId('feedback-sent')).toBeVisible()
+    expect(feedback).toEqual([
+      expect.objectContaining({ kind: 'idea', message: 'Bulmacalara süreli mod eklenirse çok iyi olur.', contact: 'emir@ornek.com', platform: 'desktop', lang: 'tr', user_id: 'sohbet-id' })
+    ])
+
+    // arayüz hiçbir dış istek yapmadı
+    expect((await appInfo(page)).blockedRequests).toEqual([])
+    expect(errors).toEqual([])
+    await app.close()
+
+    // çevrimdışı modda geri bildirim formu yerine e-posta adresi görünür
+    const l = await launchApp()
+    await l.page.getByTestId('nav-settings').click()
+    await expect(l.page.getByTestId('feedback-offline')).toContainText('pawnupdestek@gmail.com')
+    await expect(l.page.getByTestId('cloud-backup')).toHaveAttribute('data-state', 'disabled')
+    await l.close()
+  } finally {
+    rmSync(userData, { recursive: true, force: true })
+  }
+})
+
+/**
+ * Telefon önizlemesi (web sürümü, isteğe bağlı): PREVIEW_WEB = sahte sunucuya bağlı web derlemesinin klasörü,
+ * PREVIEW_DIR = görüntülerin yazılacağı yer. Örnek:
+ *   PAWNUP_SUPABASE_URL=http://127.0.0.1:54399 npx vite build -c vite.web.config.ts --outDir /tmp/webprev
+ *   PAWNUP_FAKE_PORT=54399 PREVIEW_WEB=/tmp/webprev PREVIEW_DIR=/tmp/shots npx playwright test e2e/online.spec.ts -g telefon
+ */
+test('önizleme: telefonda hazır sohbet, bildir, geri bildirim, bulut yedeği', async () => {
+  const webDir = process.env.PREVIEW_WEB
+  test.skip(!webDir || !process.env.PREVIEW_DIR, 'yalnızca önizleme için')
+  const { chromium } = await import('@playwright/test')
+  const { createReadStream, statSync } = await import('node:fs')
+  const { extname, normalize } = await import('node:path')
+  const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json' }
+  const site = createServer((req, res) => {
+    const path = decodeURIComponent((req.url ?? '/').split('?')[0]).replace(/^\/play\//, '') || 'index.html'
+    const file = normalize(join(webDir!, path))
+    if (!file.startsWith(webDir!) || !statSync(file, { throwIfNoEntry: false })?.isFile()) return void res.writeHead(404).end()
+    res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' })
+    createReadStream(file).pipe(res)
+  })
+  await new Promise<void>((r) => site.listen(0, '127.0.0.1', () => r()))
+  const url = `http://127.0.0.1:${(site.address() as AddressInfo).port}/play/`
+  if (!users.some((u) => u.id === 'tel-id')) users.push({ id: 'tel-id', email: 'tel@ornek.com', password: 'guclusifre1', username: 'emir', confirmed: true })
+  if (!users.some((u) => u.id === 'rakip-id')) users.push({ id: 'rakip-id', email: 'rakip@ornek.com', password: 'guclusifre1', username: 'rakip', confirmed: true })
+  for (const x of games) if (x.status === 'active' || x.status === 'waiting') x.status = 'aborted'
+  const browser = await chromium.launch(process.env.PAWNUP_E2E_CHROME ? { executablePath: process.env.PAWNUP_E2E_CHROME } : {})
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'tr-TR' })
+  const page = await ctx.newPage()
+  try {
+    await page.goto(url)
+    await page.getByTestId('online-email').fill('tel@ornek.com')
+    await page.getByTestId('online-password').fill('guclusifre1')
+    await page.getByTestId('online-submit').click()
+    await page.evaluate(() => (location.hash = '#/online'))
+    await expect(page.getByTestId('online-username')).toHaveText('emir', { timeout: 15_000 })
+    const [, created] = liveFn('rakip-id', { op: 'create', tc: '5+3', color: 'b' })
+    await page.getByTestId('live-join-code').fill(String((created.value as { code: string }).code))
+    await page.getByTestId('live-join-btn').click()
+    await expect(page.getByTestId('live-game')).toHaveAttribute('data-status', 'active', { timeout: 10_000 })
+    const g = games[games.length - 1]
+    await shot(page, 'telefon-00-acilis')
+    await page.getByTestId('chat-send-hello').click()
+    await expect(page.getByTestId('chat-msg-hello')).toBeVisible()
+    liveFn('rakip-id', { op: 'chat', gameId: g.id, msg: 'gl' })
+    await expect(page.getByTestId('chat-msg-gl')).toBeVisible({ timeout: 10_000 })
+    await shot(page, 'telefon-0-oyun-ust')
+    await page.getByTestId('quick-chat').scrollIntoViewIfNeeded()
+    await shot(page, 'telefon-1-sohbet')
+    actOn(g.id, 'rakip-id', { type: 'resign' })
+    await expect(page.getByTestId('live-result')).toBeVisible({ timeout: 10_000 })
+    liveFn('rakip-id', { op: 'chat', gameId: g.id, msg: 'gg' })
+    await expect(page.getByTestId('chat-msg-gg')).toBeVisible({ timeout: 10_000 })
+    await page.getByTestId('live-report').scrollIntoViewIfNeeded()
+    await shot(page, 'telefon-2-oyun-sonu')
+    await page.getByTestId('live-report').click()
+    await page.getByTestId('report-reason-cheat').check()
+    await shot(page, 'telefon-3-bildir')
+    await page.getByTestId('report-send').click()
+    await page.evaluate(() => (location.hash = '#/settings'))
+    await page.getByTestId('cloud-upload').click()
+    await expect(page.getByTestId('cloud-status')).toHaveAttribute('data-has', '1')
+    await page.getByTestId('cloud-backup').scrollIntoViewIfNeeded()
+    await shot(page, 'telefon-4-bulut-yedegi')
+    await page.getByTestId('feedback-message').fill('Telefonda tahta biraz daha büyük olabilir mi?')
+    await page.getByTestId('feedback-card').scrollIntoViewIfNeeded()
+    await shot(page, 'telefon-5-geri-bildirim')
+  } finally {
+    await browser.close()
+    site.close()
   }
 })

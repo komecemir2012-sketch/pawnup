@@ -281,7 +281,18 @@ export function createWebApi({ runtime, ensurePuzzles, version }: WebApiDeps): H
       setPrefs: async (patch) => runtime.setPrefs(patch),
       systemHints: async () => ({ userName: '', locale: navigator.language || 'en' })
     },
-    cloud: createWebCloud(() => runtime.get())
+    cloud: createWebCloud(() => runtime.get(), {
+      appVersion: version,
+      dump: () => s().backup.dump(version),
+      counts: () => s().backup.counts(),
+      restore: async (file) => {
+        const x = s()
+        await safetyCopy(x)
+        const counts = x.backup.restore(file)
+        await x.flush()
+        return counts
+      }
+    })
   }
 
   /** Geri yükleme / sıfırlamadan önceki otomatik güvenlik kopyası (profil başına son kopya, IndexedDB'de). */

@@ -5,6 +5,8 @@
  * Ayrıntı: docs/ONLINE.md
  */
 import type { GameAction, GameRow } from './liveGame'
+import type { BackupCounts } from './api'
+import type { ChatEntry, FeedbackInput, QuickChatId, ReportReason } from './community'
 
 export const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/
 export const CLOUD_PASSWORD_MIN = 8
@@ -54,6 +56,13 @@ export type CloudError =
   | 'notYourTurn'
   | 'notActive'
   | 'gameError'
+  // hazır sohbet, bildirim, geri bildirim, bulut yedeği
+  | 'chatClosed'
+  | 'chatTooFast'
+  | 'alreadyReported'
+  | 'tooLarge'
+  | 'guestNoBackup'
+  | 'backupFormat'
   | 'unknown'
 
 export type CloudResult<T = void> = { ok: true; value: T } | { ok: false; error: CloudError }
@@ -78,6 +87,8 @@ export interface LiveGame extends GameRow {
   black_delta: number | null
   white: LivePlayer | null
   black: LivePlayer | null
+  /** hazır sohbet mesajları (yalnızca kimlikler; her istemci kendi dilinde gösterir) */
+  chat?: ChatEntry[]
   /** yerel saat − sunucu saati (ms, yaklaşık); saat gösteriminde kullanılır */
   clockSkewMs: number
 }
@@ -124,6 +135,31 @@ export interface LiveApi {
   liveGames(): Promise<CloudResult<LiveGame[]>>
   /** İzlenen oyundaki izleyici sayısı (oyuncular hariç) */
   onViewers(cb: (e: { gameId: string; count: number }) => void): () => void
+  /** Hazır sohbet mesajı gönder (yalnızca oyuncular; serbest yazı yok) */
+  chat(gameId: string, msg: QuickChatId): Promise<CloudResult<LiveGame>>
+  /** Rakibi bildir; oyun başına bir kez */
+  report(gameId: string, reportedId: string, reason: ReportReason, note: string): Promise<CloudResult>
+}
+
+/** Buluttaki yedeğin özeti (verinin kendisi değil) */
+export interface CloudBackupInfo {
+  updatedAt: string
+  /** sıkıştırılmamış JSON boyutu */
+  bytes: number
+  appVersion: string | null
+  platform: 'desktop' | 'store' | 'web' | null
+  counts: BackupCounts | null
+}
+
+export interface CloudBackupApi {
+  /** Buluttaki yedeğin özeti; yedek yoksa null */
+  info(): Promise<CloudResult<CloudBackupInfo | null>>
+  /** Bu cihazdaki ilerlemeyi buluta yazar (öncekinin yerine) */
+  upload(): Promise<CloudResult<CloudBackupInfo>>
+  /** Buluttaki yedeği bu cihaza yükler (önce yerel güvenlik kopyası alınır); sonra arayüz yeniden yüklenir */
+  restore(): Promise<CloudResult<{ games: number }>>
+  /** Buluttaki yedeği siler */
+  remove(): Promise<CloudResult>
 }
 
 export interface CloudApi {
@@ -149,6 +185,10 @@ export interface CloudApi {
   /** Çevrimiçi hesabı ve sunucudaki verileri kalıcı olarak siler (yerel profil kalır), sonra çıkış yapar */
   deleteAccount(): Promise<CloudResult>
   live: LiveApi
+  /** İsteğe bağlı bulut yedeği (yalnızca hesaplı kullanıcılar; misafir hesaplarda yok) */
+  backup: CloudBackupApi
+  /** Uygulama içi geri bildirim (hesapsız da gönderilebilir) */
+  feedback(input: FeedbackInput, lang?: string): Promise<CloudResult>
 }
 
 export const isValidEmail = (v: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 254
