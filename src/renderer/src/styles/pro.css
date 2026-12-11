@@ -1022,10 +1022,17 @@ a.btn {
   .panel {
     overflow-wrap: anywhere;
   }
+  /* iOS Safari 16 px'ten küçük alana dokununca sayfayı yakınlaştırıyor ve öyle bırakıyor
+     (giriş ekranından sonra tahta ekrandan taşıyordu). Sınıflı kurallar (.input.small, .form-textarea)
+     da ezilsin diye !important. */
   input,
   select,
   textarea {
-    font-size: 16px; /* iOS odaklanınca yakınlaştırmasın */
+    font-size: 16px !important;
+  }
+  /* çift dokunuşla yakınlaştırma yok (tahta dışında da) */
+  html {
+    touch-action: manipulation;
   }
 }
 /* Akıllı koç: inceleme yorumu */
