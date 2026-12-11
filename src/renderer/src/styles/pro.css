@@ -1306,7 +1306,8 @@ a.btn {
   }
   /* bulmaca (web'de günün bulmacası): oyuncu çubukları yerine tek sıra çubuğu (52) + 40 → boşluk kalmasın */
   .puzzle-screen .board-column {
-    height: calc(100vw + 76px);
+    /* tahta kenardan kenara (yan boşluk yok): genişlik + sıra çubuğu (52) + 40 */
+    height: calc(100vw + 92px);
   }
   .shared-banner {
     left: 10px;
@@ -1316,5 +1317,90 @@ a.btn {
     border-radius: var(--radius);
     font-size: 13px;
     white-space: normal;
+  }
+}
+
+/* Telefon oyun ekranı: chess.com mobil oranları (Emir, 2026-12-11; yalnızca telefon, masaüstü aynı).
+   Tahta kenardan kenara, oyuncu satırları 44 px (32 px avatar, 14 px ad, 36 px saat), alt sekmeler 56 px.
+   Renkler ve biçim PawnUp'ın kendi tasarımı. Ölçüler features/play/hooks.ts → PHONE_BAR_H ile aynı olmalı. */
+@media (max-width: 760px) {
+  :root {
+    --tabbar-h: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+  .tab {
+    gap: 2px;
+    font-size: 10.5px;
+    letter-spacing: 0.01em;
+  }
+  .tab svg {
+    width: 22px;
+    height: 22px;
+  }
+  .sidebar {
+    padding-top: calc(2px + env(safe-area-inset-top, 0px));
+    padding-bottom: 2px;
+  }
+  .sidebar .logo svg,
+  .sidebar .logo img {
+    width: 28px;
+    height: 28px;
+  }
+  .play-screen {
+    padding-top: 0;
+  }
+  .board-column {
+    /* useBoardSize: tahta = ekran genişliği, iki oyuncu satırı (2 × 44) + boşluk (8) = 96 */
+    height: calc(100vw + 96px);
+  }
+  .board-stack {
+    gap: 4px;
+  }
+  .board-root {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .player-bar {
+    height: 44px;
+    padding: 0 8px;
+    gap: 8px;
+  }
+  .player-bar .avatar {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 13px !important;
+    border-radius: 4px;
+  }
+  .player-name {
+    font-size: 14px;
+    line-height: 18px;
+    gap: 4px;
+  }
+  .player-rating {
+    font-size: 13px;
+  }
+  .player-bar .captured {
+    height: 15px;
+    gap: 2px;
+  }
+  .player-bar .pc.mini {
+    width: 15px;
+    height: 15px;
+  }
+  .player-bar .captured-group .pc.mini + .pc.mini {
+    margin-left: -8px;
+  }
+  .player-bar .material-adv {
+    font-size: 11px;
+  }
+  .player-bar .clock {
+    min-width: 88px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 10px;
+    font-size: 21px;
+    border-radius: 4px;
+    font-variant-numeric: tabular-nums;
   }
 }
