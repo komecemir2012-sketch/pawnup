@@ -66,6 +66,8 @@ function newGame(white: string | null, black: string | null, tc: string, extra: 
   return g
 }
 const games: FakeGame[] = []
+/** live-game `act` cevabının gecikmesi (yarış testi) */
+let actReplyDelayMs = 0
 // bildirimler, geri bildirimler, bulut yedekleri (REST tabloları)
 const reports: Record<string, unknown>[] = []
 const feedback: Record<string, unknown>[] = []
@@ -203,6 +205,8 @@ function startFake(): Promise<Server> {
       if (req.method === 'POST' && url.pathname === '/functions/v1/live-game') {
         if (!uid) return fail(401, 'unauthorized', 'no user')
         const [st, out] = liveFn(uid, input)
+        // cevabı geciktir (yazma sunucuda çoktan oldu): Realtime/yoklama cevaptan önce gelirse diye
+        if (input.op === 'act' && actReplyDelayMs > 0) return void setTimeout(() => json(st, { ...out, server_now: Date.now() }), actReplyDelayMs)
         return json(st, { ...out, server_now: Date.now() })
       }
       if (req.method === 'GET' && url.pathname === '/rest/v1/games') {
@@ -472,6 +476,55 @@ test('arkadaşla canlı oyun: davet, katılma, hamleler, terk, sonuç ve yerel k
     expect(errors).toEqual([])
     await app.close()
   } finally {
+    rmSync(userData, { recursive: true, force: true })
+  }
+})
+
+test('oyun ortasında çökme yok: hamlenin onayı cevaptan önce gelse de ekran kalır, sekme dönünce yeniden eşitlenir', async () => {
+  // Hata (2026-12-11): hamleden sonra sunucudaki yeni durum HTTP cevabından önce gelirse (Realtime) bekleyen hamle
+  // ikinci kez oynatılıyor, chess.js istisna atıyor ve bütün ekran boşalıyordu ("oyunun ortasında oyun gidiyor").
+  if (!users.some((u) => u.id === 'rakip-id')) {
+    users.push(
+      { id: 'emir-id', email: 'oyuncu@ornek.com', password: 'guclusifre1', username: 'oyuncu', confirmed: true },
+      { id: 'rakip-id', email: 'rakip@ornek.com', password: 'guclusifre1', username: 'rakip', confirmed: true }
+    )
+  }
+  const userData = mkdtempSync(join(tmpdir(), 'pawnup-race-'))
+  try {
+    const { app, page, errors } = await launchOnline(userData)
+    await page.getByTestId('nav-online').click()
+    await page.getByTestId('online-email').fill('oyuncu@ornek.com')
+    await page.getByTestId('online-password').fill('guclusifre1')
+    await page.getByTestId('online-submit').click()
+    await expect(page.getByTestId('online-username')).toHaveText('oyuncu')
+
+    const g = newGame('emir-id', 'rakip-id', '5+3', { status: 'active', last_move_at: new Date().toISOString() })
+    await page.evaluate((id) => (location.hash = `#/online/game/${id}`), g.id)
+    await expect(page.getByTestId('live-game')).toHaveAttribute('data-status', 'active')
+
+    // cevap 5 sn gecikir; yoklama (3 sn) yeni durumu önce getirir
+    actReplyDelayMs = 5_000
+    await expect(async () => {
+      await clickSquare(page, 'e2')
+      await clickSquare(page, 'e4')
+      expect(g.ply).toBe(1)
+    }).toPass({ timeout: 20_000 })
+    await expect(page.getByTestId('live-game')).toHaveAttribute('data-ply', '1', { timeout: 10_000 })
+    await page.waitForTimeout(6_000) // gecikmeli cevap da gelsin
+    actReplyDelayMs = 0
+    await expect(page.getByTestId('live-game')).toBeVisible()
+    await expect(page.getByTestId('screen-error')).toHaveCount(0)
+    await expect(page.locator('.move-list, [data-testid="move-list"]').first()).toContainText('e4')
+
+    // rakip oynar; pencere "uyanınca" (visibilitychange) hemen yeniden okunur
+    expect(actOn(g.id, 'rakip-id', { type: 'move', uci: 'e7e5', ply: 1 })[0]).toBe(200)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await expect(page.getByTestId('live-game')).toHaveAttribute('data-ply', '2', { timeout: 2_500 })
+    await expect(page.getByTestId('live-turn')).toHaveText(/Sıra sende/)
+    expect(errors).toEqual([])
+    await app.close()
+  } finally {
+    actReplyDelayMs = 0
     rmSync(userData, { recursive: true, force: true })
   }
 })
