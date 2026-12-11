@@ -163,6 +163,20 @@ test('arkadaşlar: ekle, gelen isteği kabul et, meydan oku; karşı taraf kabul
   await ctx.close()
 })
 
+test('telefon: alt sekmelerde Arkadaşlar var ve yalnızca o seçili görünür', async () => {
+  const { ctx, page, errors } = await open({ phone: true, signIn: 'emir_k' })
+  await page.getByTestId('tab-friends').click()
+  await expect(page.getByTestId('friends-screen')).toBeVisible()
+  await expect(page.getByTestId('tab-friends')).toHaveClass(/active/)
+  await expect(page.getByTestId('tab-online')).not.toHaveClass(/active/)
+  // beş sekme dar telefonda da tek satıra sığar
+  await page.setViewportSize({ width: 360, height: 740 })
+  const tops = await page.locator('.tabbar .tab').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))
+  expect(new Set(tops).size).toBe(1)
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
 test('gelen meydan okuma kartı: kabul edince oyuna geçer; profilde arkadaş ekle', async () => {
   const { ctx, page, errors } = await open({ signIn: 'emir_k' })
   const [, out] = fake.liveFn('mert', { op: 'challenge', friendId: 'emir_k', tc: '10+0', color: 'b' })
