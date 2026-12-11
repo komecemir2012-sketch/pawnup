@@ -163,6 +163,16 @@ test('arkadaşlar: ekle, gelen isteği kabul et, meydan oku; karşı taraf kabul
   await ctx.close()
 })
 
+test('telefon: giriş alanları 16 px (iOS odaklanınca yakınlaştırıp tahtayı taşırmasın), sayfa yakınlaştırılamaz', async () => {
+  const { ctx, page } = await open({ phone: true })
+  await expect(page.getByTestId('online-email')).toBeVisible()
+  const sizes = await page.locator('input, select, textarea').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)))
+  expect(sizes.length).toBeGreaterThan(0)
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16)
+  await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /maximum-scale=1/)
+  await ctx.close()
+})
+
 test('telefon: alt sekmelerde Arkadaşlar var ve yalnızca o seçili görünür', async () => {
   const { ctx, page, errors } = await open({ phone: true, signIn: 'emir_k' })
   await page.getByTestId('tab-friends').click()
