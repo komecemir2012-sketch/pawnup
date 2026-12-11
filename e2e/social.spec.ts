@@ -163,6 +163,44 @@ test('arkadaşlar: ekle, gelen isteği kabul et, meydan oku; karşı taraf kabul
   await ctx.close()
 })
 
+test('telefon (dikey ve yatay): bütün yazı kutuları ≥ 16 px (iOS odaklanınca büyütmesin), sayfa büyütülemez', async () => {
+  const minFont = (page: Page): Promise<number[]> =>
+    page.locator('input:visible, select:visible, textarea:visible').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)))
+  for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    const { ctx, page } = await open({ phone: true })
+    await page.setViewportSize(viewport)
+    await expect(page.getByTestId('online-email')).toBeVisible()
+    const seen: number[] = [...(await minFont(page))]
+    await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /maximum-scale=1, user-scalable=no/)
+    await page.getByTestId('online-email').fill('emir_k@ornek.com')
+    await page.getByTestId('online-password').fill('guclusifre1')
+    await page.getByTestId('online-submit').click()
+    await page.waitForSelector('.sidebar')
+    for (const hash of ['#/online', '#/online/friends', '#/settings', '#/play', '#/profile']) {
+      await page.goto(`${WEB}${hash}`)
+      await page.waitForTimeout(400)
+      seen.push(...(await minFont(page)))
+    }
+    expect(seen.length).toBeGreaterThan(3)
+    expect(Math.min(...seen), `${viewport.width}px`).toBeGreaterThanOrEqual(16)
+    await ctx.close()
+  }
+})
+
+test('telefon: alt sekmelerde Arkadaşlar var ve yalnızca o seçili görünür', async () => {
+  const { ctx, page, errors } = await open({ phone: true, signIn: 'emir_k' })
+  await page.getByTestId('tab-friends').click()
+  await expect(page.getByTestId('friends-screen')).toBeVisible()
+  await expect(page.getByTestId('tab-friends')).toHaveClass(/active/)
+  await expect(page.getByTestId('tab-online')).not.toHaveClass(/active/)
+  // beş sekme dar telefonda da tek satıra sığar
+  await page.setViewportSize({ width: 360, height: 740 })
+  const tops = await page.locator('.tabbar .tab').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))
+  expect(new Set(tops).size).toBe(1)
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
 test('gelen meydan okuma kartı: kabul edince oyuna geçer; profilde arkadaş ekle', async () => {
   const { ctx, page, errors } = await open({ signIn: 'emir_k' })
   const [, out] = fake.liveFn('mert', { op: 'challenge', friendId: 'emir_k', tc: '10+0', color: 'b' })

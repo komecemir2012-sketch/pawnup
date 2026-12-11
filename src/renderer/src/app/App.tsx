@@ -6,6 +6,7 @@ import { WebAuthGate } from '@/features/web/WebSignIn'
 import { isLocked, WEB_LOCKED } from '@/lib/platform'
 import { LogoMark } from '@/components/Logo'
 import { Toasts } from '@/components/Toasts'
+import { RouteErrorBoundary } from '@/components/ErrorBoundary'
 import { UpdateBanner } from '@/components/UpdateBanner'
 import { disposeEngines } from '@/engine/engines'
 import { EndgameScreen } from '@/features/endgames/EndgameScreen'
@@ -175,6 +176,7 @@ function MainApp(): React.JSX.Element {
         )}
         <main className="main">
           <WebGate>
+          <RouteErrorBoundary>
           <Routes>
             <Route path="/" element={WEB_LOCKED ? <Navigate to="/online" replace /> : <HomeScreen />} />
             <Route path="/play" element={<PlayScreen />} />
@@ -224,6 +226,7 @@ function MainApp(): React.JSX.Element {
             <Route path="/report" element={<WeaknessReportScreen />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </RouteErrorBoundary>
           </WebGate>
         </main>
         <ChallengeInbox />

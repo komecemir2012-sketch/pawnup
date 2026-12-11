@@ -432,8 +432,15 @@ export function createLiveService(
             emitViewers({ gameId: id, count: keys.filter((k) => !w.players.includes(k)).length })
           })
           .subscribe((status) => {
+            const was = w.live
             w.live = status === 'SUBSCRIBED'
             if (w.live) void ch.track({ at: Date.now() }).catch(() => undefined)
+            // Kanal koptu ya da yeniden bağlandı (telefon uyudu, ağ değişti): kaçan hamleler için hemen bir kez sor,
+            // sonra kanal kopuk kaldıkça sık yokla (yavaş yoklamanın 15 sn beklemesine kalmasın)
+            if (was !== w.live && watched.get(id) === w) {
+              void fetchGame(id).then((r) => r.ok && deliver(r.value))
+              schedulePoll(id)
+            }
           })
       } catch {
         w.channel = null

@@ -91,6 +91,9 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   rota bazlı bölme gerekmedi.
 - Ekran görüntüsü aracı: `SHOT_DIR=… SHOTS="ad=#/yol;ad2=#/yol2" npx playwright test e2e/screenshots.spec.ts` (SHOTS yoksa atlanır;
   `SHOT_SETTINGS='{"theme":"light"}'` ile ayar verilebilir; Git Bash'te `MSYS2_ENV_CONV_EXCL='*'` ekle, yoksa `#/yol` bozulur).
+- Ön hamle (2026-12-11, Emir): bot ve çevrimiçi oyunda (ayar `premoves`, varsayılan açık). Çevrimiçide sıra rakipteyken ya da kendi hamlemiz
+  sunucuda beklerken taşlar tutulabilir; chessground ön hamlesi sıra gelince `Board` içinde oynanır, yasadışıysa düşer. Sağ tık / boş kareye tık iptal.
+  Tahta kilitlenince (oyun bitti, geçmişe bakılıyor) sıradaki ön hamle iptal edilir.
 - Açılıştan oyun: `GameConfig.preMoves` (UCI) — oyun bu hamleler oynanmış başlar, PGN standart kalır.
 - Kendi bulmacaların: `user_puzzles` tablosu + SRS destesi `mine`; ilk hamle rakibin hamlesidir (Lichess biçimi).
 - Bulmacalar: `resources/data/puzzles.db` (salt okunur, git'e girmez) `npm run build:puzzles` ile Lichess
