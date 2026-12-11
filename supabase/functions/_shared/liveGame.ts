@@ -250,11 +250,14 @@ export const PING_EVERY_MS = 20_000
 
 const seenKey = (c: Color): 'white_seen_at' | 'black_seen_at' => (c === 'w' ? 'white_seen_at' : 'black_seen_at')
 
-/** Bu oyuncu en son ne zaman göründü (ms). Sütun yoksa (eski veritabanı) null: terk kuralı uygulanmaz. */
+/**
+ * Bu oyuncu en son ne zaman göründü (ms). Sütun yoksa (eski veritabanı) ya da oyuncu hiç "buradayım" dememişse
+ * (ping atmayan eski uygulama sürümü: Store 1.2.0 vb.) null: o oyuncuya terk kuralı uygulanmaz, yalnızca süre kuralı.
+ */
 export function lastSeenMs(row: GameRow, c: Color): number | null {
   const v = row[seenKey(c)]
-  if (v === undefined) return null
-  const seen = v ? Date.parse(v) : 0
+  if (!v) return null
+  const seen = Date.parse(v)
   // hiç ping atmamış ama saati başlamışsa: en az saatinin başladığı an (sırası gelince ekranı açık sayılır)
   const started = row.last_move_at ? Date.parse(row.last_move_at) : 0
   return Math.max(seen, started)

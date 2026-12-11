@@ -56,6 +56,12 @@ describe('sunucunun kendiliğinden bitirdiği oyunlar (expirePatch)', () => {
     expect(opponentGone(g, T0 + ABANDON_AUTO_MS)).toBe(false)
   })
 
+  it('hiç ping atmamış oyuncuya (eski uygulama sürümü) terk kuralı uygulanmaz', () => {
+    const g = game({ initial_ms: 1_800_000, white_ms: 1_800_000, black_ms: 1_800_000, white_seen_at: null })
+    expect(expirePatch(g, T0 + ABANDON_AUTO_MS * 2)).toBeNull()
+    expect(applyAction(g, { type: 'claimAbandon' }, B, T0 + ABANDON_AUTO_MS)).toEqual({ ok: false, error: 'notAbandoned' })
+  })
+
   it('bitmiş ya da bekleyen oyuna dokunulmaz', () => {
     expect(expirePatch(game({ status: 'finished' }), T0 + 10_000_000)).toBeNull()
     expect(expirePatch(game({ status: 'waiting', last_move_at: null }), T0 + 10_000_000)).toBeNull()
