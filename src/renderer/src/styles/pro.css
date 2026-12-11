@@ -1035,6 +1035,14 @@ a.btn {
     touch-action: manipulation;
   }
 }
+/* Dokunmatik ekranlarda (yatay telefon 760 px'ten geniş olabilir) de yazı kutuları 16 px: iOS büyütmesin */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
 /* Akıllı koç: inceleme yorumu */
 .coach-note {
   margin-top: 6px;
