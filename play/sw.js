@@ -6,7 +6,7 @@
  *  - Başka adresler (Supabase: hesap, oyun, puan) hiç önbelleğe alınmaz.
  * Yeni derleme yayınlanınca `VERSION` değişir (scripts: vite derlemesi sırasında yazılır), eski önbellek silinir.
  */
-const VERSION = '1.2.0-mxj5jh27'
+const VERSION = '1.2.0-mxj672h6'
 const CACHE = `pawnup-${VERSION}`
 
 self.addEventListener('install', () => self.skipWaiting())
