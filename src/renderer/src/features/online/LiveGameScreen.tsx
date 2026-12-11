@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import type { Key } from 'chessground/types'
 import type { CloudError, LiveGame } from '@shared/cloud'
 import { colorOf, remainingMs, replay, type Color, type GameAction } from '@shared/liveGame'
+import { pendingApplies, safeReplay, viewMoves, type PendingMove } from '@shared/liveView'
 import { Board } from '@/components/Board'
 import { UserAvatar } from '@/components/BotAvatar'
 import { ConfirmDialog } from '@/components/Modal'
@@ -32,7 +33,7 @@ export function LiveGameScreen(): React.JSX.Element {
   const { id = '' } = useParams()
   const [game, setGame] = useState<LiveGame | null>(null)
   const [me, setMe] = useState<string | null>(null)
-  const [pendingUci, setPendingUci] = useState<string | null>(null)
+  const [pending, setPending] = useState<PendingMove | null>(null)
   const [viewPly, setViewPly] = useState<number | null>(null)
   const [confirmResign, setConfirmResign] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -61,20 +62,36 @@ export function LiveGameScreen(): React.JSX.Element {
       else toast(t(errKey(r.error)), 'error')
     })
     void cloud.live.watch(id)
+    // Telefon uyandı / sekme öne geldi / ağ geri geldi: Realtime iletisi kaçmış olabilir, oyunu hemen yeniden oku
+    const resync = (): void => {
+      if (document.visibilityState === 'hidden') return
+      void cloud.live.get(id).then((r) => {
+        if (alive && r.ok) setGame((prev) => (prev && prev.ply > r.value.ply && r.value.status === prev.status ? prev : r.value))
+      })
+    }
+    document.addEventListener('visibilitychange', resync)
+    window.addEventListener('online', resync)
+    window.addEventListener('focus', resync)
     return () => {
       alive = false
       off()
       offViewers()
+      document.removeEventListener('visibilitychange', resync)
+      window.removeEventListener('online', resync)
+      window.removeEventListener('focus', resync)
       void cloud.live.unwatch(id)
     }
-  }, [id, t])
+    // t yalnızca hata metni için; dil değişince oyunu yeniden dinlemeye gerek yok
+  }, [id])
 
   const myColor: Color | null = game && me ? colorOf(game, me) : null
-  const moves = useMemo(() => [...(game?.moves ?? []), ...(pendingUci ? [pendingUci] : [])], [game?.moves, pendingUci])
-  const chess = useMemo(() => replay(moves), [moves])
+  // Sunucu bekleyen hamleyi onayladıysa (Realtime cevaptan önce gelebilir) bekleyen hamle yok sayılır
+  const pendingLive = game ? pendingApplies(game, pending) : false
+  const moves = useMemo(() => (game ? viewMoves(game, pending) : []), [game, pending])
+  const chess = useMemo(() => safeReplay(moves), [moves])
   const history = useMemo(() => chess.history({ verbose: true }), [chess])
   const shownPly = viewPly ?? history.length
-  const shown = useMemo(() => (shownPly === history.length ? chess : replay(moves.slice(0, shownPly))), [chess, moves, shownPly, history.length])
+  const shown = useMemo(() => (shownPly === history.length ? chess : safeReplay(moves.slice(0, shownPly))), [chess, moves, shownPly, history.length])
 
   // yeni hamle sesi
   const lastPly = useRef(0)
@@ -127,11 +144,12 @@ export function LiveGameScreen(): React.JSX.Element {
   const onMove = (from: Key, to: Key, promotion?: string): void => {
     if (!game) return
     const uci = `${from}${to}${promotion ?? ''}`
-    setPendingUci(uci)
+    const mine: PendingMove = { uci, ply: game.ply }
+    setPending(mine)
     void api()
       .cloud.live.act(game.id, { type: 'move', uci, ply: game.ply })
       .then(async (r) => {
-        setPendingUci(null)
+        setPending((p) => (p === mine ? null : p))
         if (r.ok) return setGame(r.value)
         toast(t(errKey(r.error)), 'error')
         const fresh = await api().cloud.live.get(game.id)
@@ -151,7 +169,7 @@ export function LiveGameScreen(): React.JSX.Element {
 
   const orientation = myColor === 'b' ? 'black' : 'white'
   const material = materialInfo(shown.fen())
-  const canMove = active && myColor === turn && !pendingUci && viewPly === null
+  const canMove = active && myColor === turn && !pendingLive && viewPly === null
   const last = shownPly > 0 ? history[shownPly - 1] : null
   const opp: Color | null = myColor ? (myColor === 'w' ? 'b' : 'w') : null
   const offerFromOpp = active && opp !== null && game.draw_offer === opp
