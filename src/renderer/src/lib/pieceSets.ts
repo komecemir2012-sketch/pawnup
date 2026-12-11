@@ -9,7 +9,10 @@ import type { PieceSetId } from '@/store/settings'
  *  - cburnett: chessground'un CSS'indeki gömülü SVG'ler (Colin M.L. Burnett, GPL-2.0+; bkz. LICENSES/)
  *  - wood:     aynı çizimlerin sıcak renklere boyanmış türevi (GPL-2.0+)
  *  - glyph:    Unicode satranç simgeleri, sistem yazı tipiyle çizilir (özgün)
- *  - pawnup:   PawnUp'ın kendi seti: sade, geometrik siluetler (özgün, varsayılan)
+ *  - pawnup:   PawnUp'ın kendi seti: kalın kontur + sağ/alt kenarda iç gölge (özgün, varsayılan)
+ *  - simple:   PawnUp'ın ilk seti: sade, geometrik siluetler (özgün)
+ *  - merida:   Armando Hernandez Marroquin, GPL-2.0+ (SVG'ler `assets/pieces/merida`, Lichess'ten)
+ *  - celtic:   Maurizio Monge, MIT (SVG'ler `assets/pieces/celtic`, Lichess'ten; LICENSES/chess-art-MIT.txt)
  *  - letter:   dile göre taş harfli pullar — TR Ş V K F A P, EN K Q R B N P, DE K D T L S B (özgün)
  */
 type Urls = Record<string, string>
@@ -23,6 +26,20 @@ function cburnettSvgs(): Record<string, string> {
   const re = /\.cg-wrap piece\.(\w+)\.(white|black)\s*\{\s*background-image:\s*url\(['"]?data:image\/svg\+xml;base64,([^'")]+)/g
   let m: RegExpExecArray | null
   while ((m = re.exec(cburnettCss))) out[`${m[1]}.${m[2]}`] = atob(m[3])
+  return out
+}
+
+/** Dosyadan gelen setler: `assets/pieces/<set>/<wK|bQ…>.svg` */
+const FILE_SVGS = import.meta.glob('../assets/pieces/*/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+const ROLE_LETTER: Record<string, string> = { king: 'K', queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', pawn: 'P' }
+
+function fileSet(dir: string): Urls {
+  const out: Urls = {}
+  for (const role of ROLES)
+    for (const color of COLORS) {
+      const svg = FILE_SVGS[`../assets/pieces/${dir}/${color[0]}${ROLE_LETTER[role]}.svg`]
+      if (svg) out[`${role}.${color}`] = svgUrl(svg)
+    }
   return out
 }
 
@@ -72,8 +89,92 @@ const letterSvg = (lang: Lang) => (role: string, color: string): string => {
   )
 }
 
+
 /**
- * PawnUp taş seti (özgün çizim). viewBox 45×45; her taş: gövde + yaka + ortak kaide.
+ * PawnUp taş seti (özgün çizim, 2026-12-11). viewBox 100×100; her taş, arkadan öne çizilen
+ * parçalardan oluşur. Her parça: gölge rengiyle dolgu → kendi şekline kırpılmış, sola-yukarı
+ * kaydırılmış ana renk (sağ/alt kenarda konturu izleyen iç gölge kalır) → kalın kontur.
+ */
+const pr = (x: number, y: number, w: number, h: number, r: number): string =>
+  `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}` +
+  `H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`
+const pc = (cx: number, cy: number, r: number): string =>
+  `M${cx - r} ${cy}A${r} ${r} 0 1 0 ${cx + r} ${cy}A${r} ${r} 0 1 0 ${cx - r} ${cy}Z`
+const P_BASE = pr(21, 78, 58, 12, 5)
+const P_FOOT = 'M36 66C35 72 32 76 29 80H71C68 76 65 72 64 66Z'
+
+const PRO: Record<string, { parts: string[]; detail?: (ink: string) => string }> = {
+  pawn: { parts: ['M39 50C40 62 34 71 29 80H71C66 71 60 62 61 50Z', pr(34, 44, 32, 8, 4), pc(50, 30, 13), pr(26, 78, 48, 11, 5)] },
+  rook: {
+    parts: ['M33 46 31 80H69L67 46Z', 'M26 16H37V25H45V16H55V25H63V16H74V36L67 46H33L26 36Z', pr(29, 42, 42, 8, 3), P_BASE]
+  },
+  bishop: {
+    parts: [
+      'M41 58C41 68 36 74 31 80H69C64 74 59 68 59 58Z',
+      pc(50, 12, 5.5),
+      'M50 17C65 28 70 42 63 54H37C30 42 35 28 50 17Z',
+      pr(34, 51, 32, 9, 4),
+      P_BASE
+    ],
+    detail: (ink) => `<path d="M57 29 48 41" stroke="${ink}" stroke-width="4.2" stroke-linecap="round"/>`
+  },
+  knight: {
+    parts: [
+      'M30 80C31 70 37 63 46 58C40 59 34 61 29 62C24 63 20 60 19 55C18 51 21 47 25 44L39 27C41 23 44 20 48 17L50 8L57 15' +
+        'C70 18 78 31 79 47C80 61 77 72 75 80Z',
+      P_BASE
+    ],
+    detail: (ink) =>
+      `<circle cx="43" cy="31" r="3.4" fill="${ink}"/><circle cx="25.5" cy="53" r="2" fill="${ink}"/>` +
+      `<path d="M60 21C69 28 73 40 72 56" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round" opacity=".55"/>`
+  },
+  queen: {
+    parts: [
+      P_FOOT,
+      'M32 62 23 32 34 46 37 23 45 42 50 19 55 42 63 23 66 46 77 32 68 62Z',
+      pc(23, 29, 4.4),
+      pc(37, 21, 4.4),
+      pc(50, 16, 4.4),
+      pc(63, 21, 4.4),
+      pc(77, 29, 4.4),
+      pr(30, 58, 40, 9, 4),
+      P_BASE
+    ]
+  },
+  king: {
+    parts: [
+      P_FOOT,
+      'M46.5 6H53.5V13H60V20H53.5V28H46.5V20H40V13H46.5Z',
+      'M31 60C22 47 26 31 38 31C44 31 48 35 50 40C52 35 56 31 62 31C74 31 78 47 69 60Z',
+      pr(29, 57, 42, 9, 4),
+      P_BASE
+    ],
+    detail: (ink) => `<path d="M50 40V58" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>`
+  }
+}
+
+const PRO_COLORS = {
+  white: { base: '#fbfaff', shade: '#d6cfe6', ink: '#2a2438' },
+  black: { base: '#5d5769', shade: '#444050', ink: '#1b1822' }
+}
+
+function pawnupSvg(role: string, color: string): string {
+  const c = PRO_COLORS[color === 'white' ? 'white' : 'black']
+  const piece = PRO[role]
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 2 92 92"><defs>`
+  piece.parts.forEach((d, i) => (svg += `<clipPath id="c${i}"><path d="${d}"/></clipPath>`))
+  svg += '</defs>'
+  piece.parts.forEach((d, i) => {
+    svg +=
+      `<path d="${d}" fill="${c.shade}"/>` +
+      `<g clip-path="url(#c${i})"><path d="${d}" fill="${c.base}" transform="translate(-5 -2)"/></g>` +
+      `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="3.6" stroke-linejoin="round"/>`
+  })
+  return svg + (piece.detail?.(c.ink) ?? '') + '</svg>'
+}
+
+/**
+ * İlk PawnUp seti ("Sade"). viewBox 45×45; her taş: gövde + yaka + ortak kaide.
  * Beyaz: açık leylak dolgu + koyu mor kontur; siyah: koyu mor dolgu + açık ayrıntı.
  */
 const PU_BASE = '<rect x="10.5" y="35.5" width="24" height="5" rx="2.2"/>'
@@ -107,7 +208,7 @@ const PU_SHAPES: Record<string, (detail: string) => string> = {
     '<path d="M21.3 3.6h2.4v2.6h2.6v2.4h-2.6v3.6h-2.4V8.6h-2.6V6.2h2.6z"/>'
 }
 
-function pawnupSvg(role: string, color: string): string {
+function simpleSvg(role: string, color: string): string {
   const [fill, stroke, detail] = color === 'white' ? ['#faf8ff', '#2b1f47', '#2b1f47'] : ['#2b1f47', '#0f0a1c', '#d9cff5']
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">` +
@@ -126,6 +227,9 @@ const generated = (fn: (role: string, color: string) => string): Urls => {
 
 const SETS: Record<PieceSetId, (lang: Lang) => Urls> = {
   pawnup: () => generated(pawnupSvg),
+  merida: () => fileSet('merida'),
+  celtic: () => fileSet('celtic'),
+  simple: () => generated(simpleSvg),
   cburnett: () => mapSvgs((_key, svg) => svg),
   wood: () => mapSvgs((key, svg) => recolor(svg, key.endsWith('.white') ? WOOD_WHITE : WOOD_BLACK)),
   glyph: () => generated(glyphSvg),
