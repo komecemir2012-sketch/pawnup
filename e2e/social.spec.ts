@@ -163,14 +163,28 @@ test('arkadaşlar: ekle, gelen isteği kabul et, meydan oku; karşı taraf kabul
   await ctx.close()
 })
 
-test('telefon: giriş alanları 16 px (iOS odaklanınca yakınlaştırıp tahtayı taşırmasın), sayfa yakınlaştırılamaz', async () => {
-  const { ctx, page } = await open({ phone: true })
-  await expect(page.getByTestId('online-email')).toBeVisible()
-  const sizes = await page.locator('input, select, textarea').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)))
-  expect(sizes.length).toBeGreaterThan(0)
-  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16)
-  await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /maximum-scale=1/)
-  await ctx.close()
+test('telefon (dikey ve yatay): bütün yazı kutuları ≥ 16 px (iOS odaklanınca büyütmesin), sayfa büyütülemez', async () => {
+  const minFont = (page: Page): Promise<number[]> =>
+    page.locator('input:visible, select:visible, textarea:visible').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)))
+  for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    const { ctx, page } = await open({ phone: true })
+    await page.setViewportSize(viewport)
+    await expect(page.getByTestId('online-email')).toBeVisible()
+    const seen: number[] = [...(await minFont(page))]
+    await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /maximum-scale=1, user-scalable=no/)
+    await page.getByTestId('online-email').fill('emir_k@ornek.com')
+    await page.getByTestId('online-password').fill('guclusifre1')
+    await page.getByTestId('online-submit').click()
+    await page.waitForSelector('.sidebar')
+    for (const hash of ['#/online', '#/online/friends', '#/settings', '#/play', '#/profile']) {
+      await page.goto(`${WEB}${hash}`)
+      await page.waitForTimeout(400)
+      seen.push(...(await minFont(page)))
+    }
+    expect(seen.length).toBeGreaterThan(3)
+    expect(Math.min(...seen), `${viewport.width}px`).toBeGreaterThanOrEqual(16)
+    await ctx.close()
+  }
 })
 
 test('telefon: alt sekmelerde Arkadaşlar var ve yalnızca o seçili görünür', async () => {
