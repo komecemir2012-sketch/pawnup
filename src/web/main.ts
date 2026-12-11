@@ -4,6 +4,7 @@ import { setSqlJs } from './sqlite'
 import { createLazyPuzzleSource, createRuntime } from './runtime'
 import { createWebApi } from './api'
 import { requestPersistence } from './idb'
+import { preventZoom } from './noZoom'
 
 /**
  * PawnUp web sürümünün girişi. Masaüstündeki ana süreç + preload yerine burada tarayıcı içi bir
@@ -35,6 +36,7 @@ function registerServiceWorker(): void {
   })
 }
 registerServiceWorker()
+preventZoom()
 
 const LOCK = 'pawnup-app'
 
