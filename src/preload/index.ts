@@ -147,6 +147,7 @@ const api: HamleApi = {
       challenge: (friendId, tc, color) => ipcRenderer.invoke('cloud:live:challenge', friendId, tc, color),
       acceptChallenge: (gameId) => ipcRenderer.invoke('cloud:live:acceptChallenge', gameId),
       declineChallenge: (gameId) => ipcRenderer.invoke('cloud:live:declineChallenge', gameId),
+      ping: (gameId) => ipcRenderer.invoke('cloud:live:ping', gameId),
       incoming: () => ipcRenderer.invoke('cloud:live:incoming'),
       friends: () => ipcRenderer.invoke('cloud:live:friends'),
       friendRequest: (name) => ipcRenderer.invoke('cloud:live:friendRequest', name),

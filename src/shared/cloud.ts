@@ -184,6 +184,8 @@ export interface LiveApi {
   challenge(friendId: string, tc: string, color: LiveColorChoice): Promise<CloudResult<{ gameId: string; code: string }>>
   acceptChallenge(gameId: string): Promise<CloudResult<{ gameId: string }>>
   declineChallenge(gameId: string): Promise<CloudResult>
+  /** Oyuncu oyun ekranında: "buradayım" (terk kuralı için, 20 sn'de bir) */
+  ping(gameId: string): Promise<CloudResult>
   /** Bana gelen meydan okumalar */
   incoming(): Promise<CloudResult<LiveGame[]>>
   friends(): Promise<CloudResult<FriendsState>>

@@ -15,7 +15,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { appInfo, clickSquare, isWeb, launchApp, ROOT } from './helpers'
-import { applyAction, categoryOf, makeInviteCode, normalizeInviteCode, START_FEN, type GameRow } from '../supabase/functions/_shared/liveGame'
+import { applyAction, categoryOf, expirePatch, makeInviteCode, normalizeInviteCode, seenPatch, START_FEN, type GameRow } from '../supabase/functions/_shared/liveGame'
 import { rateGame } from '../supabase/functions/_shared/glicko1'
 import { appendChat, type ChatEntry } from '../supabase/functions/_shared/community'
 
@@ -60,6 +60,7 @@ function newGame(white: string | null, black: string | null, tc: string, extra: 
     initial_ms: ini, increment_ms: inc, fen: START_FEN, moves: [], ply: 0, white_ms: ini, black_ms: ini, last_move_at: null,
     draw_offer: null, result: null, termination: null, ended_at: null, invite_code: null, category: categoryOf(ini, inc),
     created_at: new Date().toISOString(), rated: false, white_rating: null, black_rating: null, white_delta: null, black_delta: null, chat: [],
+    white_seen_at: null, black_seen_at: null,
     ...extra
   }
   games.push(g)
@@ -118,6 +119,24 @@ function liveFn(userId: string, body: Record<string, any>): [number, Record<stri
     return [200, { ok: true }]
   }
   if (body.op === 'act') return actOn(body.gameId, userId, body.action)
+  if (body.op === 'ping') {
+    const g = games.find((x) => x.id === body.gameId)
+    const p = g && seenPatch(g, userId, Date.now())
+    if (!g || !p) return [400, { ok: false, error: 'notFound' }]
+    if (g.status === 'active') Object.assign(g, p)
+    return [200, { ok: true }]
+  }
+  if (body.op === 'sweep') {
+    let ended = 0
+    for (const g of games) {
+      const p = expirePatch(g, Date.now())
+      if (p) {
+        Object.assign(g, p)
+        ended++
+      }
+    }
+    return [200, { ok: true, value: { ended } }]
+  }
   if (body.op === 'chat') {
     const g = games.find((x) => x.id === body.gameId)
     if (!g) return [400, { ok: false, error: 'notFound' }]
@@ -140,7 +159,7 @@ function actOn(gameId: string, userId: string, action: any): [number, Record<str
   if (!g) return [400, { ok: false, error: 'notFound' }]
   const r = applyAction(g, action, userId, Date.now())
   if (!r.ok) return [400, { ok: false, error: r.error }]
-  Object.assign(g, r.patch)
+  Object.assign(g, r.patch, seenPatch(g, userId, Date.now()))
   if (g.rated && g.status === 'finished' && g.result && g.white_id && g.black_id) {
     const w = ratingOf(g.white_id, g.category)
     const b = ratingOf(g.black_id, g.category)
@@ -525,6 +544,54 @@ test('oyun ortasında çökme yok: hamlenin onayı cevaptan önce gelse de ekran
     await app.close()
   } finally {
     actReplyDelayMs = 0
+    rmSync(userData, { recursive: true, force: true })
+  }
+})
+
+test('sayfayı kapatan oyuncu: süresi biten oyun izle listesinden düşer ve biter; rakip galibiyeti alır', async () => {
+  // 2026-12-11 (Emir): "maç izle"de 2 saat önceki oyunlar hâlâ canlı görünüyordu
+  for (const u of [
+    { id: 'emir-id', email: 'oyuncu@ornek.com', password: 'guclusifre1', username: 'oyuncu', confirmed: true },
+    { id: 'rakip-id', email: 'rakip@ornek.com', password: 'guclusifre1', username: 'rakip', confirmed: true },
+    { id: 'eski1-id', email: 'eski1@ornek.com', password: 'guclusifre1', username: 'eski_bir', confirmed: true },
+    { id: 'eski2-id', email: 'eski2@ornek.com', password: 'guclusifre1', username: 'eski_iki', confirmed: true }
+  ]) {
+    if (!users.some((x) => x.id === u.id)) users.push(u)
+  }
+  const twoHoursAgo = new Date(Date.now() - 2 * 3600_000).toISOString()
+  const stale = newGame('eski1-id', 'eski2-id', '5+3', { status: 'active', moves: ['e2e4', 'e7e5'], ply: 2, last_move_at: twoHoursAgo })
+  // emir siyah; sıra beyazda (rakip), rakip 100 sn'dir görünmüyor
+  const gone = new Date(Date.now() - 100_000).toISOString()
+  const left = newGame('rakip-id', 'emir-id', '5+3', {
+    status: 'active', moves: ['e2e4', 'e7e5'], ply: 2, last_move_at: gone, white_seen_at: gone, black_seen_at: gone
+  })
+  const userData = mkdtempSync(join(tmpdir(), 'pawnup-abandon-'))
+  try {
+    const { app, page, errors } = await launchOnline(userData)
+    await page.getByTestId('nav-online').click()
+    await page.getByTestId('online-email').fill('oyuncu@ornek.com')
+    await page.getByTestId('online-password').fill('guclusifre1')
+    await page.getByTestId('online-submit').click()
+    await expect(page.getByTestId('online-username')).toHaveText('oyuncu')
+
+    // izle listesi: 2 saat önceki oyun görünmez, sunucuya bitirtilir (süre kaybı)
+    await page.evaluate(() => (location.hash = '#/online/watch'))
+    await expect.poll(() => stale.status).toBe('finished')
+    expect(stale.termination).toBe('timeout')
+    await expect(page.getByText('eski_bir')).toHaveCount(0)
+
+    // rakibi gitmiş oyun: uyarı + galibiyeti al
+    await page.evaluate((id) => (location.hash = `#/online/game/${id}`), left.id)
+    await expect(page.getByTestId('live-opp-gone')).toBeVisible()
+    await page.getByTestId('live-claim-win').click()
+    await expect(page.getByTestId('live-result')).toHaveAttribute('data-result', '0-1')
+    await expect(page.getByTestId('live-result')).toContainText('Kazandın')
+    await expect(page.getByTestId('live-result')).toContainText('Oyunu bıraktı')
+    // oyun ekranındayken uygulama "buradayım" demiş olmalı
+    expect(left.black_seen_at).not.toBe(gone)
+    expect(errors).toEqual([])
+    await app.close()
+  } finally {
     rmSync(userData, { recursive: true, force: true })
   }
 })

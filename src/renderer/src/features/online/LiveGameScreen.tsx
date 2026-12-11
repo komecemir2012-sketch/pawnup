@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useNavigate, useParams } from 'react-router-dom'
 import type { Key } from 'chessground/types'
 import type { CloudError, LiveGame } from '@shared/cloud'
-import { colorOf, remainingMs, replay, type Color, type GameAction } from '@shared/liveGame'
+import { colorOf, opponentGone, PING_EVERY_MS, remainingMs, replay, type Color, type GameAction } from '@shared/liveGame'
 import { pendingApplies, safeReplay, viewMoves, type PendingMove } from '@shared/liveView'
 import { Board } from '@/components/Board'
 import { UserAvatar } from '@/components/BotAvatar'
@@ -128,6 +128,22 @@ export function LiveGameScreen(): React.JSX.Element {
     }
   })
 
+  // Oyuncu ekrandayken "buradayım" der: rakip sayfayı kapatırsa sunucu bunu bilir (terk kuralı)
+  const pinging = !!game && active && !!myColor
+  useEffect(() => {
+    if (!pinging) return
+    const ping = (): void => {
+      if (document.visibilityState !== 'hidden') void api().cloud.live.ping(id)
+    }
+    ping()
+    const timer = setInterval(ping, PING_EVERY_MS)
+    document.addEventListener('visibilitychange', ping)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', ping)
+    }
+  }, [pinging, id])
+
   const act = async (action: GameAction): Promise<void> => {
     if (!game) return
     setBusy(true)
@@ -174,6 +190,8 @@ export function LiveGameScreen(): React.JSX.Element {
   const opp: Color | null = myColor ? (myColor === 'w' ? 'b' : 'w') : null
   const offerFromOpp = active && opp !== null && game.draw_offer === opp
   const offeredByMe = active && myColor !== null && game.draw_offer === myColor
+  // sırası gelen rakip uzun süredir yok (sayfayı kapattı): galibiyeti alma düğmesi
+  const oppGone = active && opp !== null && serverTurn === opp && opponentGone(game, serverNow)
 
   const bar = (side: Color, testId: string): React.JSX.Element => {
     const p = side === 'w' ? game.white : game.black
@@ -251,6 +269,16 @@ export function LiveGameScreen(): React.JSX.Element {
             </div>
           )}
           {offeredByMe && <p className="muted small">{t('live.drawOffered')}</p>}
+          {oppGone && (
+            <div className="notice" data-testid="live-opp-gone">
+              <p>{t('live.oppGone')}</p>
+              <div className="form-actions">
+                <button className="btn primary" disabled={busy} onClick={() => void act({ type: 'claimAbandon' })} data-testid="live-claim-win">
+                  {t('live.claimWin')}
+                </button>
+              </div>
+            </div>
+          )}
           <h3>{t('live.moves')}</h3>
           <MoveList
             moves={history}
