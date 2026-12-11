@@ -79,7 +79,8 @@
   background: radial-gradient(transparent 0%, transparent 79%, rgba(40, 80, 160, 0.35) 80%);
 }
 .board-root cg-board square.current-premove {
-  background-color: rgba(40, 80, 160, 0.45);
+  /* ön hamle: mor tahtada ve sarı son hamle vurgusunda kolay seçilsin */
+  background-color: rgba(214, 64, 64, 0.6);
 }
 .board-root cg-board square.check {
   background: radial-gradient(

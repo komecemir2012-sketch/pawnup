@@ -95,7 +95,19 @@ export function Board(props: BoardProps): React.JSX.Element {
   useLayoutEffect(() => {
     if (!el.current) return
     cg.current = Chessground(el.current, buildConfig())
+    // Sağ tık (chess.com/lichess gibi): sırada bir ön hamle varsa onu iptal eder; yoksa ok/kare çizimi her zamanki gibi
+    const host = el.current
+    const onRightDown = (e: MouseEvent): void => {
+      const api = cg.current
+      if (e.button !== 2 || !api?.state.premovable.current) return
+      api.cancelPremove()
+      api.selectSquare(null)
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    host.addEventListener('mousedown', onRightDown, true)
     return () => {
+      host.removeEventListener('mousedown', onRightDown, true)
       cg.current?.destroy()
       cg.current = null
     }
@@ -109,6 +121,8 @@ export function Board(props: BoardProps): React.JSX.Element {
     setPromo(null)
     api.set(buildConfig())
     const p = propsRef.current
+    // oyun bitti / tahta kilitlendi / ön hamle kapatıldı: sıradaki ön hamle sonradan oynanmasın
+    if ((!p.premovable || p.viewOnly || p.movableColor === undefined) && api.state.premovable.current) api.cancelPremove()
     if (p.premovable && p.movableColor === p.turnColor && api.state.premovable.current) {
       setTimeout(() => cg.current?.playPremove(), 0)
     }
