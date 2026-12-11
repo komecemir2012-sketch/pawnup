@@ -78,9 +78,12 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   doğru/kazanç anlamı için `--success` yeşil), yazı tipi Inter (`@fontsource-variable/inter`, OFL, pakete gömülü).
   Varsayılan tahta `pawnup` (leylak/mor), varsayılan taş seti `pawnup` (özgün geometrik çizim). Başka bir sitenin
   renklerini kullanma (eski `green` teması Chess.com renklerine çok benziyordu, değiştirildi).
-- Taş setleri dosya değil koddur (`lib/pieceSets.ts`): `pawnup` (özgün), `cburnett` (chessground CSS'inden), `wood` (aynı SVG'lerin
-  renkleri değiştirilmiş), `glyph` (Unicode simge + sistem yazı tipi), `letter` (dile göre: TR Ş V K F A P, EN K Q R B N P, DE K D T L S B). Yeni set = `SETS`'e
-  "rol.renk → url(...)" eşlemesi + `PIECE_SETS` + `pieces.<id>` metni.
+- Taş setleri (`lib/pieceSets.ts`): `pawnup` (özgün, varsayılan, 2026-12-11: kalın kontur + konturu izleyen iç gölge, viewBox 100),
+  `merida` (GPL-2.0+) ve `celtic` (MIT, Maurizio Monge) SVG dosyaları `assets/pieces/<set>/` (Lichess'ten, `import.meta.glob ?raw`),
+  `cburnett` (chessground CSS'inden), `wood` (aynı SVG'lerin renkleri değiştirilmiş), `simple` (ilk PawnUp seti), `glyph` (Unicode simge),
+  `letter` (dile göre: TR Ş V K F A P, EN K Q R B N P, DE K D T L S B). Yeni set = `SETS`'e "rol.renk → url(...)" eşlemesi + `PIECE_SETS` +
+  `pieces.<id>` metni + (dış kaynaklıysa) `LICENSES/assets.json` ve `npm run licenses`. Lichess'teki setlerin çoğu CC BY-NC-SA (ticari değil)
+  → Store'da kullanılamaz; lisansı `lila/COPYING.md`'den denetle. Chess.com "Neo" taşları telifli, kopyalanmaz.
 - Hamle onayı (`confirmMove`) yalnızca Oyna ekranında (bot / arkadaş): hamle `PlayScreen` içinde "bekleyen"
   olarak tutulur, depoya (`userMove`) ancak onaylanınca gider; açıkken ön hamle kapalıdır.
 - Yedekleme: `src/main/backupStore.ts` (saf, testli) + `backup.ts` (IPC + pencereler). Yeni bir kullanıcı tablosu
@@ -91,6 +94,9 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   rota bazlı bölme gerekmedi.
 - Ekran görüntüsü aracı: `SHOT_DIR=… SHOTS="ad=#/yol;ad2=#/yol2" npx playwright test e2e/screenshots.spec.ts` (SHOTS yoksa atlanır;
   `SHOT_SETTINGS='{"theme":"light"}'` ile ayar verilebilir; Git Bash'te `MSYS2_ENV_CONV_EXCL='*'` ekle, yoksa `#/yol` bozulur).
+- Ön hamle (2026-12-11, Emir): bot ve çevrimiçi oyunda (ayar `premoves`, varsayılan açık). Çevrimiçide sıra rakipteyken ya da kendi hamlemiz
+  sunucuda beklerken taşlar tutulabilir; chessground ön hamlesi sıra gelince `Board` içinde oynanır, yasadışıysa düşer. Sağ tık / boş kareye tık iptal.
+  Tahta kilitlenince (oyun bitti, geçmişe bakılıyor) sıradaki ön hamle iptal edilir.
 - Açılıştan oyun: `GameConfig.preMoves` (UCI) — oyun bu hamleler oynanmış başlar, PGN standart kalır.
 - Kendi bulmacaların: `user_puzzles` tablosu + SRS destesi `mine`; ilk hamle rakibin hamlesidir (Lichess biçimi).
 - Bulmacalar: `resources/data/puzzles.db` (salt okunur, git'e girmez) `npm run build:puzzles` ile Lichess

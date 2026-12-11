@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import type { Key } from 'chessground/types'
 import type { CloudError, LiveGame } from '@shared/cloud'
 import { colorOf, remainingMs, replay, type Color, type GameAction } from '@shared/liveGame'
-import { pendingApplies, safeReplay, viewMoves, type PendingMove } from '@shared/liveView'
+import { safeReplay, viewMoves, type PendingMove } from '@shared/liveView'
 import { Board } from '@/components/Board'
 import { UserAvatar } from '@/components/BotAvatar'
 import { ConfirmDialog } from '@/components/Modal'
@@ -16,6 +16,7 @@ import { useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
 import { playSound, soundForMove } from '@/lib/sound'
 import { toast } from '@/store/toast'
+import { useSettings } from '@/store/settings'
 import { useBoardSize, useNow } from '@/features/play/hooks'
 import { deltaText, tcLabel, useDisplayName } from './parts'
 import { QuickChat } from './QuickChat'
@@ -44,6 +45,7 @@ export function LiveGameScreen(): React.JSX.Element {
   const [viewers, setViewers] = useState(0)
   const [reporting, setReporting] = useState(false)
   const [reported, setReported] = useState(false)
+  const premoves = useSettings((st) => st.premoves)
 
   // yükle + canlı dinle
   useEffect(() => {
@@ -85,8 +87,6 @@ export function LiveGameScreen(): React.JSX.Element {
   }, [id])
 
   const myColor: Color | null = game && me ? colorOf(game, me) : null
-  // Sunucu bekleyen hamleyi onayladıysa (Realtime cevaptan önce gelebilir) bekleyen hamle yok sayılır
-  const pendingLive = game ? pendingApplies(game, pending) : false
   const moves = useMemo(() => (game ? viewMoves(game, pending) : []), [game, pending])
   const chess = useMemo(() => safeReplay(moves), [moves])
   const history = useMemo(() => chess.history({ verbose: true }), [chess])
@@ -169,7 +169,9 @@ export function LiveGameScreen(): React.JSX.Element {
 
   const orientation = myColor === 'b' ? 'black' : 'white'
   const material = materialInfo(shown.fen())
-  const canMove = active && myColor === turn && !pendingLive && viewPly === null
+  // Oyuncu kendi taşlarını her zaman tutabilir: sıra rakipteyken (ya da kendi hamlemiz sunucuda beklerken) yapılan hamle
+  // ön hamle olarak sıraya girer (vurgulu), rakip oynayınca hâlâ yasalsa hemen oynanır, değilse iptal olur (chessground).
+  const canInteract = active && myColor !== null && viewPly === null
   const last = shownPly > 0 ? history[shownPly - 1] : null
   const opp: Color | null = myColor ? (myColor === 'w' ? 'b' : 'w') : null
   const offerFromOpp = active && opp !== null && game.draw_offer === opp
@@ -206,12 +208,13 @@ export function LiveGameScreen(): React.JSX.Element {
               fen={shown.fen()}
               orientation={orientation}
               turnColor={shown.turn() === 'w' ? 'white' : 'black'}
-              movableColor={canMove ? orientation : undefined}
+              movableColor={canInteract ? orientation : undefined}
               dests={dests}
               lastMove={last ? [last.from as Key, last.to as Key] : null}
               check={shown.inCheck()}
               onMove={onMove}
-              viewOnly={!canMove}
+              premovable={premoves}
+              viewOnly={!canInteract}
             />
           </div>
           {bar(top === 'w' ? 'b' : 'w', 'live-bar-bottom')}
