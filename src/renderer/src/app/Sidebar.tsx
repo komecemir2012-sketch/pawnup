@@ -133,7 +133,9 @@ function ProfileChip(): React.JSX.Element | null {
 const TABS: readonly { to: string; icon: IconName; label: TKey; id: string }[] = WEB_LOCKED
   ? [
       { to: '/online', icon: 'play', label: 'nav.play', id: 'online' },
-      { to: '/play', icon: 'bot', label: 'nav.playBot', id: 'play' }
+      { to: '/play', icon: 'bot', label: 'nav.playBot', id: 'play' },
+      // Arkadaşlar yalnızca Menü çekmecesindeyken telefonda gözden kaçıyordu (Emir, 2026-12-11)
+      { to: '/online/friends', icon: 'users', label: 'nav.friends', id: 'friends' }
     ]
   : [
       { to: '/', icon: 'home', label: 'nav.home', id: 'home' },
@@ -142,8 +144,12 @@ const TABS: readonly { to: string; icon: IconName; label: TKey; id: string }[] =
       { to: '/puzzles', icon: 'puzzle', label: 'nav.puzzles', id: 'puzzles' }
     ]
 
+/** Kendi sekmesi olan çevrimiçi alt sayfalar: bunlarda "Oyna" sekmesi seçili görünmez */
+const TAB_SUB_PAGES = /^\/online\/(friends|watch)/
+
 function TabBar({ open, onMore }: { open: boolean; onMore: () => void }): React.JSX.Element {
   const t = useT()
+  const { pathname } = useLocation()
   return (
     <div className="tabbar" role="navigation">
       {TABS.map((tab) => (
@@ -151,7 +157,9 @@ function TabBar({ open, onMore }: { open: boolean; onMore: () => void }): React.
           key={tab.to}
           to={tab.to}
           end={tab.to === '/'}
-          className={({ isActive }) => `tab ${isActive && !open ? 'active' : ''}`}
+          className={({ isActive }) =>
+            `tab ${isActive && !open && !(tab.to === '/online' && TAB_SUB_PAGES.test(pathname)) ? 'active' : ''}`
+          }
           data-testid={`tab-${tab.id}`}
         >
           <Icon name={tab.icon} size={24} />
