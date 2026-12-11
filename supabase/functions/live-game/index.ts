@@ -3,15 +3,18 @@
  * kullanıcı belirteçten doğrulanır, oyun satırı service_role ile okunup yazılır. Kurallar `_shared/liveGame.ts`.
  *
  * İstek gövdesi: { op: 'create' | 'join' | 'cancel' | 'act' | 'chat' | 'seek' | 'unseek' | 'deleteAccount'
- *                 | 'rematch' | 'declineRematch' | 'challenge' | 'declineChallenge', ... }
+ *                 | 'rematch' | 'declineRematch' | 'challenge' | 'declineChallenge' | 'ping' | 'sweep', ... }
  * `chat`: hazır sohbet mesajı (yalnızca kimlik; kurallar `_shared/community.ts`).
  * Dereceli oyun bitince iki oyuncunun puanı (Glicko-1, chess.com gibi; `_shared/glicko1.ts`) burada güncellenir.
  * Misafir (anonim) hesapların oyunları puansızdır.
+ * `ping`: oyuncu "buradayım" der (terk kuralı); `sweep`: süresi biten / başlamayan / terk edilen oyunları bitirir.
  */
 import { createClient } from '@supabase/supabase-js'
 import {
   applyAction,
   categoryOf,
+  expirePatch,
+  seenPatch,
   LIVE_TIME_CONTROLS,
   makeInviteCode,
   normalizeInviteCode,
@@ -32,7 +35,7 @@ const json = (status: number, body: Record<string, unknown>): Response =>
 const fail = (error: string, status = 400): Response => json(status, { ok: false, error })
 
 const GAME_COLS =
-  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta, chat, rematch_offer, rematch_id, challenged_id'
+  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta, chat, rematch_offer, rematch_id, challenged_id, white_seen_at, black_seen_at'
 
 type Rating = { rating: number; rd: number; games: number }
 /**
@@ -63,6 +66,30 @@ async function settleRatings(g: Record<string, any>): Promise<Record<string, any
   const patch = { white_rating: w.rating, black_rating: b.rating, white_delta: r.whiteDelta, black_delta: r.blackDelta }
   await admin.from('games').update(patch).eq('id', g.id)
   return { ...g, ...patch }
+}
+
+/**
+ * Sunucu saatine göre bitmesi gereken oyunları bitirir (süre bitti, ilk hamleler oynanmadı, oyuncu gitti).
+ * Oyuncu sayfayı kapatınca kimse `claimTimeout` göndermiyordu ve oyun "izle" listesinde saatlerce kalıyordu.
+ * Her yazma ply + durum koşullu: aynı anda gelen hamleyle yarışmaz. Kaç oyun bittiğini döner.
+ */
+let lastSweep = 0
+async function sweepExpired(now: number): Promise<number> {
+  // aynı örnekte en çok 10 sn'de bir (eşleşme her 2 sn'de bir sorar)
+  if (now - lastSweep < 10_000) return 0
+  lastSweep = now
+  const { data } = await admin.from('games').select(GAME_COLS).eq('status', 'active').order('last_move_at', { ascending: true }).limit(200)
+  let ended = 0
+  for (const row of (data ?? []) as GameRow[]) {
+    const patch = expirePatch(row, now)
+    if (!patch) continue
+    const { data: done } = await admin.from('games').update(patch).eq('id', row.id).eq('ply', row.ply).eq('status', 'active').select(GAME_COLS)
+    if (done?.length) {
+      ended++
+      await settleRatings(done[0])
+    }
+  }
+  return ended
 }
 
 /**
@@ -189,7 +216,7 @@ async function handle(req: Request): Promise<Response> {
       // Koşullu yazım: arada başka bir hamle işlendiyse ply değişmiştir → stale
       const { data, error } = await admin
         .from('games')
-        .update(r.patch)
+        .update({ ...r.patch, ...seenPatch(row, userId, now) })
         .eq('id', row.id)
         .eq('ply', row.ply)
         .eq('status', 'active')
@@ -197,6 +224,21 @@ async function handle(req: Request): Promise<Response> {
       if (error) return fail('db', 500)
       if (!data?.length) return fail('stale')
       return json(200, { ok: true, value: await settleRatings(data[0]) })
+    }
+
+    case 'ping': {
+      // Oyuncu oyun ekranında: terk kuralı için "buradayım" damgası (ply'a dokunmaz, hamleyle yarışmaz)
+      const { data: row } = await admin.from('games').select('id, white_id, black_id, status').eq('id', String(body.gameId)).maybeSingle()
+      if (!row) return fail('notFound')
+      const patch = seenPatch(row, userId, now)
+      if (!patch) return fail('notPlayer')
+      if (row.status === 'active') await admin.from('games').update(patch).eq('id', row.id).eq('status', 'active')
+      return json(200, { ok: true })
+    }
+
+    case 'sweep': {
+      // Herhangi bir oturum açmış istemci tetikleyebilir: yalnızca sunucu saatine göre kesinleşmiş sonuçları yazar
+      return json(200, { ok: true, value: { ended: await sweepExpired(now) } })
     }
 
     case 'chat': {
@@ -227,6 +269,7 @@ async function handle(req: Request): Promise<Response> {
       const tc = LIVE_TIME_CONTROLS.find((t) => t.id === body.tc)
       if (!tc) return fail('badTimeControl')
       const category = categoryOf(tc.initialMs, tc.incrementMs)
+      await sweepExpired(now).catch(() => 0)
       // Misafirin puanı yok: eşleşme aralığı için başlangıç puanı kullanılır
       const me = guest ? { rating: DEFAULT_START, rd: 350 } : await ratingOf(userId, category)
       const { data, error } = await admin.rpc('match_seek', {

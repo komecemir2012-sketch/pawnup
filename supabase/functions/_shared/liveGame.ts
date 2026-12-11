@@ -24,6 +24,8 @@ export type Termination =
   | 'cancel'
   /** arkadaş meydan okumayı reddetti */
   | 'declined'
+  /** sırası gelen oyuncu oyunu bıraktı (sayfayı kapattı, bağlantısı koptu) */
+  | 'abandon'
 
 /** `games` tablosunun bu mantığın kullandığı sütunları */
 export interface GameRow {
@@ -44,6 +46,12 @@ export interface GameRow {
   result: GameResultStr | null
   termination: Termination | null
   ended_at: string | null
+  /**
+   * Oyuncunun en son "buradayım" dediği an (ISO; hamle ya da 20 sn'de bir `ping`). Migration 6'dan önce yoktur
+   * (`undefined`): o zaman terk kuralları devre dışı kalır, yalnızca süre/başlamama kuralları çalışır.
+   */
+  white_seen_at?: string | null
+  black_seen_at?: string | null
 }
 
 export type GameAction =
@@ -54,10 +62,39 @@ export type GameAction =
   | { type: 'declineDraw' }
   | { type: 'claimTimeout' }
   | { type: 'abort' }
+  /** rakip (sırası onda) uzun süredir yok: galibiyeti al */
+  | { type: 'claimAbandon' }
 
-export type ActionError = 'notPlayer' | 'notActive' | 'notYourTurn' | 'stale' | 'illegal' | 'noOffer' | 'notFlagged' | 'tooLate' | 'badAction'
+export type ActionError =
+  | 'notPlayer'
+  | 'notActive'
+  | 'notYourTurn'
+  | 'stale'
+  | 'illegal'
+  | 'noOffer'
+  | 'notFlagged'
+  | 'tooLate'
+  | 'badAction'
+  | 'notAbandoned'
 
-export type GamePatch = Partial<Pick<GameRow, 'status' | 'fen' | 'moves' | 'ply' | 'white_ms' | 'black_ms' | 'last_move_at' | 'draw_offer' | 'result' | 'termination' | 'ended_at'>>
+export type GamePatch = Partial<
+  Pick<
+    GameRow,
+    | 'status'
+    | 'fen'
+    | 'moves'
+    | 'ply'
+    | 'white_ms'
+    | 'black_ms'
+    | 'last_move_at'
+    | 'draw_offer'
+    | 'result'
+    | 'termination'
+    | 'ended_at'
+    | 'white_seen_at'
+    | 'black_seen_at'
+  >
+>
 
 export type ActionResult = { ok: true; patch: GamePatch } | { ok: false; error: ActionError }
 
@@ -192,9 +229,72 @@ export function applyAction(row: GameRow, action: GameAction, userId: string, no
     case 'abort':
       if (row.ply >= 2) return { ok: false, error: 'tooLate' }
       return { ok: true, patch: { status: 'aborted', termination: 'abort', draw_offer: null, ended_at: nowIso } }
+    case 'claimAbandon':
+      if (turn === me || !opponentGone(row, nowMs)) return { ok: false, error: 'notAbandoned' }
+      return { ok: true, patch: abandonPatch(chess, turn, nowIso, stopClock(row, turn, nowMs)) }
     default:
       return { ok: false, error: 'badAction' }
   }
+}
+
+// ---- terk / süre / başlamayan oyun (2026-12-11: sayfayı kapatan oyuncunun oyunu hiç bitmiyordu) ----
+
+/** İlk iki yarım hamle bu sürede oynanmazsa oyun iptal (chess.com'daki gibi, puansız) */
+export const NO_START_MS = 60_000
+/** Sırası gelen oyuncu bu kadar süredir görünmüyorsa rakibi galibiyeti alabilir */
+export const ABANDON_CLAIM_MS = 90_000
+/** Sırası gelen oyuncu bu kadar süredir görünmüyorsa oyun kendiliğinden biter (rakip de gittiyse bile) */
+export const ABANDON_AUTO_MS = 5 * 60_000
+/** Uygulama oyun ekranı açıkken bu aralıkla "buradayım" der */
+export const PING_EVERY_MS = 20_000
+
+const seenKey = (c: Color): 'white_seen_at' | 'black_seen_at' => (c === 'w' ? 'white_seen_at' : 'black_seen_at')
+
+/** Bu oyuncu en son ne zaman göründü (ms). Sütun yoksa (eski veritabanı) null: terk kuralı uygulanmaz. */
+export function lastSeenMs(row: GameRow, c: Color): number | null {
+  const v = row[seenKey(c)]
+  if (v === undefined) return null
+  const seen = v ? Date.parse(v) : 0
+  // hiç ping atmamış ama saati başlamışsa: en az saatinin başladığı an (sırası gelince ekranı açık sayılır)
+  const started = row.last_move_at ? Date.parse(row.last_move_at) : 0
+  return Math.max(seen, started)
+}
+
+/** Sırası gelen oyuncu (rakibim) en az `ms` süredir yok mu */
+export function opponentGone(row: GameRow, nowMs: number, ms: number = ABANDON_CLAIM_MS): boolean {
+  if (row.status !== 'active' || row.ply < 2) return false
+  const turn: Color = row.ply % 2 === 0 ? 'w' : 'b'
+  const seen = lastSeenMs(row, turn)
+  return seen !== null && nowMs - seen >= ms
+}
+
+function abandonPatch(chess: Chess, gone: Color, nowIso: string, extra: GamePatch = {}): GamePatch {
+  return canMate(chess, other(gone))
+    ? finish(winFor(other(gone)), 'abandon', nowIso, extra)
+    : finish('1/2-1/2', 'abandon', nowIso, extra)
+}
+
+/**
+ * Sunucunun kendi saatiyle kendiliğinden bitmesi gereken oyun (kimse bir şey yapmasa da): süre bitti,
+ * ilk hamleler 60 sn'de oynanmadı ya da sırası gelen oyuncu 5 dk'dır yok. Bitmesi gerekmiyorsa null.
+ */
+export function expirePatch(row: GameRow, nowMs: number): GamePatch | null {
+  if (row.status !== 'active' || !row.last_move_at) return null
+  const nowIso = new Date(nowMs).toISOString()
+  if (row.ply < 2 && nowMs - Date.parse(row.last_move_at) >= NO_START_MS) {
+    return { status: 'aborted', termination: 'abort', draw_offer: null, ended_at: nowIso }
+  }
+  const chess = replay(row.moves)
+  const turn = chess.turn() as Color
+  if (remainingMs(row, turn, turn, nowMs) <= 0) return timeoutPatch(chess, turn, nowIso)
+  if (opponentGone(row, nowMs, ABANDON_AUTO_MS)) return abandonPatch(chess, turn, nowIso, stopClock(row, turn, nowMs))
+  return null
+}
+
+/** Oyuncunun "buradayım" damgası (hamlede ve ping'de yazılır) */
+export function seenPatch(row: Pick<GameRow, 'white_id' | 'black_id'>, userId: string, nowMs: number): GamePatch | null {
+  const c = colorOf(row, userId)
+  return c ? { [seenKey(c)]: new Date(nowMs).toISOString() } : null
 }
 
 /** Oyun bitince sıradaki tarafın harcadığı süreyi saate yazar. */

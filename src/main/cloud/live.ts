@@ -14,13 +14,13 @@ import type {
   OnlineRating,
   RatingCategory
 } from '../../shared/cloud'
-import type { GameAction } from '../../shared/liveGame'
+import { expirePatch, type GameAction } from '../../shared/liveGame'
 import { chatOpen, cleanChat, REPORT_NOTE_MAX, REPORT_REASONS, type ReportReason } from '../../shared/community'
 
 export const LIVE_FUNCTION = 'live-game'
 
 const GAME_COLS =
-  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta, chat, rematch_offer, rematch_id, challenged_id'
+  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta, chat, rematch_offer, rematch_id, challenged_id, white_seen_at, black_seen_at'
 import { DEFAULT_START, GLICKO, seedRating } from '../../../supabase/functions/_shared/glicko1'
 
 const CATEGORIES: readonly RatingCategory[] = ['bullet', 'blitz', 'rapid']
@@ -81,6 +81,19 @@ export function createLiveService(
     }
   }
 
+  /**
+   * Süresi bitmiş / bırakılmış oyunları sunucuya bitirt (herkes tetikleyebilir; sunucu kendi saatine bakar).
+   * En çok 15 sn'de bir; hata sessizce yutulur (eski sunucu `sweep` bilmiyorsa da zarar yok).
+   */
+  let lastSweep = 0
+  async function sweep(): Promise<void> {
+    if (Date.now() - lastSweep < 15_000) return
+    lastSweep = Date.now()
+    await call<{ ended: number }>({ op: 'sweep' }).catch(() => undefined)
+  }
+  /** Sunucu saatine göre bitmesi gereken oyun mu (izle listesinde gösterilmez, açılınca temizletilir) */
+  const expired = (g: Row): boolean => expirePatch(g, Date.now() - skew) !== null
+
   const noteServerTime = (serverNow: unknown): void => {
     if (typeof serverNow === 'number' && Number.isFinite(serverNow)) skew = Date.now() - serverNow
   }
@@ -135,6 +148,12 @@ export function createLiveService(
       const { data, error } = await client.from('games').select(GAME_COLS).eq('id', gameId).maybeSingle()
       if (error) return { ok: false, error: /fetch/i.test(error.message) ? 'network' : 'gameError' }
       if (!data) return { ok: false, error: 'notFound' }
+      // süresi bitmiş ama kimse bitirmemiş oyun (oyuncular sayfayı kapattı): bitirt ve güncelini oku
+      if (expired(data as Row) && Date.now() - lastSweep >= 15_000) {
+        await sweep()
+        const again = await client.from('games').select(GAME_COLS).eq('id', gameId).maybeSingle()
+        if (again.data) return { ok: true, value: await decorate(again.data as Row) }
+      }
       return { ok: true, value: await decorate(data as Row) }
     } catch {
       return { ok: false, error: 'network' }
@@ -145,7 +164,7 @@ export function createLiveService(
   function deliver(g: LiveGame): void {
     const w = watched.get(g.id)
     if (w) {
-      const key = `${g.ply}|${g.status}|${g.draw_offer ?? ''}|${g.white_id ?? ''}|${g.black_id ?? ''}|${g.chat?.length ?? 0}|${g.rematch_offer ?? ''}|${g.rematch_id ?? ''}`
+      const key = `${g.ply}|${g.status}|${g.draw_offer ?? ''}|${g.white_id ?? ''}|${g.black_id ?? ''}|${g.chat?.length ?? 0}|${g.rematch_offer ?? ''}|${g.rematch_id ?? ''}|${g.white_seen_at ?? ''}|${g.black_seen_at ?? ''}`
       if (w.lastKey === key) return
       w.lastKey = key
     }
@@ -254,6 +273,7 @@ export function createLiveService(
         const { data: s } = await client.auth.getSession()
         const uid = s.session?.user.id
         if (!uid) return { ok: false, error: 'notSignedIn' }
+        await sweep()
         const { data, error } = await client
           .from('games')
           .select(GAME_COLS)
@@ -315,6 +335,7 @@ export function createLiveService(
 
     async liveGames(): Promise<CloudResult<LiveGame[]>> {
       try {
+        await sweep()
         const { data, error } = await client
           .from('games')
           .select(GAME_COLS)
@@ -322,7 +343,8 @@ export function createLiveService(
           .order('created_at', { ascending: false })
           .limit(40)
         if (error) return { ok: false, error: 'network' }
-        return { ok: true, value: await Promise.all((data as Row[]).map(decorate)) }
+        // sunucu henüz bitirmediyse bile süresi bitmiş / bırakılmış oyunlar "canlı" listesinde görünmez
+        return { ok: true, value: await Promise.all((data as Row[]).filter((g) => !expired(g)).map(decorate)) }
       } catch {
         return { ok: false, error: 'network' }
       }
@@ -334,6 +356,7 @@ export function createLiveService(
       call<{ gameId: string; code: string }>({ op: 'challenge', friendId: String(friendId), tc: String(tc), color: color as LiveColorChoice }),
     acceptChallenge: (gameId: unknown) => call<{ gameId: string }>({ op: 'join', gameId: String(gameId) }),
     declineChallenge: (gameId: unknown) => call<void>({ op: 'declineChallenge', gameId: String(gameId) }),
+    ping: (gameId: unknown) => call<void>({ op: 'ping', gameId: String(gameId) }),
 
     async incoming(): Promise<CloudResult<LiveGame[]>> {
       try {
@@ -432,8 +455,15 @@ export function createLiveService(
             emitViewers({ gameId: id, count: keys.filter((k) => !w.players.includes(k)).length })
           })
           .subscribe((status) => {
+            const was = w.live
             w.live = status === 'SUBSCRIBED'
             if (w.live) void ch.track({ at: Date.now() }).catch(() => undefined)
+            // Kanal koptu ya da yeniden bağlandı (telefon uyudu, ağ değişti): kaçan hamleler için hemen bir kez sor,
+            // sonra kanal kopuk kaldıkça sık yokla (yavaş yoklamanın 15 sn beklemesine kalmasın)
+            if (was !== w.live && watched.get(id) === w) {
+              void fetchGame(id).then((r) => r.ok && deliver(r.value))
+              schedulePoll(id)
+            }
           })
       } catch {
         w.channel = null

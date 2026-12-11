@@ -140,6 +140,7 @@ export function createWebCloud(getProfile: () => { id: string; guest: boolean } 
       challenge: (friendId, tc, color) => live((l) => l.challenge(friendId, tc, color)),
       acceptChallenge: (gameId) => live((l) => l.acceptChallenge(gameId)),
       declineChallenge: (gameId) => live((l) => l.declineChallenge(gameId)),
+      ping: (gameId) => live((l) => l.ping(gameId)),
       incoming: () => live((l) => l.incoming()),
       friends: () => live((l) => l.friends()),
       friendRequest: (name) => live((l) => l.friendRequest(name)),

@@ -180,6 +180,7 @@ export function registerCloudIpc(getProfile: () => ProfileRef | null, offline: b
   ipcMain.handle('cloud:live:challenge', (_e, friendId: unknown, tc: unknown, color: unknown) => liveCall((l) => l.challenge(friendId, tc, color)))
   ipcMain.handle('cloud:live:acceptChallenge', (_e, id: unknown) => liveCall((l) => l.acceptChallenge(id)))
   ipcMain.handle('cloud:live:declineChallenge', (_e, id: unknown) => liveCall((l) => l.declineChallenge(id)))
+  ipcMain.handle('cloud:live:ping', (_e, id: unknown) => liveCall((l) => l.ping(id)))
   ipcMain.handle('cloud:live:incoming', () => liveCall((l) => l.incoming()))
   ipcMain.handle('cloud:live:friends', () => liveCall((l) => l.friends()))
   ipcMain.handle('cloud:live:friendRequest', (_e, name: unknown) => liveCall((l) => l.friendRequest(name)))
