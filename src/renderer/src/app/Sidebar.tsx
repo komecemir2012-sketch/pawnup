@@ -152,8 +152,9 @@ const TABS: readonly { to: string; icon: IconName; label: TKey; id: string }[] =
 
 function TabBar({ open, onMore }: { open: boolean; onMore: () => void }): React.JSX.Element {
   const t = useT()
-  // Arkadaşlar menü çekmecesinde; bekleyen istek varsa "Menü" sekmesinde nokta görünür
+  // Bekleyen istek varsa Arkadaşlar sekmesinde (yoksa, Arkadaşlar çekmecedeyse "Menü"de) nokta görünür
   const requests = useFriendRequests((s) => s.incoming.length)
+  const friendsTab = TABS.some((tab) => tab.to === '/online/friends')
   return (
     <div className="tabbar" role="navigation">
       {TABS.map((tab) => (
@@ -164,7 +165,10 @@ function TabBar({ open, onMore }: { open: boolean; onMore: () => void }): React.
           className={({ isActive }) => `tab ${isActive && !open ? 'active' : ''}`}
           data-testid={`tab-${tab.id}`}
         >
-          <Icon name={tab.icon} size={24} />
+          <span className="tab-icon">
+            <Icon name={tab.icon} size={24} />
+            {tab.to === '/online/friends' && requests > 0 && <span className="tab-dot" data-testid="tab-friends-dot" />}
+          </span>
           <span>{t(tab.label)}</span>
         </NavLink>
       ))}
@@ -183,7 +187,7 @@ function TabBar({ open, onMore }: { open: boolean; onMore: () => void }): React.
       <button className={`tab ${open ? 'active' : ''}`} onClick={onMore} aria-expanded={open} data-testid="tab-more">
         <span className="tab-icon">
           <Icon name={open ? 'close' : 'menu'} size={24} />
-          {requests > 0 && !open && <span className="tab-dot" data-testid="tab-more-dot" />}
+          {requests > 0 && !open && !friendsTab && <span className="tab-dot" data-testid="tab-more-dot" />}
         </span>
         <span>{t('nav.menu')}</span>
       </button>
