@@ -1311,3 +1311,55 @@ a.btn {
     white-space: normal;
   }
 }
+
+/* Gelen arkadaşlık istekleri: menü rozeti, telefon "Menü" noktası, Oyna şeridi (2026-12-12) */
+.nav-count {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+h2 .nav-count {
+  display: inline-block;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.tab-icon {
+  position: relative;
+  display: inline-flex;
+}
+.nav-toggle {
+  position: relative;
+}
+.tab-dot {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--panel);
+}
+.friend-requests-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.friend-requests-banner p {
+  margin: 0;
+  font-weight: 600;
+}
+.card.friends-incoming {
+  border-color: var(--accent);
+}

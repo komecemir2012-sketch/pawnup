@@ -6,6 +6,7 @@ import { useLang, useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
 import { ConfirmDialog } from '@/components/Modal'
 import { toast } from '@/store/toast'
+import { useFriendRequests } from '@/store/friendRequests'
 import { RatingsRow, useDisplayName } from './parts'
 import { HAS_PROFILES } from '@/lib/platform'
 import { InstallPrompt } from '@/features/web/InstallPrompt'
@@ -88,8 +89,17 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
       .cloud.live.profile()
       .then((r) => r.ok && setProfile(r.value))
   }, [])
+  const requests = useFriendRequests((s) => s.incoming.length)
   return (
     <>
+      {!guest && requests > 0 && (
+        <section className="card friend-requests-banner" role="status" data-testid="online-friend-requests">
+          <p className="grow">{t('friends.requestsBanner', { n: requests })}</p>
+          <Link className="btn primary" to="/online/friends" data-testid="online-friend-requests-open">
+            {t('friends.requestsOpen')}
+          </Link>
+        </section>
+      )}
       <section className="card" data-testid="online-account">
         <p className="muted small">{t(guest ? 'online.guestPlaying' : 'online.signedInAs')}</p>
         <h2 data-testid="online-username">{show(status.user.username)}</h2>
