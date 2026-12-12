@@ -53,6 +53,10 @@ export const trGrowth = {
   'friends.guestBody': 'Misafir olarak arkadaş ekleyemezsin. Ücretsiz bir PawnUp hesabı aç, arkadaşlarını ekle ve onlara meydan oku.',
   'friends.isFriend': 'Arkadaşın',
   'friends.pending': 'İstek gönderildi',
+  'friends.newRequest': '{name} sana arkadaşlık isteği gönderdi. Arkadaşlar sayfasından kabul edebilirsin.',
+  'friends.requestsBanner': '{n} arkadaşlık isteği seni bekliyor.',
+  'friends.requestsOpen': 'Gör ve kabul et',
+  'friends.incomingHint': 'Bu oyuncular seni arkadaş olarak eklemek istiyor.',
 
   'challenge.title': '{name} adlı arkadaşına meydan oku',
   'challenge.send': 'Meydan oku',
@@ -142,6 +146,10 @@ export const enGrowth: Record<GrowthKey, string> = {
   'friends.guestBody': 'Guests cannot add friends. Create a free PawnUp account to add friends and challenge them.',
   'friends.isFriend': 'Your friend',
   'friends.pending': 'Request sent',
+  'friends.newRequest': '{name} sent you a friend request. You can accept it on the Friends page.',
+  'friends.requestsBanner': '{n} friend request(s) waiting for you.',
+  'friends.requestsOpen': 'View and accept',
+  'friends.incomingHint': 'These players want to add you as a friend.',
 
   'challenge.title': 'Challenge your friend {name}',
   'challenge.send': 'Challenge',
@@ -229,6 +237,10 @@ export const deGrowth: Record<GrowthKey, string> = {
   'friends.guestBody': 'Als Gast kannst du keine Freunde hinzufügen. Erstelle ein kostenloses PawnUp-Konto, füge Freunde hinzu und fordere sie heraus.',
   'friends.isFriend': 'Dein Freund',
   'friends.pending': 'Anfrage gesendet',
+  'friends.newRequest': '{name} hat dir eine Freundschaftsanfrage geschickt. Du kannst sie auf der Seite Freunde annehmen.',
+  'friends.requestsBanner': '{n} Freundschaftsanfrage(n) warten auf dich.',
+  'friends.requestsOpen': 'Ansehen und annehmen',
+  'friends.incomingHint': 'Diese Spieler möchten dich als Freund hinzufügen.',
 
   'challenge.title': 'Fordere deinen Freund {name} heraus',
   'challenge.send': 'Herausfordern',

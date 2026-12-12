@@ -57,7 +57,7 @@ import { PlayerScreen } from '@/features/online/PlayerScreen'
 import { WatchScreen } from '@/features/online/WatchScreen'
 import { FriendsScreen } from '@/features/online/FriendsScreen'
 import { LeaderboardScreen } from '@/features/online/LeaderboardScreen'
-import { ChallengeInbox } from '@/features/online/social'
+import { ChallengeInbox, FriendRequestWatcher } from '@/features/online/social'
 import { useAccount } from '@/store/account'
 import { useProfile } from '@/store/profile'
 import { useSettings } from '@/store/settings'
@@ -227,6 +227,7 @@ function MainApp(): React.JSX.Element {
           </WebGate>
         </main>
         <ChallengeInbox />
+        <FriendRequestWatcher />
         <Toasts />
         <UpdateBanner />
       </div>
