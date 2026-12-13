@@ -187,4 +187,6 @@ export function registerCloudIpc(getProfile: () => ProfileRef | null, offline: b
   ipcMain.handle('cloud:live:friendRespond', (_e, id: unknown, accept: unknown) => liveCall((l) => l.friendRespond(id, accept)))
   ipcMain.handle('cloud:live:friendRemove', (_e, id: unknown) => liveCall((l) => l.friendRemove(id)))
   ipcMain.handle('cloud:live:leaderboard', (_e, cat: unknown, period: unknown) => liveCall((l) => l.leaderboard(cat, period)))
+  ipcMain.handle('cloud:live:league', () => liveCall((l) => l.league()))
+  ipcMain.handle('cloud:live:setProfileStyle', (_e, color: unknown, flair: unknown) => liveCall((l) => l.setProfileStyle(color, flair)))
 }

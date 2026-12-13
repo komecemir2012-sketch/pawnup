@@ -6,6 +6,8 @@ import { ChallengeDialog } from './social'
 import { useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
 import { deltaText, RatingsRow, tcLabel, useDisplayName } from './parts'
+import { UserAvatar } from '@/components/BotAvatar'
+import { FlairBadge, OnlineRatingHistory, ProfileStyleDialog } from './profileExtras'
 
 /** Çevrimiçi oyuncu profili: üç kategoride puan ve son biten oyunlar. */
 export function PlayerScreen(): React.JSX.Element {
@@ -15,6 +17,13 @@ export function PlayerScreen(): React.JSX.Element {
   const { id = '' } = useParams()
   const [p, setP] = useState<OnlineProfile | null>(null)
   const [error, setError] = useState<CloudError | null>(null)
+  const [meId, setMeId] = useState<string | null>(null)
+  const [editStyle, setEditStyle] = useState(false)
+  useEffect(() => {
+    void api()
+      .cloud.status()
+      .then((st) => setMeId(st.state === 'signedIn' && !st.user.guest ? st.user.id : null))
+  }, [])
   useEffect(() => {
     setP(null)
     void api()
@@ -27,12 +36,21 @@ export function PlayerScreen(): React.JSX.Element {
   return (
     <div className="page" data-testid="player-screen">
       <header className="page-head">
-        <div>
-          <p className="muted small">{t('player.title')}</p>
-          <h1 data-testid="player-name">{show(p.username)}</h1>
-          <p className="muted small">{t('player.joined', { date: new Date(p.createdAt).toLocaleDateString() })}</p>
+        <div className="player-head">
+          <UserAvatar name={show(p.username)} color={p.avatarColor} size={56} />
+          <div>
+            <p className="muted small">{t('player.title')}</p>
+            <h1 data-testid="player-name">{show(p.username)}</h1>
+            <FlairBadge flair={p.flair} />
+            <p className="muted small">{t('player.joined', { date: new Date(p.createdAt).toLocaleDateString() })}</p>
+          </div>
         </div>
         <div className="form-actions">
+          {meId === p.id && !p.guest && (
+            <button className="btn" onClick={() => setEditStyle(true)} data-testid="player-edit-style">
+              {t('ret.style.edit')}
+            </button>
+          )}
           {!p.guest && <FriendAction player={p} />}
           <Link className="btn" to="/online">
             {t('live.back')}
@@ -42,6 +60,14 @@ export function PlayerScreen(): React.JSX.Element {
       <section className="card">
         {p.guest ? <p className="muted" data-testid="player-guest">{t('player.guest')}</p> : <RatingsRow ratings={p.ratings} testId="player-ratings" />}
       </section>
+      {!p.guest && <OnlineRatingHistory key={p.id} profile={p} />}
+      {editStyle && (
+        <ProfileStyleDialog
+          profile={p}
+          onClose={() => setEditStyle(false)}
+          onSaved={(avatarColor, flair) => setP({ ...p, avatarColor, flair })}
+        />
+      )}
       <section className="card">
         <h2>{t('player.recent')}</h2>
         {p.recent.length === 0 ? (

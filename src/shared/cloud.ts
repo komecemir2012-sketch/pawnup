@@ -76,6 +76,9 @@ export type CloudResult<T = void> = { ok: true; value: T } | { ok: false; error:
 export interface LivePlayer {
   id: string
   username: string
+  /** profil görünümü (hazır seçenekler; `@shared/profileStyle`) */
+  avatarColor?: string | null
+  flair?: string | null
 }
 
 /** Uygulamanın gördüğü canlı oyun: `games` satırı + oyuncu adları + sunucu saatine göre düzeltme. */
@@ -123,6 +126,17 @@ export interface OnlineProfile {
   guest?: boolean
   ratings: Record<RatingCategory, OnlineRating>
   recent: LiveGame[]
+  /** profil görünümü */
+  avatarColor?: string | null
+  flair?: string | null
+  /** puan geçmişi: dereceli oyunların bitişindeki puan (eskiden yeniye) */
+  history?: Record<RatingCategory, RatingHistoryPoint[]>
+}
+
+export interface RatingHistoryPoint {
+  /** oyunun bitiş anı (ms) */
+  t: number
+  rating: number
 }
 
 /** Arkadaş listesindeki kişi */
@@ -131,6 +145,12 @@ export interface Friend {
   username: string
   /** şu anda PawnUp açık mı (Realtime Presence) */
   online: boolean
+  /** oynadığı canlı oyun (Presence; izlenebilir) */
+  gameId?: string | null
+  /** en son görülme (ms); yalnızca arkadaşlar görür */
+  lastSeen?: number | null
+  avatarColor?: string | null
+  flair?: string | null
 }
 
 export interface FriendsState {
@@ -154,6 +174,31 @@ export interface LeaderRow {
   games: number
   /** son 7 günde puan kazancı */
   gain: number
+}
+
+/** Haftalık ligde bir satır (`league_standings`) */
+export interface LeagueRow {
+  rank: number
+  userId: string
+  username: string
+  points: number
+  wins: number
+  draws: number
+  losses: number
+  games: number
+  me: boolean
+}
+
+export interface LeagueState {
+  /** haftanın ilk günü (YYYY-MM-DD) */
+  week: string
+  /** 0..5 (`LEAGUE_TIERS`) */
+  tier: number
+  group: number
+  endsAt: number
+  rows: LeagueRow[]
+  /** geçen haftanın sonucum (varsa) */
+  last: { week: string; tier: number; rank: number; points: number; nextTier: number } | null
 }
 
 export interface LiveApi {
@@ -196,6 +241,10 @@ export interface LiveApi {
   friendRemove(userId: string): Promise<CloudResult>
   /** Liderlik tablosu (ilk 50 + listede değilsem kendi sıram) */
   leaderboard(category: RatingCategory, period: LeaderboardPeriod): Promise<CloudResult<LeaderRow[]>>
+  /** Haftalık lig grubum (ilk açılışta lige katılır); misafirde `guest` hatası */
+  league(): Promise<CloudResult<LeagueState>>
+  /** Profil görünümünü değiştir (hazır renk + unvan; null = varsayılan) */
+  setProfileStyle(avatarColor: string | null, flair: string | null): Promise<CloudResult>
   /** Hazır sohbet mesajı gönder (yalnızca oyuncular; serbest yazı yok) */
   chat(gameId: string, msg: QuickChatId): Promise<CloudResult<LiveGame>>
   /** Rakibi bildir; oyun başına bir kez */

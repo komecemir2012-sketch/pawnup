@@ -147,6 +147,8 @@ export function createWebCloud(getProfile: () => { id: string; guest: boolean } 
       friendRespond: (userId, accept) => live((l) => l.friendRespond(userId, accept)),
       friendRemove: (userId) => live((l) => l.friendRemove(userId)),
       leaderboard: (category, period) => live((l) => l.leaderboard(category, period)),
+      league: () => live((l) => l.league()),
+      setProfileStyle: (color, flair) => live((l) => l.setProfileStyle(color, flair)),
       onViewers: (cb) => {
         viewerListeners.add(cb)
         return () => viewerListeners.delete(cb)

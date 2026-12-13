@@ -39,6 +39,22 @@
   --sq-light: #eef4f8;
   --sq-dark: #9bb7cc;
 }
+.board-theme-sand {
+  --sq-light: #f3ead2;
+  --sq-dark: #c7a874;
+}
+.board-theme-mint {
+  --sq-light: #e8f4ee;
+  --sq-dark: #6aa892;
+}
+.board-theme-midnight {
+  --sq-light: #a7b0c6;
+  --sq-dark: #47506e;
+}
+.board-theme-coral {
+  --sq-light: #fbe9e1;
+  --sq-dark: #e08c76;
+}
 
 .board-root {
   position: relative;

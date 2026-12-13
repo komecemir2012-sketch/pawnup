@@ -1,0 +1,197 @@
+/* 1.4.0 — günlük görevler, lig, profil görünümü, arkadaş durumu (2026-12-13) */
+
+/* Günlük görevler */
+.quests-card {
+  margin-bottom: 16px;
+}
+.quests-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.quests-head h2 {
+  margin: 2px 0 0;
+}
+.quests-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.quest-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.quest {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.quest:first-child {
+  border-top: 0;
+}
+.quest .q-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-text, var(--accent));
+  flex-shrink: 0;
+}
+.quest.done .q-icon {
+  background: var(--success);
+  color: #fff;
+}
+.quest-name {
+  display: block;
+  font-weight: 600;
+}
+.quest.done .quest-name {
+  color: var(--text-faint);
+  text-decoration: line-through;
+}
+.quest-bar {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.quest-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+.quest.done .quest-bar > span {
+  background: var(--success);
+}
+.quest-count {
+  min-width: 36px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Profil görünümü */
+.player-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.player-head h1 {
+  margin: 0;
+}
+.flair-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text, var(--accent));
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.style-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.color-grid,
+.flair-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.color-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  outline-offset: 2px;
+}
+.color-dot.none {
+  background: #4b4847;
+}
+.color-dot.selected {
+  border-color: var(--panel);
+  outline: 2px solid var(--accent);
+}
+
+/* Arkadaş oyunda */
+.presence-dot.playing {
+  background: var(--accent);
+}
+.presence-text.playing {
+  color: var(--accent-text, var(--accent));
+  font-weight: 600;
+}
+
+/* Haftalık lig: kademe renkleri özgün (PawnUp moru üstüne metal tonları) */
+.league-hero {
+  position: relative;
+  border-left: 6px solid var(--tier-color, var(--accent));
+}
+.league-hero h2 {
+  margin: 4px 0;
+  color: var(--tier-color, var(--accent));
+}
+.tier-bronze {
+  --tier-color: #b06b3a;
+}
+.tier-silver {
+  --tier-color: #8a94a6;
+}
+.tier-gold {
+  --tier-color: #c8961e;
+}
+.tier-platinum {
+  --tier-color: #3d9ca8;
+}
+.tier-diamond {
+  --tier-color: #5b7cf0;
+}
+.tier-champion {
+  --tier-color: #8b3fd9;
+}
+.league-tiers {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.league-pip {
+  width: 22px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border);
+}
+.league-pip.passed,
+.league-pip.current {
+  background: var(--tier-color);
+}
+.league-pip.current {
+  width: 36px;
+}
+.league-table tr.zone-up td:first-child {
+  color: var(--success);
+  font-weight: 700;
+}
+.league-table tr.zone-down td:first-child {
+  color: var(--danger);
+  font-weight: 700;
+}
+.league-table .lb-rank {
+  white-space: nowrap;
+}

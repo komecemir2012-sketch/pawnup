@@ -73,6 +73,7 @@ const VisionScreen = lazyNamed(() => import('@/features/tools/VisionScreen'), 'V
 const ProfileScreen = lazyNamed(() => import('@/features/profile/ProfileScreen'), 'ProfileScreen')
 const PlayerScreen = lazyNamed(() => import('@/features/online/PlayerScreen'), 'PlayerScreen')
 const WatchScreen = lazyNamed(() => import('@/features/online/WatchScreen'), 'WatchScreen')
+const LeaguesScreen = lazyNamed(() => import('@/features/online/LeaguesScreen'), 'LeaguesScreen')
 const LeaderboardScreen = lazyNamed(() => import('@/features/online/LeaderboardScreen'), 'LeaderboardScreen')
 
 /** Kabuk: önce profil durumu; profil yoksa giriş ekranı, varsa uygulama. */
@@ -207,6 +208,7 @@ function MainApp(): React.JSX.Element {
             <Route path="/online/player/:id" element={<PlayerScreen />} />
             <Route path="/online/friends" element={<FriendsScreen />} />
             <Route path="/online/leaderboard" element={<LeaderboardScreen />} />
+            <Route path="/online/leagues" element={<LeaguesScreen />} />
             <Route path="/puzzles" element={<PuzzlesHub />} />
             <Route path="/puzzles/rated" element={<TrainScreen />} />
             <Route path="/puzzles/train" element={<TrainScreen />} />
