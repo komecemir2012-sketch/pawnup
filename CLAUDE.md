@@ -73,6 +73,17 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   oturumu `/puzzles/train?theme=&session=N&lesson=` (TrainScreen ilerleme + bitiş paneli). Ders sonu köprüsü `LESSON_PUZZLE_THEME`
   (her ders için tanımlı olmalı, test). Açılış tuzakları: kurs grubu `traps` (`courses/traps.ts`), `tests/trapsEngine.test.ts`
   rakibin `?` hatasından sonra öğrencinin hamlelerini Stockfish ile denetler.
+- 1.4.0 oyuncu tutma (2026-12-13): **Günlük görevler** `src/shared/quests.ts` (saf, `tests/quests.test.ts`): her gün bulmaca/oyun/çalışma
+  yuvasından birer görev, tarihten FNV ile kararlı seçim; ilerleme `StatsRaw.days` + o günün bot oyunlarından (kv gerekmez, geçmiş günler de
+  hesaplanır → `questSummary` tam gün/seri). Ana sayfa `QuestsCard`; rozetler `quests-1/7/streak-5` vb. (`insights.ts` BADGES, EN/DE `misc.ts`).
+  **Puan grafiği** çevrimiçi profilde: bitmiş dereceli oyunlardan türetilir (`white_rating` = oyun başı, `+ white_delta`), göç yok; grafik `RatingChart`.
+  **Haftalık lig** `supabase/functions/_shared/leagues.ts` (`@shared/leagues`) + migration `20261213000103_leagues.sql` (aynı kurallar SQL'de
+  `league_rollover`; değişirse ikisi birlikte; pg_cron Pazar 21:05 UTC, ayrıca `league_standings` kapanmamış eski haftayı kendisi kapatır).
+  **Arkadaş durumu**: lobi Presence yükü `{ at, game }` (oynadığım aktif oyun, `decorate` içinde izlenir) + `presence_seen` tablosu (yalnızca
+  `friends_seen()` ile arkadaşlara; `touch_seen()` en çok dakikada bir). **Profil görünümü** `_shared/profileStyle.ts`: hazır avatar rengi + unvan,
+  serbest metin yok; SQL check kısıtlarıyla aynı liste (`tests/profileStyle.test.ts`); sunucuda sütun yoksa istemci eski sorguya düşer.
+  Yeni tahta renkleri `sand/mint/midnight/coral`. Metinler `i18n/parts/retention.ts`, stiller `styles/retention.css`. E2E: `e2e/retention.spec.ts`
+  (web + sahte Supabase), `e2e/quests.spec.ts` (masaüstü).
 - Bulmacada `theme` modu derecelidir (puan geçmişine yazar); testte buna dikkat.
 - Görünüm (Faz 4, 2026-12-09): ana renk mor `#6D28D9` (`styles/pro.css` değişkenleri; koyu temada metin için `--accent-text`,
   doğru/kazanç anlamı için `--success` yeşil), yazı tipi Inter (`@fontsource-variable/inter`, OFL, pakete gömülü).

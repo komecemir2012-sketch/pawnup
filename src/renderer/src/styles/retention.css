@@ -192,3 +192,6 @@
   color: var(--danger);
   font-weight: 700;
 }
+.league-table .lb-rank {
+  white-space: nowrap;
+}

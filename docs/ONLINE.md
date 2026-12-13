@@ -104,6 +104,25 @@ Bkz. `supabase/README.md`.
   açınca giriş ekranı yerine izleyici kipi + üstte "Sen de ücretsiz oyna" şeridi (`WebAuthGate`). Okuma anonim anahtarla (RLS izin veriyor).
 - Testler: kurallar `tests/social.test.ts`; tarayıcıda uçtan uca `e2e/social.spec.ts` (sahte Supabase `e2e/fakeSupabase.ts`).
 
+## Lig, puan geçmişi, arkadaş durumu, profil görünümü (1.4.0, 2026-12-13)
+
+- **Puan geçmişi** (profil grafiği): ek tablo yok. Biten dereceli oyunun satırı başlangıç puanını (`white_rating`) ve değişimi
+  (`white_delta`) tutar; uygulama oyuncunun son 500 dereceli oyunundan tür başına seriyi çıkarır (`ratingHistory`, `src/main/cloud/live.ts`).
+- **Haftalık lig** (migration `20261213000103_leagues.sql`): `league_members(week, user_id, tier 0..5, grp, joined_at, points, wins,
+  final_rank, next_tier)`. Hafta Pazartesi 00:00 Europe/Istanbul. Oyuncu lig ekranını ilk açışında `league_standings()` ile o haftaya katılır
+  (kademe = son haftanın `next_tier`'ı, yoksa Bronz) ve kademesindeki 30'dan az kişilik ilk gruba girer (danışma kilidi). Puan canlı hesaplanır
+  (`league_points`: dereceli bitmiş oyunlar, G 3 / B 1). `league_rollover()` biten haftaları kapatır: sıralar, ilk `min(5, max(1, n/3))`
+  (puanı > 0) çıkar, son (`n < 6` ise 0, değilse `min(5, n/3)`) iner; 12 haftadan eski kayıtları siler. pg_cron işi
+  `pawnup-league-rollover` (Pazar 21:05 UTC); cron çalışmasa da `league_standings` kapanmamış haftayı görünce kapatır.
+  Kurallar ayrıca `supabase/functions/_shared/leagues.ts` (ekrandaki bölgeler, testler). Misafir lige giremez. `league_last_result()`.
+- **Arkadaş durumu:** lobi Presence yükü `{ at, game }`; `game` = oynadığım aktif oyun (arkadaş listesinde "Oyunda" + İzle).
+  "Son görülme" herkese açık `profiles`'a konmaz: `presence_seen` (RLS açık, politika yok) + `touch_seen()` (en çok 30 sn'de bir yazar) +
+  `friends_seen()` (yalnızca kabul edilmiş arkadaşların zamanları).
+- **Profil görünümü** (migration `20261213000102_profile_style_presence.sql`): `profiles.avatar_color`, `profiles.flair` yalnızca hazır listeden
+  (check kısıtı; liste `supabase/functions/_shared/profileStyle.ts`), sütun izni `grant update (avatar_color, flair)`; mevcut "kendi profilini
+  güncelle" politikası satırı sınırlar. Serbest metin yok → denetim gerekmez.
+- `live-game` fonksiyonu değişmedi.
+
 ## Hesap silme
 
 - Çevrimiçi ekranında "Hesabı sil" (onaylı). `live-game` `op: deleteAccount`: süren oyunlar terk/iptal sayılır, sonra
