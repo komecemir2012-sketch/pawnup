@@ -34,7 +34,7 @@ function seed(f: FakeSupabase): void {
   f.users.find((u) => u.id === 'deniz')!.seenAt = Date.now() - 5 * 60_000
   // emir_k'nin puan geçmişi: son saatlerde biten 4 dereceli oyun (+8, +7, −6, +9); bir de Deniz–Mert berabere
   let r = 1200
-  const plays: [string, string, string, number][] = [
+  const plays: [string, string, '1-0' | '0-1', number][] = [
     ['emir_k', 'kaanx', '1-0', 8], ['zeynep', 'emir_k', '0-1', 7], ['emir_k', 'mert', '0-1', -6], ['deniz', 'emir_k', '0-1', 9]
   ]
   plays.forEach(([w, b, result, d], i) => {
