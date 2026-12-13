@@ -8,6 +8,7 @@ import { enReview } from './parts/review'
 import { enOnline } from './parts/online'
 import { enCoach } from './parts/coach'
 import { enGrowth } from './parts/growth'
+import { enStability } from './parts/stability'
 import type { TKey } from './tr'
 
 // İngilizce sözlük: tr.ts'nin bütün anahtarlarını içermek zorundadır (tip ve test denetler).
@@ -302,5 +303,6 @@ export const en: Record<TKey, string> = {
   ...enDrills,
   ...enCoach,
   ...enCommunity,
-  ...enGrowth
+  ...enGrowth,
+  ...enStability
 }

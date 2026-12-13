@@ -100,7 +100,7 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
           </Link>
         </section>
       )}
-      <section className="card" data-testid="online-account">
+      <section className={`card ${guest ? 'guest-account' : ''}`} data-testid="online-account">
         <p className="muted small">{t(guest ? 'online.guestPlaying' : 'online.signedInAs')}</p>
         <h2 data-testid="online-username">{show(status.user.username)}</h2>
         {guest ? <p className="muted" data-testid="online-guest-note">{t('online.guestNote')}</p> : <p className="muted">{status.user.email}</p>}
@@ -112,10 +112,10 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
               {t('online.myProfile')}
             </Link>
           )}
-          <Link className="btn" to="/online/watch" data-testid="online-watch-link">
+          <Link className="btn guest-extra" to="/online/watch" data-testid="online-watch-link">
             {t('watch.title')}
           </Link>
-          <Link className="btn" to="/online/leaderboard" data-testid="online-leaderboard-link">
+          <Link className="btn guest-extra" to="/online/leaderboard" data-testid="online-leaderboard-link">
             {t('nav.leaderboard')}
           </Link>
           {!guest && (

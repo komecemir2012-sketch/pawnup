@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect, useRef, type ComponentType } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppOnly } from '@/features/web/AppOnly'
 import { ReviewTaster } from '@/features/web/taster'
@@ -9,60 +9,71 @@ import { Toasts } from '@/components/Toasts'
 import { RouteErrorBoundary } from '@/components/ErrorBoundary'
 import { UpdateBanner } from '@/components/UpdateBanner'
 import { disposeEngines } from '@/engine/engines'
-import { EndgameScreen } from '@/features/endgames/EndgameScreen'
-import { EndgamesHub } from '@/features/endgames/EndgamesHub'
 import { HomeScreen } from '@/features/home/HomeScreen'
 import { PlayScreen } from '@/features/play/PlayScreen'
-import { AnalysisScreen } from '@/features/analysis/AnalysisScreen'
-import { ReportScreen as WeaknessReportScreen } from '@/features/insights/ReportScreen'
-import { InsightsScreen } from '@/features/insights/InsightsScreen'
-import { LessonScreen } from '@/features/lessons/LessonScreen'
-import { LessonsHub } from '@/features/lessons/LessonsHub'
-import { LibraryScreen } from '@/features/library/LibraryScreen'
-import { ExplorerScreen } from '@/features/openings/ExplorerScreen'
-import { OpeningsHub } from '@/features/openings/OpeningsHub'
-import { RepertoireScreen } from '@/features/openings/RepertoireScreen'
-import { ReportScreen as OpeningReportScreen } from '@/features/openings/ReportScreen'
-import { TrainScreen as RepTrainScreen } from '@/features/openings/TrainScreen'
-import { DailyScreen } from '@/features/puzzles/DailyScreen'
-import { MyPuzzlesScreen } from '@/features/puzzles/MyPuzzlesScreen'
-import { PuzzlesHub } from '@/features/puzzles/PuzzlesHub'
-import { ReviewScreen } from '@/features/puzzles/ReviewScreen'
-import { RunScreen } from '@/features/puzzles/RunScreen'
-import { ThemesScreen } from '@/features/puzzles/ThemesScreen'
-import { TrainScreen } from '@/features/puzzles/TrainScreen'
-import { ReviewScreen as GameReviewScreen } from '@/features/review/ReviewScreen'
-import { SelfTestScreen } from '@/features/review/SelfTestScreen'
 import { SettingsScreen } from '@/features/settings/SettingsScreen'
-import { AttackedScreen } from '@/features/tools/AttackedScreen'
-import { CoordsScreen } from '@/features/tools/CoordsScreen'
-import { EditorScreen } from '@/features/tools/EditorScreen'
-import { GlossaryScreen } from '@/features/tools/GlossaryScreen'
-import { MateRaceScreen } from '@/features/tools/MateRaceScreen'
-import { GuessHub, GuessScreen } from '@/features/tools/GuessScreen'
-import { KnightScreen } from '@/features/tools/KnightScreen'
-import { ToolsHub } from '@/features/tools/ToolsHub'
-import { AboutScreen } from '@/features/about/AboutScreen'
 import { useFocus } from '@/features/tools/toolStore'
 import { autoCloudBackup } from '@/features/settings/CommunityCards'
-import { VisionScreen } from '@/features/tools/VisionScreen'
-import { pickLanguage, useT } from '@/i18n'
+import { pickLanguage, useContentCatalog, useT } from '@/i18n'
 import { applyPieceSet } from '@/lib/pieceSets'
 import { toast } from '@/store/toast'
 import { NOTICE_KEY } from '@/features/settings/SettingsScreen'
 import { ProfileGate } from '@/features/profile/ProfileGate'
-import { ProfileScreen } from '@/features/profile/ProfileScreen'
 import { OnlineScreen } from '@/features/online/OnlineScreen'
 import { LiveGameScreen } from '@/features/online/LiveGameScreen'
-import { PlayerScreen } from '@/features/online/PlayerScreen'
-import { WatchScreen } from '@/features/online/WatchScreen'
 import { FriendsScreen } from '@/features/online/FriendsScreen'
-import { LeaderboardScreen } from '@/features/online/LeaderboardScreen'
 import { ChallengeInbox, FriendRequestWatcher } from '@/features/online/social'
+import { ResumeBanner } from '@/features/online/ResumeBanner'
 import { useAccount } from '@/store/account'
 import { useProfile } from '@/store/profile'
 import { useSettings } from '@/store/settings'
 import { Sidebar } from './Sidebar'
+
+/**
+ * Ekranlar ihtiyaç olunca yüklenir (1.3.3: web'in ana JS dosyası 2,2 MB'tı). Oyna / çevrimiçi / ana sayfa hemen gelir;
+ * dersler, açılışlar, bulmacalar, araçlar… ilk açılışta ayrı dosyadan. Adlandırılmış dışa aktarımlar için küçük sarmalayıcı.
+ */
+function lazyNamed<M extends Record<string, unknown>, K extends keyof M>(load: () => Promise<M>, name: K): M[K] {
+  return lazy(() => load().then((m) => ({ default: m[name] as ComponentType<any> }))) as unknown as M[K]
+}
+
+const EndgameScreen = lazyNamed(() => import('@/features/endgames/EndgameScreen'), 'EndgameScreen')
+const EndgamesHub = lazyNamed(() => import('@/features/endgames/EndgamesHub'), 'EndgamesHub')
+const AnalysisScreen = lazyNamed(() => import('@/features/analysis/AnalysisScreen'), 'AnalysisScreen')
+const WeaknessReportScreen = lazyNamed(() => import('@/features/insights/ReportScreen'), 'ReportScreen')
+const InsightsScreen = lazyNamed(() => import('@/features/insights/InsightsScreen'), 'InsightsScreen')
+const LessonScreen = lazyNamed(() => import('@/features/lessons/LessonScreen'), 'LessonScreen')
+const LessonsHub = lazyNamed(() => import('@/features/lessons/LessonsHub'), 'LessonsHub')
+const LibraryScreen = lazyNamed(() => import('@/features/library/LibraryScreen'), 'LibraryScreen')
+const ExplorerScreen = lazyNamed(() => import('@/features/openings/ExplorerScreen'), 'ExplorerScreen')
+const OpeningsHub = lazyNamed(() => import('@/features/openings/OpeningsHub'), 'OpeningsHub')
+const RepertoireScreen = lazyNamed(() => import('@/features/openings/RepertoireScreen'), 'RepertoireScreen')
+const OpeningReportScreen = lazyNamed(() => import('@/features/openings/ReportScreen'), 'ReportScreen')
+const RepTrainScreen = lazyNamed(() => import('@/features/openings/TrainScreen'), 'TrainScreen')
+const DailyScreen = lazyNamed(() => import('@/features/puzzles/DailyScreen'), 'DailyScreen')
+const MyPuzzlesScreen = lazyNamed(() => import('@/features/puzzles/MyPuzzlesScreen'), 'MyPuzzlesScreen')
+const PuzzlesHub = lazyNamed(() => import('@/features/puzzles/PuzzlesHub'), 'PuzzlesHub')
+const ReviewScreen = lazyNamed(() => import('@/features/puzzles/ReviewScreen'), 'ReviewScreen')
+const RunScreen = lazyNamed(() => import('@/features/puzzles/RunScreen'), 'RunScreen')
+const ThemesScreen = lazyNamed(() => import('@/features/puzzles/ThemesScreen'), 'ThemesScreen')
+const TrainScreen = lazyNamed(() => import('@/features/puzzles/TrainScreen'), 'TrainScreen')
+const GameReviewScreen = lazyNamed(() => import('@/features/review/ReviewScreen'), 'ReviewScreen')
+const SelfTestScreen = lazyNamed(() => import('@/features/review/SelfTestScreen'), 'SelfTestScreen')
+const AttackedScreen = lazyNamed(() => import('@/features/tools/AttackedScreen'), 'AttackedScreen')
+const CoordsScreen = lazyNamed(() => import('@/features/tools/CoordsScreen'), 'CoordsScreen')
+const EditorScreen = lazyNamed(() => import('@/features/tools/EditorScreen'), 'EditorScreen')
+const GlossaryScreen = lazyNamed(() => import('@/features/tools/GlossaryScreen'), 'GlossaryScreen')
+const MateRaceScreen = lazyNamed(() => import('@/features/tools/MateRaceScreen'), 'MateRaceScreen')
+const GuessHub = lazyNamed(() => import('@/features/tools/GuessScreen'), 'GuessHub')
+const GuessScreen = lazyNamed(() => import('@/features/tools/GuessScreen'), 'GuessScreen')
+const KnightScreen = lazyNamed(() => import('@/features/tools/KnightScreen'), 'KnightScreen')
+const ToolsHub = lazyNamed(() => import('@/features/tools/ToolsHub'), 'ToolsHub')
+const AboutScreen = lazyNamed(() => import('@/features/about/AboutScreen'), 'AboutScreen')
+const VisionScreen = lazyNamed(() => import('@/features/tools/VisionScreen'), 'VisionScreen')
+const ProfileScreen = lazyNamed(() => import('@/features/profile/ProfileScreen'), 'ProfileScreen')
+const PlayerScreen = lazyNamed(() => import('@/features/online/PlayerScreen'), 'PlayerScreen')
+const WatchScreen = lazyNamed(() => import('@/features/online/WatchScreen'), 'WatchScreen')
+const LeaderboardScreen = lazyNamed(() => import('@/features/online/LeaderboardScreen'), 'LeaderboardScreen')
 
 /** Kabuk: önce profil durumu; profil yoksa giriş ekranı, varsa uygulama. */
 export function App(): React.JSX.Element {
@@ -104,7 +115,13 @@ export function App(): React.JSX.Element {
 }
 
 function MainApp(): React.JSX.Element {
-  const loaded = useSettings((s) => s.loaded)
+  const settingsLoaded = useSettings((s) => s.loaded)
+  // EN/DE içerik kataloğu da gelsin (yalnızca ilk açılışta; birkaç yüz ms), yoksa metin bir an Türkçe görünür
+  const catalogReady = useContentCatalog((s) => s.ready)
+  // dil sonradan değişince açılış ekranına dönülmez (katalog arkada yüklenir, ekran sonra yeniden çizilir)
+  const opened = useRef(false)
+  if (settingsLoaded && catalogReady) opened.current = true
+  const loaded = opened.current
   const current = useAccount((s) => s.current)
   const theme = useSettings((s) => s.theme)
   const pieceSet = useSettings((s) => s.pieceSet)
@@ -177,6 +194,7 @@ function MainApp(): React.JSX.Element {
         <main className="main">
           <WebGate>
           <RouteErrorBoundary>
+          <Suspense fallback={<div className="page route-loading" data-testid="route-loading" />}>
           <Routes>
             <Route path="/" element={WEB_LOCKED ? <Navigate to="/online" replace /> : <HomeScreen />} />
             <Route path="/play" element={<PlayScreen />} />
@@ -226,10 +244,12 @@ function MainApp(): React.JSX.Element {
             <Route path="/report" element={<WeaknessReportScreen />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
           </RouteErrorBoundary>
           </WebGate>
         </main>
         <ChallengeInbox />
+        <ResumeBanner />
         <FriendRequestWatcher />
         <Toasts />
         <UpdateBanner />

@@ -170,7 +170,7 @@ test('arkadaşlar: ekle, gelen isteği kabul et, meydan oku; karşı taraf kabul
   await ctx.close()
 })
 
-test('telefon (dikey ve yatay): bütün yazı kutuları ≥ 16 px (iOS odaklanınca büyütmesin), sayfa büyütülemez', async () => {
+test('telefon (dikey ve yatay): bütün yazı kutuları ≥ 16 px (iOS odaklanınca büyütmesin), sayfa büyütülebilir (1.3.3: yalnızca tahtada kapalı)', async () => {
   const minFont = (page: Page): Promise<number[]> =>
     page.locator('input:visible, select:visible, textarea:visible').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)))
   for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
@@ -178,7 +178,7 @@ test('telefon (dikey ve yatay): bütün yazı kutuları ≥ 16 px (iOS odaklanı
     await page.setViewportSize(viewport)
     await expect(page.getByTestId('online-email')).toBeVisible()
     const seen: number[] = [...(await minFont(page))]
-    await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /maximum-scale=1, user-scalable=no/)
+    await expect(page.locator('meta[name=viewport]')).not.toHaveAttribute('content', /maximum-scale|user-scalable=no/)
     await page.getByTestId('online-email').fill('emir_k@ornek.com')
     await page.getByTestId('online-password').fill('guclusifre1')
     await page.getByTestId('online-submit').click()

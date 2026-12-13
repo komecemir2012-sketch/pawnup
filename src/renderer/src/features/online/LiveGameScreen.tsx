@@ -23,8 +23,27 @@ import { QuickChat } from './QuickChat'
 import { ReportDialog } from './ReportDialog'
 import { RematchPanel, ShareGameButton } from './social'
 import { Icon } from '@/components/Icon'
+import { scrollToTop } from '@/lib/scroll'
 
 const errKey = (e: CloudError): TKey => `online.err.${e}` as TKey
+/** Bağlantı hatasında hamleyi yeniden gönderme aralıkları (ms) */
+const RETRY_DELAYS_MS = [700, 1500, 3000, 5000]
+
+/** Tarayıcı / işletim sistemi çevrimiçi mi (ağ kopunca uyarı gösterilir) */
+function useOnline(): boolean {
+  const [on, setOn] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false))
+  useEffect(() => {
+    const up = (): void => setOn(true)
+    const down = (): void => setOn(false)
+    window.addEventListener('online', up)
+    window.addEventListener('offline', down)
+    return () => {
+      window.removeEventListener('online', up)
+      window.removeEventListener('offline', down)
+    }
+  }, [])
+  return on
+}
 
 /** Canlı (çevrimiçi) oyun ekranı: tahta, iki saat, hamle listesi, terk/beraberlik. Sunucu tek yetkili. */
 export function LiveGameScreen(): React.JSX.Element {
@@ -46,6 +65,11 @@ export function LiveGameScreen(): React.JSX.Element {
   const [reporting, setReporting] = useState(false)
   const [reported, setReported] = useState(false)
   const premoves = useSettings((st) => st.premoves)
+  const [reconnecting, setReconnecting] = useState(false)
+  const online = useOnline()
+
+  // oyun açılınca tahtanın tamamı görünsün (telefonda önceki ekranın kaydırması kalıyordu)
+  useEffect(() => scrollToTop(), [id])
 
   // yükle + canlı dinle
   useEffect(() => {
@@ -162,15 +186,25 @@ export function LiveGameScreen(): React.JSX.Element {
     const uci = `${from}${to}${promotion ?? ''}`
     const mine: PendingMove = { uci, ply: game.ply }
     setPending(mine)
-    void api()
-      .cloud.live.act(game.id, { type: 'move', uci, ply: game.ply })
-      .then(async (r) => {
-        setPending((p) => (p === mine ? null : p))
-        if (r.ok) return setGame(keepNewer(r.value))
-        toast(t(errKey(r.error)), 'error')
-        const fresh = await api().cloud.live.get(game.id)
-        if (fresh.ok) setGame(keepNewer(fresh.value))
-      })
+    const gameId = game.id
+    const action: GameAction = { type: 'move', uci, ply: game.ply }
+    void (async () => {
+      // Bağlantı hatasında hamle kısa aralıklarla yeniden gönderilir (1.3.3). Sunucu hamleyi zaten aldıysa
+      // tekrar "stale" döner ve güncel oyun okunur; aynı hamle iki kez işlenemez (ply koşulu).
+      let r = await api().cloud.live.act(gameId, action)
+      for (let attempt = 0; !r.ok && r.error === 'network' && attempt < RETRY_DELAYS_MS.length; attempt++) {
+        setReconnecting(true)
+        await new Promise((ok) => setTimeout(ok, RETRY_DELAYS_MS[attempt]))
+        r = await api().cloud.live.act(gameId, action)
+      }
+      setReconnecting(false)
+      setPending((p) => (p === mine ? null : p))
+      if (r.ok) return setGame(keepNewer(r.value))
+      const fresh = await api().cloud.live.get(gameId)
+      if (fresh.ok) setGame(keepNewer(fresh.value))
+      // hamle aslında işlenmişse (cevap yolda kaybolmuştu) hata gösterme
+      if (!(r.error === 'stale' && fresh.ok && fresh.value.ply > action.ply)) toast(t(errKey(r.error)), 'error')
+    })()
   }
 
   const dests = useMemo(() => {
@@ -240,6 +274,11 @@ export function LiveGameScreen(): React.JSX.Element {
       </div>
       <aside className="side-panel">
         <div className="panel game-panel">
+          {active && myColor && (!online || reconnecting) && (
+            <p className="live-conn" role="status" data-testid="live-conn">
+              {t(online ? 'live.reconnecting' : 'live.offline')}
+            </p>
+          )}
           <div className="game-head">
             <div className="grow">
               <div className="game-head-title">

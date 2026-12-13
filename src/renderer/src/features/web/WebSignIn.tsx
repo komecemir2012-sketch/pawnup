@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useCloudUser } from '@/store/cloudUser'
 import type { CloudStatus } from '@shared/cloud'
 import { LogoMark } from '@/components/Logo'
 import { Icon } from '@/components/Icon'
@@ -20,7 +21,11 @@ export function WebAuthGate({ children }: { children: React.ReactNode }): React.
   const t = useT()
   const hash = useHash()
   const [status, setStatus] = useState<CloudStatus | null>(null)
-  const check = useCallback(async () => setStatus(await api().cloud.status()), [])
+  const check = useCallback(async () => {
+    const st = await api().cloud.status()
+    useCloudUser.getState().setGuest(st.state === 'signedIn' && st.user.guest === true)
+    setStatus(st)
+  }, [])
   useEffect(() => {
     void check()
     const on = (): void => void check()
