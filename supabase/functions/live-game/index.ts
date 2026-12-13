@@ -34,8 +34,8 @@ const json = (status: number, body: Record<string, unknown>): Response =>
   new Response(JSON.stringify({ ...body, server_now: Date.now() }), { status, headers: { 'content-type': 'application/json' } })
 const fail = (error: string, status = 400): Response => json(status, { ok: false, error })
 
-const GAME_COLS =
-  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta, chat, rematch_offer, rematch_id, challenged_id, white_seen_at, black_seen_at'
+// Tüm sütunlar: `rev` (1.3.3 sürüm sayacı) gibi yeni sütunlar migration uygulanınca kendiliğinden gelir
+const GAME_COLS = '*'
 
 type Rating = { rating: number; rd: number; games: number }
 /**
@@ -53,9 +53,28 @@ async function ratingOf(userId: string, category: string): Promise<Rating> {
   return { rating: mine.rating, rd: ageRd(mine.rd, days), games: mine.games }
 }
 
-/** Biten dereceli oyunun puanlarını işler; oyun satırına farkları yazar. Oyun bir kez bittiği için tek sefer çalışır. */
+/**
+ * Biten dereceli oyunun puanlarını işler. 1.3.3: hesap ve yazım tek veritabanı işleminde (`settle_game`, migration
+ * 20261213000101): iki puan satırı ve oyun satırındaki farklar ya birlikte yazılır ya hiç; oyun yalnızca bir kez puanlanır.
+ * Veritabanında fonksiyon yoksa (migration uygulanmadı) eski yol çalışır.
+ */
 async function settleRatings(g: Record<string, any>): Promise<Record<string, any>> {
   if (!g.rated || g.status !== 'finished' || !g.result || !g.white_id || !g.black_id) return g
+  const { error } = await admin.rpc('settle_game', { p_game: g.id })
+  if (!error) {
+    const { data } = await admin.from('games').select(GAME_COLS).eq('id', g.id).maybeSingle()
+    return data ?? g
+  }
+  if (error.code !== 'PGRST202' && error.code !== '42883') {
+    // kilit / bağlantı hatası: sunucudaki zamanlanmış temizlik (`sweep_games`) puanlanmamış oyunu sonra tamamlar
+    console.error('settle_game', error.message)
+    return g
+  }
+  return legacySettle(g)
+}
+
+/** Eski (migration 20261213000101 öncesi) puanlama: ayrı yazımlar. Yalnızca geçiş dönemi için. */
+async function legacySettle(g: Record<string, any>): Promise<Record<string, any>> {
   const [w, b] = await Promise.all([ratingOf(g.white_id, g.category), ratingOf(g.black_id, g.category)])
   const r = rateGame(w, b, g.result)
   const stamp = new Date().toISOString()
@@ -70,7 +89,8 @@ async function settleRatings(g: Record<string, any>): Promise<Record<string, any
 
 /**
  * Sunucu saatine göre bitmesi gereken oyunları bitirir (süre bitti, ilk hamleler oynanmadı, oyuncu gitti).
- * Oyuncu sayfayı kapatınca kimse `claimTimeout` göndermiyordu ve oyun "izle" listesinde saatlerce kalıyordu.
+ * 1.3.3: asıl temizlik veritabanında her dakika çalışan `sweep_games()` (pg_cron); istemci açık olmasa da oyunlar biter.
+ * Bu çağrı yalnızca ek hız için (eşleşmede, oyun açılırken); fonksiyon yoksa eski TypeScript taraması çalışır.
  * Her yazma ply + durum koşullu: aynı anda gelen hamleyle yarışmaz. Kaç oyun bittiğini döner.
  */
 let lastSweep = 0
@@ -78,6 +98,8 @@ async function sweepExpired(now: number): Promise<number> {
   // aynı örnekte en çok 10 sn'de bir (eşleşme her 2 sn'de bir sorar)
   if (now - lastSweep < 10_000) return 0
   lastSweep = now
+  const { data: n, error } = await admin.rpc('sweep_games')
+  if (!error) return Number(n) || 0
   const { data } = await admin.from('games').select(GAME_COLS).eq('status', 'active').order('last_move_at', { ascending: true }).limit(200)
   let ended = 0
   for (const row of (data ?? []) as GameRow[]) {

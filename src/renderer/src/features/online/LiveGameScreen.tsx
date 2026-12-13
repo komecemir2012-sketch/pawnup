@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import type { Key } from 'chessground/types'
 import type { CloudError, LiveGame } from '@shared/cloud'
 import { colorOf, opponentGone, PING_EVERY_MS, remainingMs, replay, type Color, type GameAction } from '@shared/liveGame'
-import { safeReplay, viewMoves, type PendingMove } from '@shared/liveView'
+import { keepNewer, safeReplay, viewMoves, type PendingMove } from '@shared/liveView'
 import { Board } from '@/components/Board'
 import { UserAvatar } from '@/components/BotAvatar'
 import { ConfirmDialog } from '@/components/Modal'
@@ -52,7 +52,7 @@ export function LiveGameScreen(): React.JSX.Element {
     let alive = true
     const cloud = api().cloud
     const off = cloud.live.onGame((g) => {
-      if (g.id === id && alive) setGame((prev) => (prev && prev.ply > g.ply && g.status === prev.status ? prev : g))
+      if (g.id === id && alive) setGame(keepNewer(g))
     })
     const offViewers = cloud.live.onViewers((v) => {
       if (v.gameId === id && alive) setViewers(v.count)
@@ -60,7 +60,7 @@ export function LiveGameScreen(): React.JSX.Element {
     void cloud.status().then((s) => alive && setMe(s.state === 'signedIn' ? s.user.id : null))
     void cloud.live.get(id).then((r) => {
       if (!alive) return
-      if (r.ok) setGame(r.value)
+      if (r.ok) setGame(keepNewer(r.value))
       else toast(t(errKey(r.error)), 'error')
     })
     void cloud.live.watch(id)
@@ -68,7 +68,7 @@ export function LiveGameScreen(): React.JSX.Element {
     const resync = (): void => {
       if (document.visibilityState === 'hidden') return
       void cloud.live.get(id).then((r) => {
-        if (alive && r.ok) setGame((prev) => (prev && prev.ply > r.value.ply && r.value.status === prev.status ? prev : r.value))
+        if (alive && r.ok) setGame(keepNewer(r.value))
       })
     }
     document.addEventListener('visibilitychange', resync)
@@ -124,7 +124,7 @@ export function LiveGameScreen(): React.JSX.Element {
     if (!game || !active || !myColor || claimed.current === game.ply) return
     if (clock(serverTurn) <= 0) {
       claimed.current = game.ply
-      void api().cloud.live.act(game.id, { type: 'claimTimeout' }).then((r) => r.ok && setGame(r.value))
+      void api().cloud.live.act(game.id, { type: 'claimTimeout' }).then((r) => r.ok && setGame(keepNewer(r.value)))
     }
   })
 
@@ -149,11 +149,11 @@ export function LiveGameScreen(): React.JSX.Element {
     setBusy(true)
     const r = await api().cloud.live.act(game.id, action)
     setBusy(false)
-    if (r.ok) setGame(r.value)
+    if (r.ok) setGame(keepNewer(r.value))
     else {
       toast(t(errKey(r.error)), 'error')
       const fresh = await api().cloud.live.get(game.id)
-      if (fresh.ok) setGame(fresh.value)
+      if (fresh.ok) setGame(keepNewer(fresh.value))
     }
   }
 
@@ -166,10 +166,10 @@ export function LiveGameScreen(): React.JSX.Element {
       .cloud.live.act(game.id, { type: 'move', uci, ply: game.ply })
       .then(async (r) => {
         setPending((p) => (p === mine ? null : p))
-        if (r.ok) return setGame(r.value)
+        if (r.ok) return setGame(keepNewer(r.value))
         toast(t(errKey(r.error)), 'error')
         const fresh = await api().cloud.live.get(game.id)
-        if (fresh.ok) setGame(fresh.value)
+        if (fresh.ok) setGame(keepNewer(fresh.value))
       })
   }
 

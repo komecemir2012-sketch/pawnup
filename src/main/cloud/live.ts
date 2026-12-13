@@ -16,11 +16,12 @@ import type {
 } from '../../shared/cloud'
 import { expirePatch, type GameAction } from '../../shared/liveGame'
 import { chatOpen, cleanChat, REPORT_NOTE_MAX, REPORT_REASONS, type ReportReason } from '../../shared/community'
+import { isNewer } from '../../shared/liveView'
 
 export const LIVE_FUNCTION = 'live-game'
 
-const GAME_COLS =
-  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta, chat, rematch_offer, rematch_id, challenged_id, white_seen_at, black_seen_at'
+// Tüm sütunlar: yeni sütunlar (ör. 1.3.3 `rev`) migration uygulanınca kendiliğinden gelir, uygulanmadan önce sorgu bozulmaz
+const GAME_COLS = '*'
 import { DEFAULT_START, GLICKO, seedRating } from '../../../supabase/functions/_shared/glicko1'
 
 const CATEGORIES: readonly RatingCategory[] = ['bullet', 'blitz', 'rapid']
@@ -71,7 +72,7 @@ export function createLiveService(
 ) {
   const names = new Map<string, LivePlayer>()
   let skew = 0
-  const watched = new Map<string, { channel: RealtimeChannel | null; timer: ReturnType<typeof setTimeout> | null; live: boolean; lastKey: string; players: string[] }>()
+  const watched = new Map<string, { channel: RealtimeChannel | null; timer: ReturnType<typeof setTimeout> | null; live: boolean; lastKey: string; players: string[]; last?: LiveGame }>()
   const myId = async (): Promise<string | null> => {
     try {
       const { data } = await client.auth.getSession()
@@ -164,6 +165,9 @@ export function createLiveService(
   function deliver(g: LiveGame): void {
     const w = watched.get(g.id)
     if (w) {
+      // gecikmiş (eski sürüm) bilgi gösterileni ezmesin (1.3.3)
+      if (w.last && !isNewer(w.last, g)) return
+      w.last = g
       const key = `${g.ply}|${g.status}|${g.draw_offer ?? ''}|${g.white_id ?? ''}|${g.black_id ?? ''}|${g.chat?.length ?? 0}|${g.rematch_offer ?? ''}|${g.rematch_id ?? ''}|${g.white_seen_at ?? ''}|${g.black_seen_at ?? ''}`
       if (w.lastKey === key) return
       w.lastKey = key
