@@ -1,0 +1,1 @@
+import{ft as e,pt as t}from"./main-aayltsV_.js";var n=t((t,n)=>({status:null,stats:null,async refresh(){let[r,i]=await Promise.all([n().status?Promise.resolve(n().status):e().puzzles.status(),e().puzzles.stats()]);t({status:r,stats:i})}}));export{n as t};
