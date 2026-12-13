@@ -5,6 +5,7 @@ import { Logo } from '@/components/Logo'
 import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { useT, type TKey } from '@/i18n'
 import { useAccount } from '@/store/account'
+import { useFriendRequests } from '@/store/friendRequests'
 import { HAS_PROFILES, IS_WEB, isLocked, WEB_LOCKED, IS_PHONE, SHOW_STORE } from '@/lib/platform'
 import { StoreButton } from '@/features/web/AppOnly'
 import { STORE_URL } from '@shared/appMeta'
@@ -66,6 +67,7 @@ export function Sidebar(): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
   useEffect(() => setOpen(false), [pathname])
+  const requests = useFriendRequests((s) => s.incoming.length)
   return (
     <nav className={`sidebar ${open ? 'open' : ''}`}>
       <div className="sidebar-top">
@@ -78,6 +80,7 @@ export function Sidebar(): React.JSX.Element {
           data-testid="nav-toggle"
         >
           <Icon name={open ? 'close' : 'menu'} size={22} />
+          {requests > 0 && !open && <span className="tab-dot" />}
         </button>
       </div>
       <div className="nav-items">
@@ -95,6 +98,11 @@ export function Sidebar(): React.JSX.Element {
           >
             <Icon name={item.icon} size={22} />
             <span>{t(item.label)}</span>
+            {item.to === '/online/friends' && requests > 0 && (
+              <span className="nav-count" title={t('friends.incoming')} data-testid="nav-friends-count">
+                {requests}
+              </span>
+            )}
             {item.phase > CURRENT_PHASE && <span className="soon-dot" title={t('common.soon')} />}
             {isLocked(item.to) && <Icon name="lock" size={14} className="nav-lock" />}
           </NavLink>
@@ -150,6 +158,9 @@ const TAB_SUB_PAGES = /^\/online\/(friends|watch)/
 function TabBar({ open, onMore }: { open: boolean; onMore: () => void }): React.JSX.Element {
   const t = useT()
   const { pathname } = useLocation()
+  // Bekleyen istek varsa Arkadaşlar sekmesinde (yoksa, Arkadaşlar çekmecedeyse "Menü"de) nokta görünür
+  const requests = useFriendRequests((s) => s.incoming.length)
+  const friendsTab = TABS.some((tab) => tab.to === '/online/friends')
   return (
     <div className="tabbar" role="navigation">
       {TABS.map((tab) => (
@@ -162,7 +173,10 @@ function TabBar({ open, onMore }: { open: boolean; onMore: () => void }): React.
           }
           data-testid={`tab-${tab.id}`}
         >
-          <Icon name={tab.icon} size={24} />
+          <span className="tab-icon">
+            <Icon name={tab.icon} size={24} />
+            {tab.to === '/online/friends' && requests > 0 && <span className="tab-dot" data-testid="tab-friends-dot" />}
+          </span>
           <span>{t(tab.label)}</span>
         </NavLink>
       ))}
@@ -179,7 +193,10 @@ function TabBar({ open, onMore }: { open: boolean; onMore: () => void }): React.
         </a>
       )}
       <button className={`tab ${open ? 'active' : ''}`} onClick={onMore} aria-expanded={open} data-testid="tab-more">
-        <Icon name={open ? 'close' : 'menu'} size={24} />
+        <span className="tab-icon">
+          <Icon name={open ? 'close' : 'menu'} size={24} />
+          {requests > 0 && !open && !friendsTab && <span className="tab-dot" data-testid="tab-more-dot" />}
+        </span>
         <span>{t('nav.menu')}</span>
       </button>
     </div>

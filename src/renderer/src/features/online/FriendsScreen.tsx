@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/Modal'
 import { useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/store/toast'
+import { useFriendRequests } from '@/store/friendRequests'
 import { asciiUsername } from './OnlineScreen'
 import { useDisplayName } from './parts'
 import { ChallengeDialog } from './social'
@@ -58,7 +59,10 @@ function FriendsBody(): React.JSX.Element {
 
   const load = useCallback(async () => {
     const r = await api().cloud.live.friends()
-    if (r.ok) setState(r.value)
+    if (r.ok) {
+      setState(r.value)
+      useFriendRequests.getState().set(r.value.incoming)
+    }
   }, [])
   useEffect(() => {
     void load()
@@ -95,28 +99,12 @@ function FriendsBody(): React.JSX.Element {
 
   return (
     <>
-      <section className="card" data-testid="friends-add">
-        <h2>{t('friends.add')}</h2>
-        <form className="field-row" onSubmit={(e) => void send(e)}>
-          <input
-            className="input grow"
-            value={name}
-            maxLength={20}
-            placeholder={t('online.username')}
-            aria-label={t('online.username')}
-            onChange={(e) => setName(e.target.value)}
-            data-testid="friends-name"
-          />
-          <button type="submit" className="btn primary" disabled={busy || name.trim().length < 3} data-testid="friends-send">
-            {t('friends.send')}
-          </button>
-        </form>
-        <p className="muted small">{t('friends.addHint')}</p>
-      </section>
-
       {state && state.incoming.length > 0 && (
-        <section className="card" data-testid="friends-incoming">
-          <h2>{t('friends.incoming')}</h2>
+        <section className="card friends-incoming" data-testid="friends-incoming">
+          <h2>
+            {t('friends.incoming')} <span className="nav-count">{state.incoming.length}</span>
+          </h2>
+          <p className="muted small">{t('friends.incomingHint')}</p>
           <ul className="friend-list">
             {state.incoming.map((f) => (
               <li key={f.id} className="friend-row">
@@ -135,6 +123,25 @@ function FriendsBody(): React.JSX.Element {
           </ul>
         </section>
       )}
+
+      <section className="card" data-testid="friends-add">
+        <h2>{t('friends.add')}</h2>
+        <form className="field-row" onSubmit={(e) => void send(e)}>
+          <input
+            className="input grow"
+            value={name}
+            maxLength={20}
+            placeholder={t('online.username')}
+            aria-label={t('online.username')}
+            onChange={(e) => setName(e.target.value)}
+            data-testid="friends-name"
+          />
+          <button type="submit" className="btn primary" disabled={busy || name.trim().length < 3} data-testid="friends-send">
+            {t('friends.send')}
+          </button>
+        </form>
+        <p className="muted small">{t('friends.addHint')}</p>
+      </section>
 
       <section className="card" data-testid="friends-list">
         <h2>{t('friends.list', { n: state?.friends.length ?? 0 })}</h2>

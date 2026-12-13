@@ -8,6 +8,7 @@ import { Modal } from '@/components/Modal'
 import { useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/store/toast'
+import { useFriendRequests } from '@/store/friendRequests'
 import { tcLabel, useDisplayName } from './parts'
 
 const errKey = (e: CloudError): TKey => `online.err.${e}` as TKey
@@ -249,4 +250,44 @@ export function ChallengeInbox(): React.JSX.Element | null {
       </div>
     </div>
   )
+}
+
+const FRIEND_REQUESTS_EVERY_MS = 30_000
+
+/**
+ * Gelen arkadaşlık isteklerini 30 sn'de bir sorar ve `useFriendRequests` deposuna yazar (rozetler buradan okur).
+ * Yeni bir istek gelince bir kez bildirim gösterir. İlk yüklemede bildirim yok, yalnızca rozet.
+ */
+export function FriendRequestWatcher(): null {
+  const t = useT()
+  const show = useDisplayName()
+  const seen = useRef<Set<string> | null>(null)
+  const tRef = useRef({ t, show })
+  tRef.current = { t, show }
+
+  const load = useCallback(async () => {
+    const st = await api().cloud.status()
+    if (st.state !== 'signedIn' || st.user.guest) {
+      seen.current = null
+      return useFriendRequests.getState().set([])
+    }
+    const r = await api().cloud.live.friends()
+    if (!r.ok) return
+    const incoming = r.value.incoming
+    useFriendRequests.getState().set(incoming)
+    const prev = seen.current
+    seen.current = new Set(incoming.map((f) => f.id))
+    if (!prev) return
+    const fresh = incoming.filter((f) => !prev.has(f.id))
+    if (fresh.length > 0) {
+      const { t: tt, show: sh } = tRef.current
+      toast(tt('friends.newRequest', { name: sh(fresh[0].username) }), 'info', 6000)
+    }
+  }, [])
+  useEffect(() => {
+    void load()
+    const id = setInterval(() => void load(), FRIEND_REQUESTS_EVERY_MS)
+    return () => clearInterval(id)
+  }, [load])
+  return null
 }

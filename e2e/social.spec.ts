@@ -133,7 +133,13 @@ test('liderlik tablosu: genel ve haftalık, kendi satırım vurgulu', async () =
 
 test('arkadaşlar: ekle, gelen isteği kabul et, meydan oku; karşı taraf kabul edince oyun başlar', async () => {
   const { ctx, page, errors } = await open({ signIn: 'emir_k' })
-  await page.getByTestId('nav-online-friends').click()
+  // gelen istek görünür olmalı: menüde sayı rozeti, Oyna ekranında şerit
+  await expect(page.getByTestId('nav-friends-count')).toHaveText('1')
+  await page.getByTestId('nav-online').click()
+  await expect(page.getByTestId('online-friend-requests')).toBeVisible()
+  await shot(page, 'masaustu-istek-seridi')
+  await page.getByTestId('online-friend-requests-open').click()
+  await expect(page.getByTestId('friends-screen')).toBeVisible()
   await expect(page.getByTestId('friends-incoming')).toContainText('Ayse_2012')
   await expect(page.getByTestId('friends-outgoing')).toContainText('KaanX')
   await expect(page.getByTestId('friend-row')).toHaveCount(3)
@@ -147,6 +153,7 @@ test('arkadaşlar: ekle, gelen isteği kabul et, meydan oku; karşı taraf kabul
   await expect(page.getByTestId('toast').last()).toContainText('gönderildi')
   await page.getByTestId('friends-accept').click()
   await expect(page.getByTestId('friend-row')).toHaveCount(4)
+  await expect(page.getByTestId('nav-friends-count')).toHaveCount(0)
 
   // Deniz'e meydan oku → bekleme ekranı → Deniz kabul eder → oyun başlar
   await page.getByTestId('friend-row').filter({ hasText: 'Deniz' }).getByTestId('friends-challenge').click()
