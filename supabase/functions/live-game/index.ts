@@ -24,6 +24,7 @@ import {
 import { appendChat } from '../_shared/community.ts'
 import { canAnswerChallenge, canDeclineRematch, rematchStep, type RematchRow } from '../_shared/social.ts'
 import { ageRd, DEFAULT_START, rateGame, seedRating, type Category } from '../_shared/glicko1.ts'
+import { handleTournamentOp, TOURNAMENT_OPS } from './tournament.ts'
 
 const URL_ = Deno.env.get('SUPABASE_URL')!
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -156,6 +157,9 @@ async function handle(req: Request): Promise<Response> {
     return fail('badRequest')
   }
   const now = Date.now()
+
+  // Arena turnuvası (tseek / tunseek): ayrı dosyada
+  if (TOURNAMENT_OPS.has(String(body.op))) return handleTournamentOp({ admin, userId, guest, body, ratingOf, json, fail })
 
   switch (body.op) {
     case 'create': {

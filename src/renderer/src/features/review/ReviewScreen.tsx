@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { WEB_LOCKED } from '@/lib/platform'
 import { TasterCta } from '@/features/web/taster'
 import { Chess } from 'chess.js'
@@ -31,6 +31,7 @@ import { userColorOf, useReviewQueue } from './reviewQueue'
 import { fmtSan } from '@/lib/notation'
 import { gameCoachNotes } from '@shared/coach'
 import { CoachNotes } from './CoachNotes'
+import { AskCoach } from './AskCoach'
 
 const EVAL_W = 26
 const NAME_H = 34
@@ -107,6 +108,13 @@ export function ReviewScreen(): React.JSX.Element {
 
   const n = line?.moves.length ?? 0
   const go = (p: number): void => setPly(Math.max(0, Math.min(n, p)))
+
+  // ?ply=N (Koçum → "Örnek"): oyun yüklenince o hamleye git
+  const [search] = useSearchParams()
+  const startPly = Number(search.get('ply') ?? '')
+  useEffect(() => {
+    if (n > 0 && Number.isInteger(startPly) && startPly > 0) setPly(Math.min(n, startPly))
+  }, [n, startPly])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -296,6 +304,9 @@ export function ReviewScreen(): React.JSX.Element {
                         </p>
                       )}
                       <CoachNotes notes={coach?.[current.ply] ?? []} />
+                      {line && line.fens[current.ply] && (
+                        <AskCoach review={review} ply={current.ply} fenBefore={line.fens[current.ply]} uci={current.uci} />
+                      )}
                     </>
                   ) : (
                     <p className="muted small">{t('rev.pickMove')}</p>

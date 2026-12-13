@@ -73,6 +73,9 @@ const VisionScreen = lazyNamed(() => import('@/features/tools/VisionScreen'), 'V
 const ProfileScreen = lazyNamed(() => import('@/features/profile/ProfileScreen'), 'ProfileScreen')
 const PlayerScreen = lazyNamed(() => import('@/features/online/PlayerScreen'), 'PlayerScreen')
 const WatchScreen = lazyNamed(() => import('@/features/online/WatchScreen'), 'WatchScreen')
+const CoachScreen = lazyNamed(() => import('@/features/coach/CoachScreen'), 'CoachScreen')
+const TournamentsScreen = lazyNamed(() => import('@/features/online/TournamentScreens'), 'TournamentsScreen')
+const TournamentScreen = lazyNamed(() => import('@/features/online/TournamentScreens'), 'TournamentScreen')
 const LeaguesScreen = lazyNamed(() => import('@/features/online/LeaguesScreen'), 'LeaguesScreen')
 const LeaderboardScreen = lazyNamed(() => import('@/features/online/LeaderboardScreen'), 'LeaderboardScreen')
 
@@ -209,6 +212,8 @@ function MainApp(): React.JSX.Element {
             <Route path="/online/friends" element={<FriendsScreen />} />
             <Route path="/online/leaderboard" element={<LeaderboardScreen />} />
             <Route path="/online/leagues" element={<LeaguesScreen />} />
+            <Route path="/online/tournaments" element={<TournamentsScreen />} />
+            <Route path="/online/tournament/:id" element={<TournamentScreen />} />
             <Route path="/puzzles" element={<PuzzlesHub />} />
             <Route path="/puzzles/rated" element={<TrainScreen />} />
             <Route path="/puzzles/train" element={<TrainScreen />} />
@@ -244,6 +249,7 @@ function MainApp(): React.JSX.Element {
             <Route path="/tools/editor" element={<EditorScreen />} />
             <Route path="/tools/mate" element={<MateRaceScreen />} />
             <Route path="/report" element={<WeaknessReportScreen />} />
+            <Route path="/coach" element={<CoachScreen />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           </Suspense>

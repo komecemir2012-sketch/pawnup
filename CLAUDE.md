@@ -84,6 +84,14 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   serbest metin yok; SQL check kısıtlarıyla aynı liste (`tests/profileStyle.test.ts`); sunucuda sütun yoksa istemci eski sorguya düşer.
   Yeni tahta renkleri `sand/mint/midnight/coral`. Metinler `i18n/parts/retention.ts`, stiller `styles/retention.css`. E2E: `e2e/retention.spec.ts`
   (web + sahte Supabase), `e2e/quests.spec.ts` (masaüstü).
+- 1.5.0 Koç (2026-12-13): "Koça sor" (`src/shared/coachAsk.ts`, inceleme ekranında `AskCoach`): en iyi hamle ile oynanan hamle
+  ilkelere göre karşılaştırılır (mat/tek hamlede mat tehdidi, alma, tehdit, savunma, gelişim, merkez, rok, şah güvenliği, taş etkinliği,
+  satır sonu malzeme); metinler `ask.*`. Hata profili `src/shared/mistakes.ts` (son 20 incelenmiş oyun, kategori = koç konusu + `calc` +
+  `positional`, eğilim yeni/eski yarı). Haftalık program `src/shared/studyPlan.ts` (Pzt–Paz, `kv: plan.week.<pazartesi>`, hafta içinde
+  sabit; 5'ten az oyunla kurulan plan yeni incelemeyle yenilenir). Ekran `/coach` (Koçum) + ana sayfada "Bugünün çalışması".
+  Otomatik bulmaca: inceleme bitince (`autoMyPuzzles`, varsayılan açık); çözüm tek olmalı (`MoveReview.gap` ≥ 8 ya da 2. satır neredeyse eşit
+  → `alts`). `userColorOf` kayıttaki rengi önce kullanır (çevrimiçi oyunlar da sayılır). Metinler `i18n/parts/coach150.ts`, stil `styles/coach150.css`.
+- Arena turnuvaları (1.5.0): ayrıntı `docs/ONLINE.md`; kurallar `supabase/functions/_shared/tournament.ts`.
 - Bulmacada `theme` modu derecelidir (puan geçmişine yazar); testte buna dikkat.
 - Görünüm (Faz 4, 2026-12-09): ana renk mor `#6D28D9` (`styles/pro.css` değişkenleri; koyu temada metin için `--accent-text`,
   doğru/kazanç anlamı için `--success` yeşil), yazı tipi Inter (`@fontsource-variable/inter`, OFL, pakete gömülü).
