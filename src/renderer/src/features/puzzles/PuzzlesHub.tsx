@@ -29,9 +29,6 @@ export function PuzzlesHub(): React.JSX.Element {
     void refresh()
   }, [refresh])
 
-  if (status && !status.available) return <NoPuzzleData />
-
-  const due = stats?.review.due ?? 0
   const [mine, setMine] = useState<MyPuzzleCounts | null>(null)
   useEffect(() => {
     void api()
@@ -39,6 +36,11 @@ export function PuzzlesHub(): React.JSX.Element {
       .then(setMine)
       .catch(() => setMine(null))
   }, [])
+
+  // kancalardan sonra (önceden burada erken dönüş vardı: veri yokken React "daha az kanca" hatasıyla ekran çöküyordu)
+  if (status && !status.available) return <NoPuzzleData />
+
+  const due = stats?.review.due ?? 0
   const cards: ModeCard[] = [
     { to: '/puzzles/rated', icon: 'puzzle', title: 'puz.mode.rated', desc: 'puz.mode.ratedDesc', testId: 'pm-rated' },
     { to: '/puzzles/themes', icon: 'target', title: 'puz.mode.themes', desc: 'puz.mode.themesDesc', testId: 'pm-themes' },

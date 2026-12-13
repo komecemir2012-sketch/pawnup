@@ -148,3 +148,20 @@ Bkz. `supabase/README.md`.
 ## Sıradaki aşamalar
 
 5. Yayın: Store paketine `internetClient`, gizlilik metni güncellemesi
+
+## Kararlılık (1.3.3, 2026-12-13, migration `20261213000101_stability.sql`)
+
+- **Puan tek işlemde:** `settle_game(game uuid)` (security definer, yalnızca service_role): oyun satırını kilitler, iki oyuncunun puan
+  satırını sırayla kilitler, Glicko-1'i SQL'de hesaplar (`glicko_rate`, `glicko_age_rd`, `rating_now` = `ratingOf`), iki puanı ve oyun
+  satırındaki farkları birlikte yazar. `white_delta` doluysa ikinci kez puanlamaz. `live-game` → `settleRatings` bunu çağırır; fonksiyon
+  yoksa (migration uygulanmadıysa) eski yol.
+- **Sürüm sayacı:** `games.rev` (`games_bump_rev` tetikleyicisi). Uygulama HTTP cevabı / Realtime / yoklama arasında küçük `rev`'li satırı
+  yok sayar (`isNewer` + `deliver` + `LiveGameScreen`). Sorgular `select('*')`: sütun yokken de çalışır.
+- **Zamanlanmış temizlik:** pg_cron `pawnup-sweep-games` (her dakika) → `sweep_games()`: başlamayan (60 sn), süresi biten, sırası gelen
+  oyuncusu 5 dk görünmeyen oyunları bitirir (`expirePatch` ile aynı; mat edebilme FEN'den `fen_can_mate`), biten ama puanlanmamış dereceli
+  oyunları puanlar, eski eşleşme kuyruğunu siler. `live-game` `op: sweep` de bunu çağırır.
+- **Misafir saklama:** pg_cron `pawnup-cleanup-guests` (03:30 UTC) → `cleanup_guests()`: 7 gün giriş yapmayan ve süren oyunu olmayan anonim
+  hesaplar silinir; iki oyuncusu da silinmiş oyunlar ve 30 günden eski, bildirilmemiş, misafirli puansız oyunlar silinir.
+- **Yayın sırası:** `supabase db push` (pg_cron eklentisini de açar) → `supabase functions deploy live-game` → site/uygulama.
+- **Yerelde göç denemesi:** Postgres 16 + küçük bir Supabase taklidi (auth.users, auth.uid(), roller, cron.schedule) ile bütün göçler sırayla
+  ve ikinci kez çalıştırılarak denendi; Glicko-1 SQL sonuçları TypeScript ile aynı (ör. 1200/350 vs 800/350, 0-1 → 892,61 / 1107,39).

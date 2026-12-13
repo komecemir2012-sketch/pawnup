@@ -73,6 +73,14 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   oturumu `/puzzles/train?theme=&session=N&lesson=` (TrainScreen ilerleme + bitiş paneli). Ders sonu köprüsü `LESSON_PUZZLE_THEME`
   (her ders için tanımlı olmalı, test). Açılış tuzakları: kurs grubu `traps` (`courses/traps.ts`), `tests/trapsEngine.test.ts`
   rakibin `?` hatasından sonra öğrencinin hamlelerini Stockfish ile denetler.
+- 1.3.3 kararlılık (2026-12-13, migration `20261213000101_stability.sql`, ayrıntı `docs/ONLINE.md`): puan `settle_game(id)` SQL fonksiyonunda
+  tek işlemde (Glicko-1 SQL'de de var; `_shared/glicko1.ts` değişirse ikisi birlikte, `tests/stability133.test.ts` sabitleri denetler).
+  `games.rev` her güncellemede artar; istemci `isNewer`/`keepNewer` (`@shared/liveView`) ile gecikmiş cevabı yok sayar. Sunucu temizliği
+  pg_cron `sweep_games()` her dakika (kurallar `expirePatch` ile aynı) + `cleanup_guests()` her gece (7 gün kullanılmayan misafir, 30 günlük
+  misafir oyunları). `live-game` bu fonksiyonları çağırır, yoksa eski yola düşer. Her ekranda "Maça dön" şeridi (`ResumeBanner`), hamle bağlantı
+  hatasında yeniden gönderilir. Web: yakınlaştırma yalnızca tahtada kapalı (`src/web/noZoom.ts`), misafire dereceli seçeneği yok
+  (`store/cloudUser.ts`). Ekranlar `lazyNamed` ile ihtiyaçla yüklenir (App.tsx; ana sayfa da), EN/DE içerik katalogları dil seçilince
+  (`loadContentCatalog`; testte önce yükle). Web ana JS 2,17 MB → ~0,8 MB. Yerel Postgres ile göç denemesi: `docs/ONLINE.md`.
 - 1.4.0 oyuncu tutma (2026-12-13): **Günlük görevler** `src/shared/quests.ts` (saf, `tests/quests.test.ts`): her gün bulmaca/oyun/çalışma
   yuvasından birer görev, tarihten FNV ile kararlı seçim; ilerleme `StatsRaw.days` + o günün bot oyunlarından (kv gerekmez, geçmiş günler de
   hesaplanır → `questSummary` tam gün/seri). Ana sayfa `QuestsCard`; rozetler `quests-1/7/streak-5` vb. (`insights.ts` BADGES, EN/DE `misc.ts`).
@@ -109,8 +117,7 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   eklenirse `USER_TABLES` listesine de eklenmeli (silme sırası çocuk → ebeveyn). Geri yükleme/sıfırlamadan sonra
   renderer `location.reload()` yapar; bildirim `sessionStorage['hamle.notice']` ile taşınır.
   E2E'de dosya pencereleri `app.evaluate(({ dialog }) => …)` ile değiştirilir.
-- Performans bütçeleri `e2e/perf.spec.ts` içinde; tek renderer paketi (~2,2 MB) yerelde ~0,3 sn'de yükleniyor,
-  rota bazlı bölme gerekmedi.
+- Performans bütçeleri `e2e/perf.spec.ts` içinde. 1.3.3'ten beri rota bazlı bölme var (web'de ilk yük küçülsün diye).
 - Ekran görüntüsü aracı: `SHOT_DIR=… SHOTS="ad=#/yol;ad2=#/yol2" npx playwright test e2e/screenshots.spec.ts` (SHOTS yoksa atlanır;
   `SHOT_SETTINGS='{"theme":"light"}'` ile ayar verilebilir; Git Bash'te `MSYS2_ENV_CONV_EXCL='*'` ekle, yoksa `#/yol` bozulur).
 - Ön hamle (2026-12-11, Emir): bot ve çevrimiçi oyunda (ayar `premoves`, varsayılan açık). Çevrimiçide sıra rakipteyken ya da kendi hamlemiz

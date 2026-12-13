@@ -9,7 +9,6 @@ import { Toasts } from '@/components/Toasts'
 import { RouteErrorBoundary } from '@/components/ErrorBoundary'
 import { UpdateBanner } from '@/components/UpdateBanner'
 import { disposeEngines } from '@/engine/engines'
-import { HomeScreen } from '@/features/home/HomeScreen'
 import { PlayScreen } from '@/features/play/PlayScreen'
 import { SettingsScreen } from '@/features/settings/SettingsScreen'
 import { useFocus } from '@/features/tools/toolStore'
@@ -73,6 +72,7 @@ const VisionScreen = lazyNamed(() => import('@/features/tools/VisionScreen'), 'V
 const ProfileScreen = lazyNamed(() => import('@/features/profile/ProfileScreen'), 'ProfileScreen')
 const PlayerScreen = lazyNamed(() => import('@/features/online/PlayerScreen'), 'PlayerScreen')
 const WatchScreen = lazyNamed(() => import('@/features/online/WatchScreen'), 'WatchScreen')
+const HomeScreen = lazyNamed(() => import('@/features/home/HomeScreen'), 'HomeScreen')
 const CoachScreen = lazyNamed(() => import('@/features/coach/CoachScreen'), 'CoachScreen')
 const TournamentsScreen = lazyNamed(() => import('@/features/online/TournamentScreens'), 'TournamentsScreen')
 const TournamentScreen = lazyNamed(() => import('@/features/online/TournamentScreens'), 'TournamentScreen')
@@ -196,6 +196,7 @@ function MainApp(): React.JSX.Element {
           </button>
         )}
         <main className="main">
+          <ResumeBanner />
           <WebGate>
           <RouteErrorBoundary>
           <Suspense fallback={<div className="page route-loading" data-testid="route-loading" />}>
@@ -257,7 +258,6 @@ function MainApp(): React.JSX.Element {
           </WebGate>
         </main>
         <ChallengeInbox />
-        <ResumeBanner />
         <FriendRequestWatcher />
         <Toasts />
         <UpdateBanner />
