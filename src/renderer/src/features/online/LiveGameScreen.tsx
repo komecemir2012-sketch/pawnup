@@ -23,6 +23,7 @@ import { QuickChat } from './QuickChat'
 import { ReportDialog } from './ReportDialog'
 import { RematchPanel, ShareGameButton } from './social'
 import { Icon } from '@/components/Icon'
+import { TournamentReturnButton } from './TournamentScreens'
 
 const errKey = (e: CloudError): TKey => `online.err.${e}` as TKey
 
@@ -338,6 +339,7 @@ export function LiveGameScreen(): React.JSX.Element {
                   {t('watch.title')}
                 </Link>
               )}
+              <TournamentReturnButton gameId={game.id} />
               <button className="btn primary" onClick={() => nav('/online')} data-testid="live-back">
                 {t('live.back')}
               </button>

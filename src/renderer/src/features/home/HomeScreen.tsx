@@ -15,6 +15,8 @@ import { useStats } from '@/features/insights/statsData'
 import { useSetup } from '@/features/play/setupStore'
 import { usePlay } from '@/features/play/playStore'
 import { CoachCard } from './CoachCard'
+import { useWeeklyPlan } from '@/features/coach/coachData'
+import { WeeklyPlanCard } from '@/features/coach/WeeklyPlanCard'
 
 export function HomeScreen(): React.JSX.Element {
   const t = useT()
@@ -24,6 +26,7 @@ export function HomeScreen(): React.JSX.Element {
   const ratings = useProfile((s) => s.ratings)
   const [games, setGames] = useState<GameRecord[]>([])
   const stats = useStats()
+  const study = useWeeklyPlan(stats.data?.raw ?? null, undefined, stats.data?.goal.puzzles ?? 10, ratings.game.rating)
 
   useEffect(() => {
     void api()
@@ -135,7 +138,10 @@ export function HomeScreen(): React.JSX.Element {
         </div>
       </div>
 
-      <CoachCard themes={stats.data?.raw.themes ?? []} />
+      <div className="home-coach">
+        <CoachCard themes={stats.data?.raw.themes ?? []} />
+        <WeeklyPlanCard stored={study.stored} days={stats.data?.raw.days ?? []} onToggle={study.toggle} compact />
+      </div>
 
       <div className="dash-quick">
         {QUICK.map((q) => (

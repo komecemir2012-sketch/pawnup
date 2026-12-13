@@ -33,6 +33,8 @@ export interface Settings {
   quickChat: boolean
   /** Hesaplı kullanıcı: uygulama açılınca, son bulut yedeği bir günden eskiyse otomatik yedekle */
   cloudAutoBackup: boolean
+  /** İnceleme bitince hatalarından otomatik bulmaca oluştur ("Kendi bulmacaların") */
+  autoMyPuzzles: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -52,7 +54,8 @@ export const DEFAULT_SETTINGS: Settings = {
   volume: 0.7,
   reviewDepth: 'normal',
   quickChat: true,
-  cloudAutoBackup: false
+  cloudAutoBackup: false,
+  autoMyPuzzles: true
 }
 
 export const BOARD_THEMES: readonly BoardTheme[] = ['pawnup', 'green', 'brown', 'blue', 'gray', 'purple', 'rose', 'walnut', 'slate', 'ice']

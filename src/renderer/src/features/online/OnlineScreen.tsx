@@ -118,6 +118,9 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
           <Link className="btn" to="/online/leaderboard" data-testid="online-leaderboard-link">
             {t('nav.leaderboard')}
           </Link>
+          <Link className="btn" to="/online/tournaments" data-testid="online-tournaments-link">
+            {t('nav.tournaments')}
+          </Link>
           {!guest && (
             <Link className="btn" to="/online/friends" data-testid="online-friends-link">
               {t('nav.friends')}

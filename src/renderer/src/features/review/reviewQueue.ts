@@ -29,9 +29,12 @@ interface QueueState {
 let running = false
 const cancelled = new Set<number>()
 
-/** Oyunu kimin oynadığı: bot oyununda kullanıcının rengi; diğerlerinde oyuncu adı eşleşirse. */
+/**
+ * Oyunu kimin oynadığı: kayıtta renk varsa o (bot oyunu, çevrimiçi oyun, adı eşleşen içe aktarma);
+ * yoksa oyuncu adı eşleşirse.
+ */
 export function userColorOf(game: GameDetail | { mode: string; userColor: 'w' | 'b' | null; white: string; black: string }): 'w' | 'b' | null {
-  if (game.mode === 'bot') return game.userColor
+  if (game.mode === 'bot' || game.userColor) return game.userColor
   const name = useSettings.getState().playerName.trim().toLowerCase()
   if (!name) return null
   if (game.white.trim().toLowerCase() === name) return 'w'
@@ -39,12 +42,22 @@ export function userColorOf(game: GameDetail | { mode: string; userColor: 'w' | 
   return null
 }
 
-/** İncelemeden "oyunlarımdan bulmaca" adayları: yalnızca açık bir doğru devamı olan hatalar. */
+/** Bulmaca için en iyi hamle 2. satırdan en az bu kadar (kazanma yüzdesi) iyi olmalı; ya da 2. satır neredeyse eşit (kabul edilir) */
+export const PUZZLE_MIN_GAP = 8
+
+/**
+ * İncelemeden "oyunlarımdan bulmaca" adayları: yalnızca açık bir doğru devamı olan hatalar. Çözüm tek olmalı:
+ * motorun 2. satırı en iyiye ya çok yakın (o da doğru sayılır, `alts`) ya da en az `PUZZLE_MIN_GAP` geride.
+ * Aradaki belirsiz durumlar (iki üç hamle de iyi) bulmaca yapılmaz. Eski incelemelerde `gap` yoksa eski kural.
+ */
 export function puzzleCandidates(review: GameReview, moves: string[], color: 'w' | 'b'): MyPuzzleInput[] {
   return selfTestItems(review, moves, color)
     .filter((it) => {
       const m = review.moves[it.ply]
-      return mateFor(m.bestScore, m.color) !== null || povWin(m.bestScore, m.color) >= 55
+      const mate = mateFor(m.bestScore, m.color) !== null
+      if (!mate && povWin(m.bestScore, m.color) < 55) return false
+      if (mate || m.gap === undefined || it.alts.length > 0) return true
+      return m.gap >= PUZZLE_MIN_GAP
     })
     .map((it) => ({ ply: it.ply, color, fen: it.fen, moves: it.moves, alts: it.alts, cls: it.cls }))
 }
@@ -63,10 +76,14 @@ async function runJob(job: ReviewJob, update: (p: Partial<ReviewJob>) => void): 
   })
   const review = buildReview({ startFen, moves, positions, depth: preset.depth })
   await api().games.setReview(job.gameId, review)
+  // Kendi oyunlarından otomatik bulmaca (ayar `autoMyPuzzles`; aynı oyun + hamle ikinci kez eklenmez)
   const color = userColorOf(game)
-  if (color) {
+  if (color && useSettings.getState().autoMyPuzzles) {
     const items = puzzleCandidates(review, moves, color)
-    if (items.length > 0) await api().myPuzzles.add(job.gameId, items)
+    if (items.length > 0) {
+      const added = await api().myPuzzles.add(job.gameId, items)
+      if (added > 0) toast(getT()('c150.autoPuzzles', { n: added }), 'success')
+    }
   }
 }
 

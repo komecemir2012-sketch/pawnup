@@ -38,6 +38,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/play', icon: 'bot', label: 'nav.playBot', phase: 1, group: 'main' },
   { to: '/online/friends', icon: 'users', label: 'nav.friends', phase: 1, group: 'main' },
   { to: '/online/leaderboard', icon: 'trophy', label: 'nav.leaderboard', phase: 1, group: 'main' },
+  { to: '/online/tournaments', icon: 'flag', label: 'nav.tournaments', phase: 1, group: 'main' },
   { to: '/puzzles', icon: 'puzzle', label: 'nav.puzzles', phase: 2, group: 'train' },
   { to: '/tools', icon: 'tools', label: 'nav.tools', phase: 6, group: 'train' },
   { to: '/endgames', icon: 'endgames', label: 'nav.endgames', phase: 5, group: 'train' },
@@ -46,11 +47,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/analysis', icon: 'analysis', label: 'nav.analysis', phase: 3, group: 'study' },
   { to: '/library', icon: 'library', label: 'nav.library', phase: 3, group: 'study' },
   { to: '/insights', icon: 'insights', label: 'nav.insights', phase: 6, group: 'progress' },
-  { to: '/report', icon: 'report', label: 'nav.report', phase: 1, group: 'progress' }
+  { to: '/report', icon: 'report', label: 'nav.report', phase: 1, group: 'progress' },
+  { to: '/coach', icon: 'target', label: 'nav.coach', phase: 1, group: 'progress' }
 ]
 
 /** Kendi menü öğesi olan çevrimiçi alt sayfaları ("Oyna" bunlarda seçili görünmez) */
-const SUB_PAGES = /^\/online\/(friends|leaderboard)/
+const SUB_PAGES = /^\/online\/(friends|leaderboard|tournament)/
 
 /**
  * Web'de tadımlık (2026-12-10): Bulmacalar bölümü kilitli kalır ama günün bulmacası açıktır;

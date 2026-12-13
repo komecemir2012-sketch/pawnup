@@ -15,6 +15,8 @@ import { HomeScreen } from '@/features/home/HomeScreen'
 import { PlayScreen } from '@/features/play/PlayScreen'
 import { AnalysisScreen } from '@/features/analysis/AnalysisScreen'
 import { ReportScreen as WeaknessReportScreen } from '@/features/insights/ReportScreen'
+import { CoachScreen } from '@/features/coach/CoachScreen'
+import { TournamentScreen, TournamentsScreen } from '@/features/online/TournamentScreens'
 import { InsightsScreen } from '@/features/insights/InsightsScreen'
 import { LessonScreen } from '@/features/lessons/LessonScreen'
 import { LessonsHub } from '@/features/lessons/LessonsHub'
@@ -189,6 +191,8 @@ function MainApp(): React.JSX.Element {
             <Route path="/online/player/:id" element={<PlayerScreen />} />
             <Route path="/online/friends" element={<FriendsScreen />} />
             <Route path="/online/leaderboard" element={<LeaderboardScreen />} />
+            <Route path="/online/tournaments" element={<TournamentsScreen />} />
+            <Route path="/online/tournament/:id" element={<TournamentScreen />} />
             <Route path="/puzzles" element={<PuzzlesHub />} />
             <Route path="/puzzles/rated" element={<TrainScreen />} />
             <Route path="/puzzles/train" element={<TrainScreen />} />
@@ -224,6 +228,7 @@ function MainApp(): React.JSX.Element {
             <Route path="/tools/editor" element={<EditorScreen />} />
             <Route path="/tools/mate" element={<MateRaceScreen />} />
             <Route path="/report" element={<WeaknessReportScreen />} />
+            <Route path="/coach" element={<CoachScreen />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           </RouteErrorBoundary>

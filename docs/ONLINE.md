@@ -104,6 +104,23 @@ Bkz. `supabase/README.md`.
   açınca giriş ekranı yerine izleyici kipi + üstte "Sen de ücretsiz oyna" şeridi (`WebAuthGate`). Okuma anonim anahtarla (RLS izin veriyor).
 - Testler: kurallar `tests/social.test.ts`; tarayıcıda uçtan uca `e2e/social.spec.ts` (sahte Supabase `e2e/fakeSupabase.ts`).
 
+## Arena turnuvaları (1.5.0, migration `20261213000104_tournaments.sql`)
+- Kurallar tek kaynak: `supabase/functions/_shared/tournament.ts` (`@shared/tournament`). Galibiyet 2, beraberlik 1, yenilgi 0;
+  üst üste 2 galibiyetten sonra ("seri") puan × 2, beraberlik/yenilgi seriyi bitirir. Bitişten önce başlayan oyunlar sayılır,
+  son 30 sn'de yeni eşleşme yok. `tests/coach150.test.ts` SQL dosyasındaki sabitleri de denetler.
+- Tablolar: `tournaments` (herkes okur), `tournament_players` (sıralama; herkes okur), `tournament_queue` (politika yok),
+  `games.tournament_id`. Katıl/ara ver: `tournament_join(uuid)` / `tournament_leave(uuid)` (security definer, misafir katılamaz).
+- Eşleşme: `live-game` `op: tseek` (turnuva kuyruğu, `tournament_seek` SQL fonksiyonu, danışma kilidi, puanca en yakın,
+  son rakiple 15 sn içinde yeniden eşleşmez) / `op: tunseek`. Kod `supabase/functions/live-game/tournament.ts`; index.ts yalnızca yönlendirir.
+  Oyunlar dereceli (normal Glicko-1 puanı da değişir).
+- Puan: `games` üzerinde `games_tournament_score` tetikleyicisi (durum `finished` olunca, tek UPDATE ile) — `settleRatings`'e dokunmaz.
+- Düzenli turnuvalar: pg_cron işi `pawnup-tournament-schedule` (10 dk'da bir `tournament_schedule()`): her saat başı 45 dk,
+  süre kontrolü UTC saat % 4 → 3+0, 3+2, 5+0, 10+0; 24 saat ilerisi hazır, 30 günden eski turnuvalar silinir.
+- Uygulama: `src/main/cloud/tournaments.ts` (masaüstü IPC `cloud:tour:*`, web `src/web/cloud.ts`), ekranlar `/online/tournaments`,
+  `/online/tournament/:id` (`features/online/TournamentScreens.tsx`). Turnuva sayfası açıkken 2 sn'de bir `tseek`; eşleşince oyun açılır,
+  oyun bitince "Turnuvaya dön".
+- Yayın sırası: önce `supabase db push` (göç; pg_cron eklentisini de açar), sonra `supabase functions deploy live-game`, sonra uygulama.
+
 ## Hesap silme
 
 - Çevrimiçi ekranında "Hesabı sil" (onaylı). `live-game` `op: deleteAccount`: süren oyunlar terk/iptal sayılır, sonra

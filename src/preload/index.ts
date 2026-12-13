@@ -121,6 +121,14 @@ const api: HamleApi = {
     resetPassword: (email, code, password) => ipcRenderer.invoke('cloud:resetPassword', email, code, password),
     deleteAccount: () => ipcRenderer.invoke('cloud:deleteAccount'),
     feedback: (input, lang) => ipcRenderer.invoke('cloud:feedback', input, lang),
+    tournaments: {
+      list: () => ipcRenderer.invoke('cloud:tour:list'),
+      get: (id) => ipcRenderer.invoke('cloud:tour:get', id),
+      join: (id) => ipcRenderer.invoke('cloud:tour:join', id),
+      leave: (id) => ipcRenderer.invoke('cloud:tour:leave', id),
+      seek: (id) => ipcRenderer.invoke('cloud:tour:seek', id),
+      unseek: () => ipcRenderer.invoke('cloud:tour:unseek')
+    },
     backup: {
       info: () => ipcRenderer.invoke('cloud:backup:info'),
       upload: () => ipcRenderer.invoke('cloud:backup:upload'),

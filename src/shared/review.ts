@@ -86,6 +86,8 @@ export interface MoveReview {
   bestPv: string[]
   /** Motorun 2. satırı en iyiyle neredeyse eşitse onun ilk hamlesi */
   alt?: string
+  /** En iyi satır ile 2. satır arasındaki kazanma yüzdesi farkı (hamleyi yapanın açısından; 2. satır yoksa yok) */
+  gap?: number
   bestScore: EngineScore
   reason?: MistakeReason
   piece?: PieceType
@@ -439,6 +441,7 @@ export function buildReview(input: ReviewInput): GameReview {
     }
     const alt = pos.lines[1]
     if (top && alt && Math.abs(povWin(top.score, color) - povWin(alt.score, color)) < 2) review.alt = alt.uci
+    if (top && alt) review.gap = Math.round((povWin(top.score, color) - povWin(alt.score, color)) * 10) / 10
     if (BAD_CLASSES.has(cls)) Object.assign(review, mistakeReason(fens[i], fens[i + 1], color, pos, next))
     moves.push(review)
   })

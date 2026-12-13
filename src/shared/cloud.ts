@@ -248,6 +248,51 @@ export interface CloudApi {
   backup: CloudBackupApi
   /** Uygulama içi geri bildirim (hesapsız da gönderilebilir) */
   feedback(input: FeedbackInput, lang?: string): Promise<CloudResult>
+  /** Arena turnuvaları (1.5.0; bkz. supabase/functions/_shared/tournament.ts) */
+  tournaments: TournamentApi
+}
+
+export interface TournamentInfo {
+  id: string
+  tc: string
+  category: RatingCategory
+  startsAt: string
+  endsAt: string
+  players: number
+  /** Ben katıldım mı (ve aktif miyim) */
+  joined: boolean
+  active: boolean
+}
+
+export interface TournamentStanding {
+  rank: number
+  userId: string
+  username: string
+  score: number
+  games: number
+  wins: number
+  draws: number
+  losses: number
+  streak: number
+  rating: number
+  active: boolean
+}
+
+export interface TournamentDetail extends TournamentInfo {
+  standings: TournamentStanding[]
+  /** Turnuvanın süren oyunları (izlemek için) */
+  liveGameIds: string[]
+}
+
+export interface TournamentApi {
+  /** Süren ve yaklaşan turnuvalar + son bitenler */
+  list(): Promise<CloudResult<TournamentInfo[]>>
+  get(id: string): Promise<CloudResult<TournamentDetail>>
+  join(id: string): Promise<CloudResult>
+  leave(id: string): Promise<CloudResult>
+  /** Turnuva kuyruğu: eşleşince oyun kimliği (uygulama 2 sn'de bir sorar) */
+  seek(id: string): Promise<CloudResult<{ gameId: string | null }>>
+  unseek(): Promise<void>
 }
 
 export const isValidEmail = (v: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 254
