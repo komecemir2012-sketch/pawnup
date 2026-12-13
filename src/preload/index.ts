@@ -154,6 +154,8 @@ const api: HamleApi = {
       friendRespond: (userId, accept) => ipcRenderer.invoke('cloud:live:friendRespond', userId, accept),
       friendRemove: (userId) => ipcRenderer.invoke('cloud:live:friendRemove', userId),
       leaderboard: (category, period) => ipcRenderer.invoke('cloud:live:leaderboard', category, period),
+      league: () => ipcRenderer.invoke('cloud:live:league'),
+      setProfileStyle: (color, flair) => ipcRenderer.invoke('cloud:live:setProfileStyle', color, flair),
       onViewers: (cb) => {
         const h = (_e: unknown, v: { gameId: string; count: number }): void => cb(v)
         ipcRenderer.on('cloud:viewers', h)

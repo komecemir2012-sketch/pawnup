@@ -224,4 +224,17 @@ export const EN_MISC: Record<string, string> = {
   '16957d16': 'White does not save the rook: the g6 pawn presses on h7 and the king.',
   '722a10c0': 'Discovered check: once the pawn leaves g6, the h5 queen gives check.',
   '41e02ec1': 'Mate! The bishop checks from g6 and the king’s own pieces fill its escape squares.',
+  // 1.4.0 rozetleri
+  '12238d05': 'Quests complete',
+  'fbe7756b': 'Finish all three quests of a day.',
+  '7cd0672c': 'Quest hunter',
+  'fe7a5a26': 'Finish all daily quests on seven days.',
+  'cee24b10': 'Unbroken',
+  'a5365350': 'Finish all daily quests five days in a row.',
+  'f10391d2': 'Hundredth game',
+  'c6f13676': 'Play 100 games.',
+  '202d29e1': 'Master hunter',
+  '4051d27f': 'Beat a bot rated 2000 or higher.',
+  '577ccdb4': 'Analyst',
+  '98e3d125': 'Review 25 of your games.',
 }

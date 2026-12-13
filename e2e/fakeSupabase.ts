@@ -8,6 +8,8 @@ import { createServer, type Server } from 'node:http'
 import { applyAction, categoryOf, LIVE_TIME_CONTROLS, makeInviteCode, normalizeInviteCode, START_FEN, type GameRow } from '../supabase/functions/_shared/liveGame'
 import { rateGame } from '../supabase/functions/_shared/glicko1'
 import { canAnswerChallenge, canDeclineRematch, rematchStep, type RematchRow } from '../supabase/functions/_shared/social'
+import { leagueWeek, POINTS } from '../supabase/functions/_shared/leagues'
+import { isAvatarColor, isFlair } from '../supabase/functions/_shared/profileStyle'
 
 export interface FakeUser {
   id: string
@@ -16,6 +18,10 @@ export interface FakeUser {
   username: string
   guest?: boolean
   createdAt?: string
+  avatarColor?: string | null
+  flair?: string | null
+  /** son görülme (ms; touch_seen) */
+  seenAt?: number
 }
 export type FakeGame = GameRow & {
   invite_code: string | null
@@ -224,6 +230,44 @@ export function createFakeSupabase() {
         const limit = Math.min(Math.max(Number(a.p_limit) || 50, 1), 100)
         return [200, rows.filter((r) => r.rank <= limit || r.user_id === uid)]
       }
+      case 'touch_seen':
+        if (me && !me.guest) me.seenAt = Date.now()
+        return [200, null]
+      case 'friends_seen': {
+        const ids = friendships
+          .filter((f) => f.status === 'accepted' && (f.user_id === uid || f.friend_id === uid))
+          .map((f) => (f.user_id === uid ? f.friend_id : f.user_id))
+        return [200, users.filter((u) => ids.includes(u.id) && u.seenAt).map((u) => ({ user_id: u.id, seen_at: new Date(u.seenAt!).toISOString() }))]
+      }
+      case 'league_standings': {
+        // sahte: herkes tek grupta (Bronz), bu haftanın dereceli oyunları
+        if (!me || me.guest) return [200, []]
+        const week = leagueWeek(Date.now())
+        const start = Date.parse(`${week}T00:00:00Z`) - 3 * 3_600_000
+        const rows = users
+          .filter((u) => !u.guest)
+          .map((u) => {
+            const gs = games.filter(
+              (g) => g.status === 'finished' && g.rated && g.ended_at && Date.parse(g.ended_at) >= start && (g.white_id === u.id || g.black_id === u.id)
+            )
+            const res = gs.map((g) => (g.result === '1/2-1/2' ? 'd' : (g.result === '1-0') === (g.white_id === u.id) ? 'w' : 'l'))
+            const wins = res.filter((x) => x === 'w').length
+            const draws = res.filter((x) => x === 'd').length
+            return { u, wins, draws, losses: res.length - wins - draws, games: res.length, points: wins * POINTS.win + draws * POINTS.draw }
+          })
+          .filter((r) => r.games > 0 || r.u.id === uid)
+          .sort((a, b) => b.points - a.points || b.wins - a.wins || a.u.username.localeCompare(b.u.username))
+        const ends = new Date(start + 7 * 86_400_000).toISOString()
+        return [
+          200,
+          rows.map((r, i) => ({
+            week, tier: 0, grp: 1, rank: i + 1, user_id: r.u.id, username: r.u.username, points: r.points, wins: r.wins,
+            draws: r.draws, losses: r.losses, games: r.games, is_me: r.u.id === uid, ends_at: ends
+          }))
+        ]
+      }
+      case 'league_last_result':
+        return [200, []]
       default:
         return [404, { message: `bilinmeyen rpc ${name}` }]
     }
@@ -309,8 +353,23 @@ export function createFakeSupabase() {
         return send(200, filterRows(rows, url.searchParams))
       }
       if (req.method === 'GET' && p === '/rest/v1/profiles') {
-        const rows = users.map((u) => ({ id: u.id, username: u.username, created_at: u.createdAt ?? '2026-12-01T10:00:00Z', is_guest: !!u.guest }))
+        const rows = users.map((u) => ({
+          id: u.id, username: u.username, created_at: u.createdAt ?? '2026-12-01T10:00:00Z', is_guest: !!u.guest,
+          avatar_color: u.avatarColor ?? null, flair: u.flair ?? null
+        }))
         return send(200, filterRows(rows, url.searchParams))
+      }
+      if (req.method === 'PATCH' && p === '/rest/v1/profiles') {
+        // RLS taklidi: yalnızca kendi satırı, yalnızca görünüm sütunları (check kısıtları gibi)
+        const me = users.find((u) => u.id === uid && url.searchParams.get('id') === `eq.${uid}`)
+        if (!me) return send(200, [])
+        if ((input.avatar_color !== null && !isAvatarColor(input.avatar_color)) || (input.flair !== null && !isFlair(input.flair))) {
+          return send(400, { code: '23514', message: 'check constraint' })
+        }
+        me.avatarColor = input.avatar_color
+        me.flair = input.flair
+        res.writeHead(204, cors)
+        return res.end()
       }
       if (req.method === 'GET' && p === '/rest/v1/ratings') {
         const u = url.searchParams.get('user_id')?.replace(/^eq\./, '') ?? ''

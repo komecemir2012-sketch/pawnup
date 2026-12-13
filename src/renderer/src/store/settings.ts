@@ -5,7 +5,7 @@ import { accounts, useAccount } from '@/store/account'
 
 export type { Lang } from '@shared/lang'
 import type { Lang } from '@shared/lang'
-export type BoardTheme = 'pawnup' | 'green' | 'brown' | 'blue' | 'gray' | 'purple' | 'rose' | 'walnut' | 'slate' | 'ice'
+export type BoardTheme = 'pawnup' | 'green' | 'brown' | 'blue' | 'gray' | 'purple' | 'rose' | 'walnut' | 'slate' | 'ice' | 'sand' | 'mint' | 'midnight' | 'coral'
 export type PieceSetId = 'pawnup' | 'merida' | 'celtic' | 'cburnett' | 'wood' | 'simple' | 'glyph' | 'letter'
 export type ReviewDepth = 'fast' | 'normal' | 'deep'
 
@@ -55,7 +55,7 @@ export const DEFAULT_SETTINGS: Settings = {
   cloudAutoBackup: false
 }
 
-export const BOARD_THEMES: readonly BoardTheme[] = ['pawnup', 'green', 'brown', 'blue', 'gray', 'purple', 'rose', 'walnut', 'slate', 'ice']
+export const BOARD_THEMES: readonly BoardTheme[] = ['pawnup', 'green', 'brown', 'blue', 'gray', 'purple', 'rose', 'walnut', 'slate', 'ice', 'sand', 'mint', 'midnight', 'coral']
 export const PIECE_SETS: readonly PieceSetId[] = ['pawnup', 'merida', 'celtic', 'cburnett', 'wood', 'simple', 'glyph', 'letter']
 
 interface SettingsStore extends Settings {

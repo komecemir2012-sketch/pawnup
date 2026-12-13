@@ -58,6 +58,7 @@ import { PlayerScreen } from '@/features/online/PlayerScreen'
 import { WatchScreen } from '@/features/online/WatchScreen'
 import { FriendsScreen } from '@/features/online/FriendsScreen'
 import { LeaderboardScreen } from '@/features/online/LeaderboardScreen'
+import { LeaguesScreen } from '@/features/online/LeaguesScreen'
 import { ChallengeInbox, FriendRequestWatcher } from '@/features/online/social'
 import { useAccount } from '@/store/account'
 import { useProfile } from '@/store/profile'
@@ -189,6 +190,7 @@ function MainApp(): React.JSX.Element {
             <Route path="/online/player/:id" element={<PlayerScreen />} />
             <Route path="/online/friends" element={<FriendsScreen />} />
             <Route path="/online/leaderboard" element={<LeaderboardScreen />} />
+            <Route path="/online/leagues" element={<LeaguesScreen />} />
             <Route path="/puzzles" element={<PuzzlesHub />} />
             <Route path="/puzzles/rated" element={<TrainScreen />} />
             <Route path="/puzzles/train" element={<TrainScreen />} />

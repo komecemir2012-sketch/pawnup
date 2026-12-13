@@ -15,6 +15,7 @@ import { useStats } from '@/features/insights/statsData'
 import { useSetup } from '@/features/play/setupStore'
 import { usePlay } from '@/features/play/playStore'
 import { CoachCard } from './CoachCard'
+import { QuestsCard } from './QuestsCard'
 
 export function HomeScreen(): React.JSX.Element {
   const t = useT()
@@ -135,6 +136,7 @@ export function HomeScreen(): React.JSX.Element {
         </div>
       </div>
 
+      {stats.data && <QuestsCard raw={stats.data.raw} />}
       <CoachCard themes={stats.data?.raw.themes ?? []} />
 
       <div className="dash-quick">

@@ -204,7 +204,7 @@ export function LiveGameScreen(): React.JSX.Element {
       <PlayerBar
         testId={testId}
         name={name}
-        avatar={<UserAvatar name={username} />}
+        avatar={<UserAvatar name={username} color={p?.avatarColor} />}
         captured={side === 'w' ? material.capturedByWhite : material.capturedByBlack}
         capturedColor={side === 'w' ? 'black' : 'white'}
         materialAdv={side === 'w' ? material.diff : -material.diff}
