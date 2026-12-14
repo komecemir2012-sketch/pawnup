@@ -139,6 +139,8 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
 - Motor adresi `document.baseURI`'ye göre (`engines.ts`), alt klasörde de çalışsın.
 - Web e2e: `npm run test:e2e:web`; testlerde masaüstüne özgü adımlar `isWeb` ile ayrılır.
 - Yayın: `pages-site` dalının `play/` klasörü; Emir onaylamadan canlı siteye konmaz.
+- 2026-12-14 (Emir): web'de **her bölüm açık** (`lib/platform.ts` kip `'site'`, `WEB_PUBLIC`); yerel profil yok, giriş ekranı + misafir aynı.
+  Eski "yalnızca oyun" kilidi `PAWNUP_WEB_MODE=locked` ile derlenebilir ama yayında değil.
 
 ## Komutlar
 | Ne | Komut |

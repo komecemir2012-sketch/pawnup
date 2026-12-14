@@ -1,6 +1,6 @@
 /**
  * Web sürümünde (pawnup.net/play) büyüme özellikleri: rövanş, arkadaşlar + meydan okuma, liderlik tablosu,
- * paylaşılan oyun bağlantısı (girişsiz izleme), tadımlık (günün bulmacası, günde 1 inceleme) ve PWA dosyaları.
+ * paylaşılan oyun bağlantısı (girişsiz izleme), yayında her bölümün açık olması (2026-12-14) ve PWA dosyaları.
  * Sahte Supabase (`fakeSupabase.ts`) sabit bir kapıda çalışır; web derlemesi ona bağlanacak şekilde yapılmalıdır:
  *
  *   PAWNUP_FAKE_PORT=54329 PAWNUP_SUPABASE_URL=http://127.0.0.1:54329 PAWNUP_SUPABASE_KEY=sb_publishable_test \
@@ -257,17 +257,13 @@ test('rövanş: sonuç ekranında iste / rakibin isteğini kabul et → renkler 
   await page.getByTestId('live-share').click()
   await expect(page.getByTestId('toast').last()).toContainText('kopyalandı')
 
-  // tadımlık: biten oyun yerel kütüphanede; ilk inceleme açık, başka bir oyun bugün kapalı
+  // biten oyun yerel kütüphanede; inceleme sınırsız (2026-12-14'ten beri tadımlık sınırı yok)
   await page.getByTestId('live-review').click()
   await expect(page).toHaveURL(/#\/review\/\d+$/)
-  await expect(page.getByTestId('taster-cta')).toBeVisible()
-  await expect(page.getByTestId('toast').last()).toContainText('ücretsiz')
+  await expect(page.getByTestId('taster-cta')).toHaveCount(0)
+  await expect(page.getByTestId('taster-review-used')).toHaveCount(0)
   await page.waitForTimeout(1500)
-  await shot(page, 'masaustu-tadimlik-inceleme')
-  const reviewed = page.url().split('/').pop()
-  await page.goto(`${WEB}#/review/${Number(reviewed) + 99}`)
-  await expect(page.getByTestId('taster-review-used')).toBeVisible()
-  await shot(page, 'masaustu-tadimlik-inceleme-bitti')
+  await shot(page, 'masaustu-inceleme')
   expect(errors).toEqual([])
   await ctx.close()
 })
@@ -285,14 +281,22 @@ test('paylaşılan oyun bağlantısı giriş yapmadan izlenir; başka sayfa giri
   await ctx.close()
 })
 
-test('tadımlık: günün bulmacası web’de açık, altında indirme çağrısı; diğer bulmaca bölümleri kilitli', async () => {
+test('yayındaki web: her bölüm açık (kilit yok), ana sayfa ve menüde bütün bölümler; yerel profil yok', async () => {
   const { ctx, page, errors } = await open({ signIn: 'emir_k' })
-  await page.getByTestId('nav-puzzles-daily').click()
+  await expect(page.getByTestId('nav-home')).toBeVisible()
+  await expect(page.locator('.nav-lock')).toHaveCount(0)
+  await expect(page.getByTestId('nav-profile')).toHaveCount(0)
+  await shot(page, 'masaustu-ana-sayfa')
+  for (const path of ['/puzzles', '/puzzles/daily', '/lessons', '/openings', '/endgames', '/tools', '/insights', '/coach', '/library', '/analysis']) {
+    await page.goto(`${WEB}#${path}`)
+    await expect(page.locator('main')).toBeVisible()
+    await expect(page.getByTestId('route-loading')).toHaveCount(0, { timeout: 15_000 })
+    await expect(page.getByTestId('app-only'), path).toHaveCount(0)
+    await expect(page.getByTestId('taster-cta'), path).toHaveCount(0)
+  }
+  await page.goto(`${WEB}#/puzzles/daily`)
   await expect(page.getByTestId('daily-info')).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByTestId('taster-cta')).toBeVisible()
   await shot(page, 'masaustu-gunun-bulmacasi')
-  await page.goto(`${WEB}#/puzzles/rated`)
-  await expect(page.getByTestId('app-only')).toBeVisible()
   expect(errors).toEqual([])
   await ctx.close()
 })
@@ -337,7 +341,6 @@ test('telefon görünümleri (önizleme)', async () => {
   expect(fake.games.find((g) => g.id === (out.value as { gameId: string }).gameId)?.termination).toBe('declined')
   await page.goto(`${WEB}#/puzzles/daily`)
   await expect(page.getByTestId('daily-info')).toBeVisible({ timeout: 30_000 })
-  await page.getByTestId('taster-cta').scrollIntoViewIfNeeded()
   await shot(page, 'telefon-6-gunun-bulmacasi')
   await ctx.close()
 

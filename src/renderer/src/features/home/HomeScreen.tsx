@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useCloudUser } from '@/store/cloudUser'
 import { useNavigate } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
 import { isProvisional } from '@shared/rating/glicko2'
@@ -22,6 +23,8 @@ import { WeeklyPlanCard } from '@/features/coach/WeeklyPlanCard'
 export function HomeScreen(): React.JSX.Element {
   const t = useT()
   const nav = useNavigate()
+  // Web'de yerel profil yok: hesapla girildiyse kullanıcı adı
+  const cloudName = useCloudUser((s) => s.name)
   const name = useSettings((s) => s.playerName)
   const lang = useSettings((s) => s.language)
   const ratings = useProfile((s) => s.ratings)
@@ -84,7 +87,7 @@ export function HomeScreen(): React.JSX.Element {
       <header className="page-head">
         <div>
           <div className="eyebrow">{new Date().toLocaleDateString(LOCALE[lang], { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-          <h1>{t('home.greeting', { name: name || t('common.player') })}</h1>
+          <h1>{t('home.greeting', { name: cloudName || name || t('common.player') })}</h1>
           <p className="muted">{t('home.subtitle')}</p>
         </div>
       </header>

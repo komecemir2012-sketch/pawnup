@@ -6,7 +6,7 @@ import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { useT, type TKey } from '@/i18n'
 import { useAccount } from '@/store/account'
 import { useFriendRequests } from '@/store/friendRequests'
-import { HAS_PROFILES, IS_WEB, isLocked, WEB_LOCKED, IS_PHONE, SHOW_STORE } from '@/lib/platform'
+import { HAS_PROFILES, IS_WEB, isLocked, WEB_LOCKED, WEB_PUBLIC, IS_PHONE, SHOW_STORE } from '@/lib/platform'
 import { StoreButton } from '@/features/web/AppOnly'
 import { STORE_URL } from '@shared/appMeta'
 
@@ -145,6 +145,14 @@ const TABS: readonly { to: string; icon: IconName; label: TKey; id: string }[] =
       { to: '/online', icon: 'play', label: 'nav.play', id: 'online' },
       { to: '/play', icon: 'bot', label: 'nav.playBot', id: 'play' },
       // Arkadaşlar yalnızca Menü çekmecesindeyken telefonda gözden kaçıyordu (Emir, 2026-12-11)
+      { to: '/online/friends', icon: 'users', label: 'nav.friends', id: 'friends' }
+    ]
+  : WEB_PUBLIC
+  ? [
+      // Web'de her bölüm açık (2026-12-14): Ana sayfa (görevler, koç), Oyna, Bulmacalar, Arkadaşlar; botla oyun Menü'de ve ana sayfada
+      { to: '/', icon: 'home', label: 'nav.home', id: 'home' },
+      { to: '/online', icon: 'play', label: 'nav.play', id: 'online' },
+      { to: '/puzzles', icon: 'puzzle', label: 'nav.puzzles', id: 'puzzles' },
       { to: '/online/friends', icon: 'users', label: 'nav.friends', id: 'friends' }
     ]
   : [

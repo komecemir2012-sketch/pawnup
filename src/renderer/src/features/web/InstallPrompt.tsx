@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { LogoMark } from '@/components/Logo'
 import { useT } from '@/i18n'
-import { IS_PHONE, WEB_LOCKED } from '@/lib/platform'
+import { IS_PHONE, WEB_PUBLIC } from '@/lib/platform'
 
 const DISMISS_KEY = 'pawnup.pwa.dismissed'
 
@@ -32,7 +32,7 @@ export function InstallPrompt(): React.JSX.Element | null {
     return () => window.removeEventListener('pawnup:installable', on)
   }, [])
 
-  if (!WEB_LOCKED || !IS_PHONE || dismissed || standalone()) return null
+  if (!WEB_PUBLIC || !IS_PHONE || dismissed || standalone()) return null
   const ios = isIos()
   if (!evt && !ios) return null
 

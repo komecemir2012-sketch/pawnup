@@ -6,10 +6,13 @@ import { create } from 'zustand'
  */
 interface CloudUserStore {
   guest: boolean
-  setGuest(guest: boolean): void
+  /** Hesaplı oturumun kullanıcı adı (misafirde boş); web ana sayfasındaki karşılama bunu kullanır */
+  name: string | null
+  setGuest(guest: boolean, name?: string | null): void
 }
 
 export const useCloudUser = create<CloudUserStore>((set) => ({
   guest: false,
-  setGuest: (guest) => set({ guest })
+  name: null,
+  setGuest: (guest, name = null) => set({ guest, name: guest ? null : name })
 }))

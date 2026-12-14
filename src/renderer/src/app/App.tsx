@@ -3,7 +3,7 @@ import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-d
 import { AppOnly } from '@/features/web/AppOnly'
 import { ReviewTaster } from '@/features/web/taster'
 import { WebAuthGate } from '@/features/web/WebSignIn'
-import { isLocked, WEB_LOCKED } from '@/lib/platform'
+import { isLocked, WEB_LOCKED, WEB_PUBLIC } from '@/lib/platform'
 import { LogoMark } from '@/components/Logo'
 import { Toasts } from '@/components/Toasts'
 import { RouteErrorBoundary } from '@/components/ErrorBoundary'
@@ -264,7 +264,7 @@ function MainApp(): React.JSX.Element {
       </div>
     </HashRouter>
   )
-  return WEB_LOCKED ? <WebAuthGate>{app}</WebAuthGate> : app
+  return WEB_PUBLIC ? <WebAuthGate>{app}</WebAuthGate> : app
 }
 
 /** Web sürümü (pawnup.net/play): yalnızca oyun bölümleri açık, gerisi "uygulamada" ekranı. */
