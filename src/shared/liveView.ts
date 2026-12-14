@@ -47,7 +47,7 @@ export function safeReplay(moves: readonly string[]): Chess {
 export interface GameVersion {
   id?: string
   /** 1.3.3: her güncellemede bir artan sürüm (migration 20261213000101); eski veritabanında yok */
-  rev?: number | null
+  revision?: number | null
   ply: number
   status: string
 }
@@ -56,12 +56,12 @@ const FINAL = new Set(['finished', 'aborted'])
 
 /**
  * Gelen satır gösterilenden yeni mi? (1.3.3, "gecikmiş sunucu cevabı güncel durumun üzerine yazıyordu")
- * Aynı oyunun bilgisi üç yoldan gelir (HTTP cevabı, Realtime, yoklama) ve sıraları karışabilir. `rev` varsa o
+ * Aynı oyunun bilgisi üç yoldan gelir (HTTP cevabı, Realtime, yoklama) ve sıraları karışabilir. `revision` varsa o
  * karar verir (eşit = aynı durum, kabul); yoksa ply geri gidemez ve biten oyun yeniden "süren" olamaz.
  */
 export function isNewer(prev: GameVersion | null | undefined, next: GameVersion): boolean {
   if (!prev || prev.id !== next.id) return true
-  if (typeof prev.rev === 'number' && typeof next.rev === 'number') return next.rev >= prev.rev
+  if (typeof prev.revision === 'number' && typeof next.revision === 'number') return next.revision >= prev.revision
   if (FINAL.has(prev.status) && !FINAL.has(next.status)) return false
   return next.ply >= prev.ply
 }

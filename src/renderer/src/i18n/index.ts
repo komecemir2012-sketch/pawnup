@@ -38,6 +38,8 @@ function ensureCatalog(lang: Lang): void {
 }
 // settings ↔ i18n döngüsel içe aktarma: modüller yüklendikten sonra bağlan
 queueMicrotask(() => {
+  // testlerde ayar deposu taklit edilmiş olabilir
+  if (typeof useSettings?.getState !== 'function') return
   ensureCatalog(useSettings.getState().language)
   useSettings.subscribe((s, prev) => {
     if (s.language !== prev.language) ensureCatalog(s.language)

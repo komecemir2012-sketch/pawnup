@@ -73,11 +73,11 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   oturumu `/puzzles/train?theme=&session=N&lesson=` (TrainScreen ilerleme + bitiş paneli). Ders sonu köprüsü `LESSON_PUZZLE_THEME`
   (her ders için tanımlı olmalı, test). Açılış tuzakları: kurs grubu `traps` (`courses/traps.ts`), `tests/trapsEngine.test.ts`
   rakibin `?` hatasından sonra öğrencinin hamlelerini Stockfish ile denetler.
-- 1.3.3 kararlılık (2026-12-13, migration `20261213000101_stability.sql`, ayrıntı `docs/ONLINE.md`): puan `settle_game(id)` SQL fonksiyonunda
-  tek işlemde (Glicko-1 SQL'de de var; `_shared/glicko1.ts` değişirse ikisi birlikte, `tests/stability133.test.ts` sabitleri denetler).
-  `games.rev` her güncellemede artar; istemci `isNewer`/`keepNewer` (`@shared/liveView`) ile gecikmiş cevabı yok sayar. Sunucu temizliği
-  pg_cron `sweep_games()` her dakika (kurallar `expirePatch` ile aynı) + `cleanup_guests()` her gece (7 gün kullanılmayan misafir, 30 günlük
-  misafir oyunları). `live-game` bu fonksiyonları çağırır, yoksa eski yola düşer. Her ekranda "Maça dön" şeridi (`ResumeBanner`), hamle bağlantı
+- 1.3.3 kararlılık (2026-12-13; sunucu tarafı migration `20261213000001_live_stability.sql`, üretimde 2026-12-14'te uygulandı, ayrıntı `docs/ONLINE.md`):
+  oyun sonucu + iki puan `live_finish(...)` SQL işleminde tek seferde (Glicko-1 SQL'de de var; `_shared/glicko1.ts` değişirse ikisi birlikte,
+  `tests/stability133.test.ts` sabitleri denetler). `games.revision` her güncellemede artar; istemci `isNewer`/`keepNewer` (`@shared/liveView`) ile
+  gecikmiş cevabı yok sayar. Sunucu temizliği pg_cron `live_expire()` her dakika (kurallar `expirePatch` ile aynı) + `cleanup_guests()` her gece
+  (`20261213000101_stability.sql`; 7 gün kullanılmayan misafir, 30 günlük misafir oyunları). Uygulanmış migration dosyaları değiştirilmez. Her ekranda "Maça dön" şeridi (`ResumeBanner`), hamle bağlantı
   hatasında yeniden gönderilir. Web: yakınlaştırma yalnızca tahtada kapalı (`src/web/noZoom.ts`), misafire dereceli seçeneği yok
   (`store/cloudUser.ts`). Ekranlar `lazyNamed` ile ihtiyaçla yüklenir (App.tsx; ana sayfa da), EN/DE içerik katalogları dil seçilince
   (`loadContentCatalog`; testte önce yükle). Web ana JS 2,17 MB → ~0,8 MB. Yerel Postgres ile göç denemesi: `docs/ONLINE.md`.

@@ -30,6 +30,8 @@ export type Termination =
 /** `games` tablosunun bu mantığın kullandığı sütunları */
 export interface GameRow {
   id: string
+  /** Her veritabanı güncellemesinde artar. Eski sunucularda gelmeyebilir. */
+  revision?: number
   white_id: string | null
   black_id: string | null
   status: GameStatus
@@ -52,6 +54,16 @@ export interface GameRow {
    */
   white_seen_at?: string | null
   black_seen_at?: string | null
+}
+
+/** HTTP yanıtları, anlık bildirimler ve yoklama sonuçları farklı sıralarda gelebilir. */
+export function latestGame<T extends Pick<GameRow, 'id' | 'status' | 'ply' | 'revision'>>(previous: T | null, next: T): T {
+  if (!previous) return next
+  if (previous.id !== next.id || previous.ply > next.ply) return previous
+  if (previous.revision !== undefined && (next.revision === undefined || next.revision < previous.revision)) return previous
+  if (previous.status !== 'waiting' && next.status === 'waiting') return previous
+  if ((previous.status === 'finished' || previous.status === 'aborted') && previous.status !== next.status) return previous
+  return next
 }
 
 export type GameAction =
@@ -181,6 +193,10 @@ export function applyAction(row: GameRow, action: GameAction, userId: string, no
   if (!me) return { ok: false, error: 'notPlayer' }
   if (row.status !== 'active') return { ok: false, error: 'notActive' }
   const nowIso = new Date(nowMs).toISOString()
+  // İlk hamledeki aynı 60 saniyelik sınır hem cron hem açık istemci için puansızdır.
+  if (row.ply < 2 && row.last_move_at && nowMs - Date.parse(row.last_move_at) >= NO_START_MS) {
+    return { ok: true, patch: { status: 'aborted', termination: 'abort', draw_offer: null, ended_at: nowIso } }
+  }
   const chess = replay(row.moves)
   const turn = chess.turn() as Color
 
@@ -298,6 +314,12 @@ export function expirePatch(row: GameRow, nowMs: number): GamePatch | null {
 export function seenPatch(row: Pick<GameRow, 'white_id' | 'black_id'>, userId: string, nowMs: number): GamePatch | null {
   const c = colorOf(row, userId)
   return c ? { [seenKey(c)]: new Date(nowMs).toISOString() } : null
+}
+
+/** Eski sürümden gelen normal hamle ping desteği anlamına gelmez. İlk damgayı yalnızca ping koyar. */
+export function refreshSeen(row: GameRow, userId: string, nowMs: number): GamePatch | null {
+  const color = colorOf(row, userId)
+  return color && row[seenKey(color)] ? seenPatch(row, userId, nowMs) : null
 }
 
 /** Oyun bitince sıradaki tarafın harcadığı süreyi saate yazar. */

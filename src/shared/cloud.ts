@@ -106,7 +106,7 @@ export interface LiveGame extends GameRow {
   /** yerel saat − sunucu saati (ms, yaklaşık); saat gösteriminde kullanılır */
   clockSkewMs: number
   /** her güncellemede bir artan sürüm (1.3.3); gecikmiş cevaplar bununla ayıklanır */
-  rev?: number | null
+  revision?: number
 }
 
 export type LiveColorChoice = 'w' | 'b' | 'random'

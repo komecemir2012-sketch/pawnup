@@ -23,7 +23,7 @@ import { isNewer } from '../../shared/liveView'
 
 export const LIVE_FUNCTION = 'live-game'
 
-// Tüm sütunlar: yeni sütunlar (ör. 1.3.3 `rev`) migration uygulanınca kendiliğinden gelir, uygulanmadan önce sorgu bozulmaz
+// Tüm sütunlar: yeni sütunlar (ör. 1.3.3 `revision`) migration uygulanınca kendiliğinden gelir, uygulanmadan önce sorgu bozulmaz
 const GAME_COLS = '*'
 import { DEFAULT_START, GLICKO, seedRating } from '../../../supabase/functions/_shared/glicko1'
 

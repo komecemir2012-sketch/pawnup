@@ -149,17 +149,18 @@ Bkz. `supabase/README.md`.
 
 5. Yayın: Store paketine `internetClient`, gizlilik metni güncellemesi
 
-## Kararlılık (1.3.3, 2026-12-13, migration `20261213000101_stability.sql`)
+## Kararlılık (1.3.3, 2026-12-13; migration `20261213000001_live_stability.sql` + `20261213000101_stability.sql`)
 
-- **Puan tek işlemde:** `settle_game(game uuid)` (security definer, yalnızca service_role): oyun satırını kilitler, iki oyuncunun puan
-  satırını sırayla kilitler, Glicko-1'i SQL'de hesaplar (`glicko_rate`, `glicko_age_rd`, `rating_now` = `ratingOf`), iki puanı ve oyun
-  satırındaki farkları birlikte yazar. `white_delta` doluysa ikinci kez puanlamaz. `live-game` → `settleRatings` bunu çağırır; fonksiyon
-  yoksa (migration uygulanmadıysa) eski yol.
-- **Sürüm sayacı:** `games.rev` (`games_bump_rev` tetikleyicisi). Uygulama HTTP cevabı / Realtime / yoklama arasında küçük `rev`'li satırı
-  yok sayar (`isNewer` + `deliver` + `LiveGameScreen`). Sorgular `select('*')`: sütun yokken de çalışır.
-- **Zamanlanmış temizlik:** pg_cron `pawnup-sweep-games` (her dakika) → `sweep_games()`: başlamayan (60 sn), süresi biten, sırası gelen
-  oyuncusu 5 dk görünmeyen oyunları bitirir (`expirePatch` ile aynı; mat edebilme FEN'den `fen_can_mate`), biten ama puanlanmamış dereceli
-  oyunları puanlar, eski eşleşme kuyruğunu siler. `live-game` `op: sweep` de bunu çağırır.
+- **Sonuç + puan tek işlemde:** `live_finish(id, ply, patch, seen, draw)` (yalnızca service_role): oyunu `ply` + `status='active'` koşuluyla
+  kilitler, eski terk/beraberlik talebini (görülme damgası / teklif değiştiyse) reddeder, dereceli oyunda iki puan satırını sırayla kilitleyip
+  Glicko-1'i SQL'de hesaplar (`live_rating_at` = `ratingOf`, `live_rate_one`) ve sonucu, puanları, farkları birlikte yazar. `live-game`
+  → `commitAction` bitiren her hamlede bunu çağırır.
+- **Sürüm sayacı:** `games.revision` (`live_revision` tetikleyicisi; görülme damgaları geri gitmez). Uygulama HTTP cevabı / Realtime / yoklama
+  arasında küçük `revision`'lı satırı yok sayar (`isNewer` + `deliver` + `LiveGameScreen`). Sorgular `select('*')`.
+- **Zamanlanmış temizlik:** pg_cron `pawnup-live-expire` (her dakika) → `live_expire()` (danışma kilidi): başlamayan (60 sn), süresi biten,
+  sırası gelen oyuncusu 5 dk görünmeyen oyunları `live_finish` ile bitirir (`expirePatch` ile aynı). `live-game` `op: sweep` de bunu çağırır.
+  Turnuva puanı `games_tournament_score` tetikleyicisiyle, hangi yoldan biterse bitsin.
+- SQL denemesi: `supabase/tests/live_stability.sql` (yerel veritabanında, bütün migration'lardan sonra).
 - **Misafir saklama:** pg_cron `pawnup-cleanup-guests` (03:30 UTC) → `cleanup_guests()`: 7 gün giriş yapmayan ve süren oyunu olmayan anonim
   hesaplar silinir; iki oyuncusu da silinmiş oyunlar ve 30 günden eski, bildirilmemiş, misafirli puansız oyunlar silinir.
 - **Yayın sırası:** `supabase db push` (pg_cron eklentisini de açar) → `supabase functions deploy live-game` → site/uygulama.
