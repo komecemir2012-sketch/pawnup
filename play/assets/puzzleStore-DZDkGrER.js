@@ -1,0 +1,1 @@
+import{mt as e,pt as t}from"./main-L0zPjFqF.js";var n=e((e,n)=>({status:null,stats:null,async refresh(){let[r,i]=await Promise.all([n().status?Promise.resolve(n().status):t().puzzles.status(),t().puzzles.stats()]);e({status:r,stats:i})}}));export{n as t};

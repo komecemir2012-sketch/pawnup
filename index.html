@@ -96,8 +96,8 @@
   <section class="features">
     <div class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7M22 21v-1a6 6 0 0 0-4-5.6"/></svg></div><h3 data-i18n="f1t"></h3><p data-i18n="f1"></p></div>
     <div class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8h14v11H5zM12 4v4M9 13h.01M15 13h.01M9 16h6"/></svg></div><h3 data-i18n="f2t"></h3><p data-i18n="f2"></p></div>
-    <div class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4h-4a2 2 0 1 0-4 0H4v-4a2 2 0 1 0 0-4z"/></svg></div><h3><span data-i18n="f3t"></span><span class="tag" data-i18n="app"></span></h3><p data-i18n="f3"></p></div>
-    <div class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg></div><h3><span data-i18n="f4t"></span><span class="tag" data-i18n="app"></span></h3><p data-i18n="f4"></p></div>
+    <div class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4h-4a2 2 0 1 0-4 0H4v-4a2 2 0 1 0 0-4z"/></svg></div><h3><span data-i18n="f3t"></span></h3><p data-i18n="f3"></p></div>
+    <div class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg></div><h3><span data-i18n="f4t"></span></h3><p data-i18n="f4"></p></div>
   </section>
 
   <footer>
@@ -112,23 +112,23 @@
 const PHONE = /Android|iPhone|iPad|iPod|Mobile|Windows Phone|Opera Mini|IEMobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 if (PHONE) document.documentElement.classList.add('phone')
 const T = {
-  tr: { title: 'Satranç oyna,<br><span>her gün biraz daha iyi ol.</span>', lead: 'PawnUp ile tarayıcında hemen oyna: dünyadan oyuncularla çevrimiçi ya da 15 seviyeli botlara karşı. Bulmacalar, dersler ve açılışlar ücretsiz Windows uygulamasında.',
+  tr: { title: 'Satranç oyna,<br><span>her gün biraz daha iyi ol.</span>', lead: 'PawnUp ile tarayıcında hemen oyna ve öğren: çevrimiçi maçlar, 15 seviyeli botlar, bulmacalar, dersler ve açılışlar. İstersen ücretsiz Windows uygulamasını da indirebilirsin.',
     play: 'Tarayıcıda oyna', playSub: 'İndirme yok, hemen başla', get: 'Uygulamayı indir', getSub: 'Microsoft Store · Ücretsiz', note: 'Telefon uygulaması yakında.', notePhone: 'Telefon uygulaması yakında. Şimdilik tarayıcıdan oynayabilirsin.',
     f1t: 'Çevrimiçi oyna', f1: 'Hesapla ya da misafir olarak “Oyna”ya bas, sana uygun bir rakiple eşleş. Hesaplı oyuncuların puanı her maçta güncellenir.',
     f2t: '15 seviye bot', f2: '400’den 3000 ELO’ya kadar botlar; acemiden ustaya herkes için rakip.',
-    f3t: 'Bulmacalar', f3: '220 bin bulmaca, Puzzle Rush ve günün bulmacası.', f4t: 'Dersler ve açılışlar', f4: 'Rehberli dersler, 77 açılış kursu, oyun sonu ve oyun incelemesi.',
+    f3t: 'Bulmacalar', f3: 'Binlerce bulmaca, Puzzle Rush ve günün bulmacası (uygulamada 220 bin).', f4t: 'Dersler ve açılışlar', f4: 'Rehberli dersler, 77 açılış kursu, oyun sonu ve oyun incelemesi.',
     app: 'Uygulamada', privacy: 'Gizlilik Politikası', source: 'Kaynak kodu (GPL-3.0)', pageTitle: 'PawnUp — Satranç oyna ve öğren' },
-  en: { title: 'Play chess,<br><span>get a little better every day.</span>', lead: 'Play right in your browser with PawnUp: online against players or against bots with 15 levels. Puzzles, lessons and openings are in the free Windows app.',
+  en: { title: 'Play chess,<br><span>get a little better every day.</span>', lead: 'Play and learn right in your browser with PawnUp: online games, bots with 15 levels, puzzles, lessons and openings. You can also get the free Windows app.',
     play: 'Play in browser', playSub: 'No download, start now', get: 'Get the app', getSub: 'Microsoft Store · Free', note: 'Phone app coming soon.', notePhone: 'Phone app coming soon. Until then, play right here in your browser.',
     f1t: 'Play online', f1: 'Press “Play” with an account or as a guest and get matched with a fair opponent. Account ratings update after every game.',
     f2t: '15 bot levels', f2: 'Bots from 400 to 3000 Elo: an opponent for every player, beginner to master.',
-    f3t: 'Puzzles', f3: '220,000 puzzles, Puzzle Rush and the daily puzzle.', f4t: 'Lessons & openings', f4: 'Guided lessons, 77 opening courses, endgames and game review.',
+    f3t: 'Puzzles', f3: 'Thousands of puzzles, Puzzle Rush and the daily puzzle (220,000 in the app).', f4t: 'Lessons & openings', f4: 'Guided lessons, 77 opening courses, endgames and game review.',
     app: 'In the app', privacy: 'Privacy Policy', source: 'Source code (GPL-3.0)', pageTitle: 'PawnUp — Play and learn chess' },
-  de: { title: 'Spiele Schach,<br><span>werde jeden Tag ein bisschen besser.</span>', lead: 'Spiele mit PawnUp direkt im Browser: online gegen andere Spieler oder gegen Bots in 15 Stufen. Aufgaben, Lektionen und Eröffnungen gibt es in der kostenlosen Windows-App.',
+  de: { title: 'Spiele Schach,<br><span>werde jeden Tag ein bisschen besser.</span>', lead: 'Spiele und lerne mit PawnUp direkt im Browser: Online-Partien, Bots in 15 Stufen, Aufgaben, Lektionen und Eröffnungen. Es gibt auch die kostenlose Windows-App.',
     play: 'Im Browser spielen', playSub: 'Ohne Download, sofort los', get: 'App holen', getSub: 'Microsoft Store · Kostenlos', note: 'Handy-App folgt bald.', notePhone: 'Die Handy-App folgt bald. Bis dahin spielst du einfach im Browser.',
     f1t: 'Online spielen', f1: 'Mit Konto oder als Gast „Spielen“ drücken und einen passenden Gegner finden. Kontowertungen ändern sich nach jeder Partie.',
     f2t: '15 Bot-Stufen', f2: 'Bots von 400 bis 3000 Elo – ein Gegner für alle, vom Anfänger bis zum Meister.',
-    f3t: 'Aufgaben', f3: '220.000 Aufgaben, Puzzle Rush und die Tagesaufgabe.', f4t: 'Lektionen & Eröffnungen', f4: 'Geführte Lektionen, 77 Eröffnungskurse, Endspiele und Partieanalyse.',
+    f3t: 'Aufgaben', f3: 'Tausende Aufgaben, Puzzle Rush und die Tagesaufgabe (220.000 in der App).', f4t: 'Lektionen & Eröffnungen', f4: 'Geführte Lektionen, 77 Eröffnungskurse, Endspiele und Partieanalyse.',
     app: 'In der App', privacy: 'Datenschutzerklärung', source: 'Quellcode (GPL-3.0)', pageTitle: 'PawnUp – Schach spielen und lernen' }
 }
 function setLang(l) {
