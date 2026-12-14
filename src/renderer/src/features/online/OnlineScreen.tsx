@@ -6,6 +6,7 @@ import { useLang, useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
 import { ConfirmDialog } from '@/components/Modal'
 import { toast } from '@/store/toast'
+import { useFriendRequests } from '@/store/friendRequests'
 import { RatingsRow, useDisplayName } from './parts'
 import { HAS_PROFILES } from '@/lib/platform'
 import { InstallPrompt } from '@/features/web/InstallPrompt'
@@ -88,9 +89,18 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
       .cloud.live.profile()
       .then((r) => r.ok && setProfile(r.value))
   }, [])
+  const requests = useFriendRequests((s) => s.incoming.length)
   return (
     <>
-      <section className="card" data-testid="online-account">
+      {!guest && requests > 0 && (
+        <section className="card friend-requests-banner" role="status" data-testid="online-friend-requests">
+          <p className="grow">{t('friends.requestsBanner', { n: requests })}</p>
+          <Link className="btn primary" to="/online/friends" data-testid="online-friend-requests-open">
+            {t('friends.requestsOpen')}
+          </Link>
+        </section>
+      )}
+      <section className={`card ${guest ? 'guest-account' : ''}`} data-testid="online-account">
         <p className="muted small">{t(guest ? 'online.guestPlaying' : 'online.signedInAs')}</p>
         <h2 data-testid="online-username">{show(status.user.username)}</h2>
         {guest ? <p className="muted" data-testid="online-guest-note">{t('online.guestNote')}</p> : <p className="muted">{status.user.email}</p>}
@@ -102,12 +112,20 @@ function SignedIn({ status, onChange }: { status: Extract<CloudStatus, { state: 
               {t('online.myProfile')}
             </Link>
           )}
-          <Link className="btn" to="/online/watch" data-testid="online-watch-link">
+          <Link className="btn guest-extra" to="/online/watch" data-testid="online-watch-link">
             {t('watch.title')}
           </Link>
-          <Link className="btn" to="/online/leaderboard" data-testid="online-leaderboard-link">
+          <Link className="btn guest-extra" to="/online/leaderboard" data-testid="online-leaderboard-link">
             {t('nav.leaderboard')}
           </Link>
+          <Link className="btn" to="/online/tournaments" data-testid="online-tournaments-link">
+            {t('nav.tournaments')}
+          </Link>
+          {!guest && (
+            <Link className="btn" to="/online/leagues" data-testid="online-leagues-link">
+              {t('nav.leagues')}
+            </Link>
+          )}
           {!guest && (
             <Link className="btn" to="/online/friends" data-testid="online-friends-link">
               {t('nav.friends')}

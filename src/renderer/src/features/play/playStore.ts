@@ -21,7 +21,6 @@ import { getAnalysisEngine, getPlayEngine } from '@/engine/engines'
 import { customBot, getPersonality, type BotPersonality } from '@/engine/personalities'
 import { botName, getT, type TFunction } from '@/i18n'
 import { APP_META } from '@shared/appMeta'
-import { detectOpening } from '@shared/openings'
 import { describeThreat, HINT_LIMIT, nullMoveFen } from '@shared/threat'
 import { api } from '@/lib/api'
 import { playSound, soundForMove } from '@/lib/sound'
@@ -206,6 +205,8 @@ export const usePlay = create<PlayState>((set, get) => {
     const before = useProfile.getState().ratings.game
     const userElo = Math.round(before.rating)
     const startFen = s.startFen === DEFAULT_POSITION ? null : s.startFen
+    // açılış verisi (645 KB) ayrı dosyada: oyun bitince yüklenir (1.3.3, ana JS küçülsün)
+    const { detectOpening } = await import('@shared/openings')
     const opening = detectOpening(startFen, s.moves.map((m) => m.uci))
     const pgn = buildPgn(chess, {
       Event: pgnEvent(cfg, t),

@@ -4,6 +4,7 @@ import { setSqlJs } from './sqlite'
 import { createLazyPuzzleSource, createRuntime } from './runtime'
 import { createWebApi } from './api'
 import { requestPersistence } from './idb'
+import { preventZoom } from './noZoom'
 
 /**
  * PawnUp web sürümünün girişi. Masaüstündeki ana süreç + preload yerine burada tarayıcı içi bir
@@ -11,7 +12,8 @@ import { requestPersistence } from './idb'
  * (`src/renderer/src/main.tsx`) yüklenir.
  */
 declare const __APP_VERSION__: string
-declare const __PAWNUP_WEB_FULL__: boolean
+declare const __PAWNUP_WEB_MODE__: 'site' | 'full' | 'locked'
+const FULL = __PAWNUP_WEB_MODE__ === 'full'
 declare global {
   interface Window {
     __pawnupWeb?: { flush(): Promise<void> }
@@ -27,14 +29,15 @@ window.addEventListener('beforeinstallprompt', (e) => {
   window.dispatchEvent(new Event('pawnup:installable'))
 })
 
-/** Service worker yalnızca yayın derlemesinde (testlerin kilitsiz derlemesinde ve geliştirmede değil) */
+/** Service worker yalnızca yayın derlemesinde (testlerin 'full' derlemesinde ve geliştirmede değil) */
 function registerServiceWorker(): void {
-  if (!import.meta.env.PROD || __PAWNUP_WEB_FULL__ || !('serviceWorker' in navigator)) return
+  if (!import.meta.env.PROD || FULL || !('serviceWorker' in navigator)) return
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register(new URL('sw.js', document.baseURI).href, { scope: './' }).catch(() => undefined)
   })
 }
 registerServiceWorker()
+preventZoom()
 
 const LOCK = 'pawnup-app'
 
@@ -85,12 +88,12 @@ async function boot(): Promise<void> {
   // Yayındaki web sürümünde yerel profil seçimi yok: tarayıcı başına tek gizli profil, giriş ekranı atlanır
   const lang = (navigator.language || 'en').slice(0, 2)
   const defaultName = lang === 'tr' ? 'Oyuncu' : lang === 'de' ? 'Spieler' : 'Player'
-  const single = !__PAWNUP_WEB_FULL__
+  const single = !FULL
   await runtime.restore(params.get('autoProfile') ?? (single ? defaultName : null), single)
   window.hamle = createWebApi({ runtime, ensurePuzzles: puzzles.ensure, version: __APP_VERSION__ })
   window.__pawnupWeb = { flush: () => runtime.flush() }
-  // Yalnızca oyun bölümleri açık (Emir); testler her şeyi açık derlemeyle çalışır (PAWNUP_WEB_FULL=1)
-  ;(globalThis as { __PAWNUP_WEB__?: string }).__PAWNUP_WEB__ = __PAWNUP_WEB_FULL__ ? 'full' : 'locked'
+  // Yayında her bölüm açık (Emir, 2026-12-14); testler yerel profilli 'full' derlemeyle çalışır (PAWNUP_WEB_FULL=1)
+  ;(globalThis as { __PAWNUP_WEB__?: string }).__PAWNUP_WEB__ = __PAWNUP_WEB_MODE__
 
   // Sekme gizlenince / kapanırken bekleyen yazmaları hemen kaydet
   document.addEventListener('visibilitychange', () => {

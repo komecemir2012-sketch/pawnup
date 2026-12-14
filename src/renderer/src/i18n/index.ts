@@ -1,5 +1,6 @@
-import { localize, tx } from '@shared/i18n/content'
+import { hasContentCatalog, loadContentCatalog, localize, tx } from '@shared/i18n/content'
 import { useCallback } from 'react'
+import { create } from 'zustand'
 import { useSettings, type Lang } from '@/store/settings'
 import { de } from './de'
 import { en } from './en'
@@ -17,10 +18,39 @@ export function translate(lang: Lang, key: TKey, params?: TParams): string {
   return s
 }
 
+/**
+ * İçerik kataloğu (EN/DE ders, kurs… çevirileri) ayrı dosyada, dil seçilince yüklenir (1.3.3, ana JS küçülsün).
+ * Yüklenince `rev` artar: `useT`/`useLocalized` kullanan ekranlar çeviriyle yeniden çizilir.
+ */
+export const useContentCatalog = create<{ rev: number; ready: boolean }>(() => ({ rev: 0, ready: true }))
+function ensureCatalog(lang: Lang): void {
+  if (hasContentCatalog(lang)) {
+    if (!useContentCatalog.getState().ready) useContentCatalog.setState({ ready: true })
+    return
+  }
+  useContentCatalog.setState({ ready: false })
+  void loadContentCatalog(lang)
+    .then(() => {
+      if (useSettings.getState().language === lang) useContentCatalog.setState((s) => ({ rev: s.rev + 1, ready: true }))
+    })
+    // ağ hatası (web): Türkçe kaynakla devam et, uygulama açılsın
+    .catch(() => useContentCatalog.setState({ ready: true }))
+}
+// settings ↔ i18n döngüsel içe aktarma: modüller yüklendikten sonra bağlan
+queueMicrotask(() => {
+  // testlerde ayar deposu taklit edilmiş olabilir
+  if (typeof useSettings?.getState !== 'function') return
+  ensureCatalog(useSettings.getState().language)
+  useSettings.subscribe((s, prev) => {
+    if (s.language !== prev.language) ensureCatalog(s.language)
+  })
+})
+
 /** React bileşenlerinde: const t = useT(); t('nav.play') */
 export function useT(): TFunction {
   const lang = useSettings((s) => s.language)
-  return useCallback((key: TKey, params?: TParams) => translate(lang, key, params), [lang])
+  const rev = useContentCatalog((s) => s.rev)
+  return useCallback((key: TKey, params?: TParams) => translate(lang, key, params), [lang, rev])
 }
 
 /** React dışı kod için (store eylemleri vb.) */
@@ -54,6 +84,7 @@ export function botName(bot: { level: number; elo: number }, t: TFunction): stri
 
 /** İçerik verisini (ders, kurs, alıştırma…) seçili dile çevirir; sonuç önbelleklidir. */
 export function useLocalized<T>(obj: T): T {
+  useContentCatalog((s) => s.rev)
   return localize(obj, useLang())
 }
 

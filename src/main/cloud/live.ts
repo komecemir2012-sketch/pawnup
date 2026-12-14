@@ -7,20 +7,24 @@ import type {
   FriendsState,
   LeaderboardPeriod,
   LeaderRow,
+  LeagueState,
   LiveColorChoice,
   LiveGame,
   LivePlayer,
   OnlineProfile,
   OnlineRating,
-  RatingCategory
+  RatingCategory,
+  RatingHistoryPoint
 } from '../../shared/cloud'
-import type { GameAction } from '../../shared/liveGame'
+import { isAvatarColor, isFlair } from '../../shared/profileStyle'
+import { expirePatch, type GameAction } from '../../shared/liveGame'
 import { chatOpen, cleanChat, REPORT_NOTE_MAX, REPORT_REASONS, type ReportReason } from '../../shared/community'
+import { isNewer } from '../../shared/liveView'
 
 export const LIVE_FUNCTION = 'live-game'
 
-const GAME_COLS =
-  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta, chat, rematch_offer, rematch_id, challenged_id'
+// Tüm sütunlar: yeni sütunlar (ör. 1.3.3 `revision`) migration uygulanınca kendiliğinden gelir, uygulanmadan önce sorgu bozulmaz
+const GAME_COLS = '*'
 import { DEFAULT_START, GLICKO, seedRating } from '../../../supabase/functions/_shared/glicko1'
 
 const CATEGORIES: readonly RatingCategory[] = ['bullet', 'blitz', 'rapid']
@@ -71,7 +75,7 @@ export function createLiveService(
 ) {
   const names = new Map<string, LivePlayer>()
   let skew = 0
-  const watched = new Map<string, { channel: RealtimeChannel | null; timer: ReturnType<typeof setTimeout> | null; live: boolean; lastKey: string; players: string[] }>()
+  const watched = new Map<string, { channel: RealtimeChannel | null; timer: ReturnType<typeof setTimeout> | null; live: boolean; lastKey: string; players: string[]; last?: LiveGame }>()
   const myId = async (): Promise<string | null> => {
     try {
       const { data } = await client.auth.getSession()
@@ -81,6 +85,19 @@ export function createLiveService(
     }
   }
 
+  /**
+   * Süresi bitmiş / bırakılmış oyunları sunucuya bitirt (herkes tetikleyebilir; sunucu kendi saatine bakar).
+   * En çok 15 sn'de bir; hata sessizce yutulur (eski sunucu `sweep` bilmiyorsa da zarar yok).
+   */
+  let lastSweep = 0
+  async function sweep(): Promise<void> {
+    if (Date.now() - lastSweep < 15_000) return
+    lastSweep = Date.now()
+    await call<{ ended: number }>({ op: 'sweep' }).catch(() => undefined)
+  }
+  /** Sunucu saatine göre bitmesi gereken oyun mu (izle listesinde gösterilmez, açılınca temizletilir) */
+  const expired = (g: Row): boolean => expirePatch(g, Date.now() - skew) !== null
+
   const noteServerTime = (serverNow: unknown): void => {
     if (typeof serverNow === 'number' && Number.isFinite(serverNow)) skew = Date.now() - serverNow
   }
@@ -88,11 +105,33 @@ export function createLiveService(
   async function players(ids: (string | null)[]): Promise<void> {
     const missing = [...new Set(ids.filter((x): x is string => !!x && !names.has(x)))]
     if (missing.length === 0) return
-    const { data } = await client.from('profiles').select('id, username').in('id', missing)
-    for (const p of (data ?? []) as LivePlayer[]) names.set(p.id, p)
+    for (const p of await profileRows(missing)) names.set(p.id, p)
+  }
+
+  /**
+   * Profil satırları görünüm sütunlarıyla (migration 20261213000102). Sunucuda sütunlar henüz yoksa
+   * eski sorguya düşer; böylece uygulama göçten önce de çalışır.
+   */
+  let styleCols = true
+  async function profileRows(ids: string[]): Promise<LivePlayer[]> {
+    if (styleCols) {
+      const { data, error } = await client.from('profiles').select('id, username, avatar_color, flair').in('id', ids)
+      if (!error) {
+        return ((data ?? []) as { id: string; username: string; avatar_color: string | null; flair: string | null }[]).map((p) => ({
+          id: p.id,
+          username: p.username,
+          avatarColor: p.avatar_color,
+          flair: p.flair
+        }))
+      }
+      if (!/fetch/i.test(error.message)) styleCols = false
+    }
+    const { data } = await client.from('profiles').select('id, username').in('id', ids)
+    return (data ?? []) as LivePlayer[]
   }
 
   async function decorate(row: Row): Promise<LiveGame> {
+    noteLobbyGame(row)
     await players([row.white_id, row.black_id])
     return {
       ...row,
@@ -135,6 +174,12 @@ export function createLiveService(
       const { data, error } = await client.from('games').select(GAME_COLS).eq('id', gameId).maybeSingle()
       if (error) return { ok: false, error: /fetch/i.test(error.message) ? 'network' : 'gameError' }
       if (!data) return { ok: false, error: 'notFound' }
+      // süresi bitmiş ama kimse bitirmemiş oyun (oyuncular sayfayı kapattı): bitirt ve güncelini oku
+      if (expired(data as Row) && Date.now() - lastSweep >= 15_000) {
+        await sweep()
+        const again = await client.from('games').select(GAME_COLS).eq('id', gameId).maybeSingle()
+        if (again.data) return { ok: true, value: await decorate(again.data as Row) }
+      }
       return { ok: true, value: await decorate(data as Row) }
     } catch {
       return { ok: false, error: 'network' }
@@ -145,7 +190,10 @@ export function createLiveService(
   function deliver(g: LiveGame): void {
     const w = watched.get(g.id)
     if (w) {
-      const key = `${g.ply}|${g.status}|${g.draw_offer ?? ''}|${g.white_id ?? ''}|${g.black_id ?? ''}|${g.chat?.length ?? 0}|${g.rematch_offer ?? ''}|${g.rematch_id ?? ''}`
+      // gecikmiş (eski sürüm) bilgi gösterileni ezmesin (1.3.3)
+      if (w.last && !isNewer(w.last, g)) return
+      w.last = g
+      const key = `${g.ply}|${g.status}|${g.draw_offer ?? ''}|${g.white_id ?? ''}|${g.black_id ?? ''}|${g.chat?.length ?? 0}|${g.rematch_offer ?? ''}|${g.rematch_id ?? ''}|${g.white_seen_at ?? ''}|${g.black_seen_at ?? ''}`
       if (w.lastKey === key) return
       w.lastKey = key
     }
@@ -174,24 +222,86 @@ export function createLiveService(
   }
 
   // Çevrimiçi arkadaşlar: herkes giriş yapınca lobi kanalında kendi kimliğiyle görünür
+  // Presence yükü: { at, game } — game = oynadığım canlı oyun (arkadaşlar "oyunda" görür ve izleyebilir)
   let lobby: RealtimeChannel | null = null
-  const onlineIds = new Set<string>()
+  let lobbyMe: string | null = null
+  let lobbyGame: string | null = null
+  let lobbyLive = false
+  const onlineIds = new Map<string, string | null>()
+  const trackLobby = (): void => {
+    if (lobby && lobbyLive) void lobby.track({ at: Date.now(), game: lobbyGame }).catch(() => undefined)
+  }
+  /** Görülen oyun satırından "şu an oynadığım oyun" bilgisini günceller */
+  function noteLobbyGame(row: Pick<Row, 'id' | 'status' | 'white_id' | 'black_id'>): void {
+    if (!lobbyMe) return
+    const mine = row.white_id === lobbyMe || row.black_id === lobbyMe
+    let next = lobbyGame
+    if (mine && row.status === 'active') next = row.id
+    else if (row.id === lobbyGame && row.status !== 'active') next = null
+    if (next !== lobbyGame) {
+      lobbyGame = next
+      trackLobby()
+    }
+  }
   async function ensureLobby(): Promise<void> {
     if (lobby) return
     const me = await myId()
     if (!me) return
+    lobbyMe = me
     try {
       const ch = client.channel(LOBBY, { config: { presence: { key: me } } })
       lobby = ch
       ch.on('presence', { event: 'sync' }, () => {
         onlineIds.clear()
-        for (const k of Object.keys(ch.presenceState())) onlineIds.add(k)
+        for (const [k, metas] of Object.entries(ch.presenceState<{ game?: string | null }>())) {
+          const game = metas.map((m) => m.game).find((g): g is string => typeof g === 'string' && g.length > 0) ?? null
+          onlineIds.set(k, game)
+        }
       }).subscribe((status) => {
-        if (status === 'SUBSCRIBED') void ch.track({ at: Date.now() }).catch(() => undefined)
+        lobbyLive = status === 'SUBSCRIBED'
+        trackLobby()
       })
     } catch {
       lobby = null
     }
+  }
+
+  /** "Son görülme" damgası (arkadaşlar görür); en çok dakikada bir. Eski sunucuda fonksiyon yoksa sessizce geçer. */
+  let lastTouch = 0
+  function touchSeen(): void {
+    if (Date.now() - lastTouch < 60_000) return
+    lastTouch = Date.now()
+    void Promise.resolve(client.rpc('touch_seen')).catch(() => undefined)
+  }
+
+  /**
+   * Puan geçmişi biten dereceli oyunlardan türetilir: oyun satırı başlangıç puanını ve değişimi tutar
+   * (`white_rating` + `white_delta` = oyundan sonraki puan). Ek tablo/göç gerekmez.
+   */
+  async function ratingHistory(uid: string): Promise<Record<RatingCategory, RatingHistoryPoint[]>> {
+    const out = { bullet: [], blitz: [], rapid: [] } as Record<RatingCategory, RatingHistoryPoint[]>
+    try {
+      const { data, error } = await client
+        .from('games')
+        .select('category, ended_at, white_id, white_rating, black_rating, white_delta, black_delta')
+        .eq('status', 'finished')
+        .eq('rated', true)
+        .or(`white_id.eq.${uid},black_id.eq.${uid}`)
+        .order('ended_at', { ascending: false })
+        .limit(500)
+      if (error || !data) return out
+      type H = { category: RatingCategory; ended_at: string | null; white_id: string | null; white_rating: number | null; black_rating: number | null; white_delta: number | null; black_delta: number | null }
+      for (const x of [...(data as H[])].reverse()) {
+        const w = x.white_id === uid
+        const r = w ? x.white_rating : x.black_rating
+        const d = w ? x.white_delta : x.black_delta
+        if (r === null || d === null || !x.ended_at || !out[x.category]) continue
+        out[x.category].push({ t: Date.parse(x.ended_at), rating: Math.round(r + d) })
+      }
+    } catch {
+      /* geçmiş isteğe bağlı */
+    }
+    return out
   }
 
   /** security definer SQL fonksiyonu çağırır */
@@ -254,6 +364,7 @@ export function createLiveService(
         const { data: s } = await client.auth.getSession()
         const uid = s.session?.user.id
         if (!uid) return { ok: false, error: 'notSignedIn' }
+        await sweep()
         const { data, error } = await client
           .from('games')
           .select(GAME_COLS)
@@ -303,10 +414,21 @@ export function createLiveService(
           if (ratings[c].games === 0) ratings[c] = { ...ratings[c], rating: seedRating(c, ratings, ratings[c].rating) }
         }
         const prof = p.data as { id: string; username: string; created_at: string; is_guest?: boolean }
-        names.set(prof.id, { id: prof.id, username: prof.username })
+        const [style] = await profileRows([prof.id])
+        names.set(prof.id, style ?? { id: prof.id, username: prof.username })
         return {
           ok: true,
-          value: { id: prof.id, username: prof.username, createdAt: prof.created_at, guest: prof.is_guest === true, ratings, recent: await Promise.all((g.data as Row[]).map(decorate)) }
+          value: {
+            id: prof.id,
+            username: prof.username,
+            createdAt: prof.created_at,
+            guest: prof.is_guest === true,
+            ratings,
+            recent: await Promise.all((g.data as Row[]).map(decorate)),
+            avatarColor: style?.avatarColor ?? null,
+            flair: style?.flair ?? null,
+            history: await ratingHistory(prof.id)
+          }
         }
       } catch {
         return { ok: false, error: 'network' }
@@ -315,6 +437,7 @@ export function createLiveService(
 
     async liveGames(): Promise<CloudResult<LiveGame[]>> {
       try {
+        await sweep()
         const { data, error } = await client
           .from('games')
           .select(GAME_COLS)
@@ -322,7 +445,8 @@ export function createLiveService(
           .order('created_at', { ascending: false })
           .limit(40)
         if (error) return { ok: false, error: 'network' }
-        return { ok: true, value: await Promise.all((data as Row[]).map(decorate)) }
+        // sunucu henüz bitirmediyse bile süresi bitmiş / bırakılmış oyunlar "canlı" listesinde görünmez
+        return { ok: true, value: await Promise.all((data as Row[]).filter((g) => !expired(g)).map(decorate)) }
       } catch {
         return { ok: false, error: 'network' }
       }
@@ -334,12 +458,14 @@ export function createLiveService(
       call<{ gameId: string; code: string }>({ op: 'challenge', friendId: String(friendId), tc: String(tc), color: color as LiveColorChoice }),
     acceptChallenge: (gameId: unknown) => call<{ gameId: string }>({ op: 'join', gameId: String(gameId) }),
     declineChallenge: (gameId: unknown) => call<void>({ op: 'declineChallenge', gameId: String(gameId) }),
+    ping: (gameId: unknown) => call<void>({ op: 'ping', gameId: String(gameId) }),
 
     async incoming(): Promise<CloudResult<LiveGame[]>> {
       try {
         const uid = await myId()
         if (!uid) return { ok: false, error: 'notSignedIn' }
         void ensureLobby()
+        touchSeen()
         const { data, error } = await client
           .from('games')
           .select(GAME_COLS)
@@ -365,17 +491,35 @@ export function createLiveService(
           .or(`user_id.eq.${uid},friend_id.eq.${uid}`)
         if (error) return { ok: false, error: 'network' }
         const rows = (data ?? []) as { user_id: string; friend_id: string; status: 'pending' | 'accepted' }[]
-        await players(rows.map((r) => (r.user_id === uid ? r.friend_id : r.user_id)))
+        touchSeen()
+        const others = rows.map((r) => (r.user_id === uid ? r.friend_id : r.user_id))
+        // görünüm her seferinde tazelenir (arkadaş rengini/unvanını değiştirmiş olabilir)
+        for (const p of others.length ? await profileRows(others) : []) names.set(p.id, p)
+        const seen = new Map<string, number>()
+        if (rows.some((r) => r.status === 'accepted')) {
+          const s = await rpc<{ user_id: string; seen_at: string }[]>('friends_seen', {})
+          if (s.ok) for (const x of s.value ?? []) seen.set(x.user_id, Date.parse(x.seen_at))
+        }
         const out: FriendsState = { friends: [], incoming: [], outgoing: [] }
         for (const r of rows) {
           const other = r.user_id === uid ? r.friend_id : r.user_id
-          const f: Friend = { id: other, username: names.get(other)?.username ?? '?', online: onlineIds.has(other) }
+          const n = names.get(other)
+          const f: Friend = {
+            id: other,
+            username: n?.username ?? '?',
+            online: onlineIds.has(other),
+            gameId: onlineIds.get(other) ?? null,
+            lastSeen: seen.get(other) ?? null,
+            avatarColor: n?.avatarColor ?? null,
+            flair: n?.flair ?? null
+          }
           if (r.status === 'accepted') out.friends.push(f)
           else if (r.friend_id === uid) out.incoming.push(f)
           else out.outgoing.push(f)
         }
-        // çevrimiçi olanlar önce, sonra ada göre
-        out.friends.sort((a, b) => Number(b.online) - Number(a.online) || a.username.localeCompare(b.username))
+        // oyunda olanlar, sonra çevrimiçi olanlar, sonra en son görülenler önce
+        const rank = (f: Friend): number => (f.gameId ? 2 : f.online ? 1 : 0)
+        out.friends.sort((a, b) => rank(b) - rank(a) || (b.lastSeen ?? 0) - (a.lastSeen ?? 0) || a.username.localeCompare(b.username))
         return { ok: true, value: out }
       } catch {
         return { ok: false, error: 'network' }
@@ -414,6 +558,56 @@ export function createLiveService(
       }
     },
 
+    async league(): Promise<CloudResult<LeagueState>> {
+      type L = { week: string; tier: number; grp: number; rank: number; user_id: string; username: string; points: number; wins: number; draws: number; losses: number; games: number; is_me: boolean; ends_at: string }
+      const [r, last] = await Promise.all([
+        rpc<L[]>('league_standings', {}),
+        rpc<{ week: string; tier: number; final_rank: number; points: number; next_tier: number }[]>('league_last_result', {})
+      ])
+      if (!r.ok) return r
+      const rows = r.value ?? []
+      if (rows.length === 0) return { ok: false, error: 'guest' }
+      const lr = last.ok ? (last.value ?? [])[0] : undefined
+      return {
+        ok: true,
+        value: {
+          week: rows[0].week,
+          tier: Number(rows[0].tier),
+          group: Number(rows[0].grp),
+          endsAt: Date.parse(rows[0].ends_at),
+          rows: rows.map((x) => ({
+            rank: Number(x.rank),
+            userId: x.user_id,
+            username: x.username,
+            points: Number(x.points),
+            wins: Number(x.wins),
+            draws: Number(x.draws),
+            losses: Number(x.losses),
+            games: Number(x.games),
+            me: x.is_me === true
+          })),
+          last: lr ? { week: lr.week, tier: Number(lr.tier), rank: Number(lr.final_rank), points: Number(lr.points), nextTier: Number(lr.next_tier) } : null
+        }
+      }
+    },
+
+    async setProfileStyle(avatarColor: unknown, flair: unknown): Promise<CloudResult> {
+      const color = avatarColor === null ? null : isAvatarColor(avatarColor) ? avatarColor : undefined
+      const fl = flair === null ? null : isFlair(flair) ? flair : undefined
+      if (color === undefined || fl === undefined) return { ok: false, error: 'unknown' }
+      const uid = await myId()
+      if (!uid) return { ok: false, error: 'notSignedIn' }
+      try {
+        const { error } = await client.from('profiles').update({ avatar_color: color, flair: fl }).eq('id', uid)
+        if (error) return { ok: false, error: /fetch/i.test(error.message) ? 'network' : 'server' }
+        const prev = names.get(uid)
+        if (prev) names.set(uid, { ...prev, avatarColor: color, flair: fl })
+        return { ok: true, value: undefined }
+      } catch {
+        return { ok: false, error: 'network' }
+      }
+    },
+
     async watch(gameId: unknown): Promise<void> {
       const id = String(gameId)
       if (watched.has(id)) return
@@ -432,8 +626,15 @@ export function createLiveService(
             emitViewers({ gameId: id, count: keys.filter((k) => !w.players.includes(k)).length })
           })
           .subscribe((status) => {
+            const was = w.live
             w.live = status === 'SUBSCRIBED'
             if (w.live) void ch.track({ at: Date.now() }).catch(() => undefined)
+            // Kanal koptu ya da yeniden bağlandı (telefon uyudu, ağ değişti): kaçan hamleler için hemen bir kez sor,
+            // sonra kanal kopuk kaldıkça sık yokla (yavaş yoklamanın 15 sn beklemesine kalmasın)
+            if (was !== w.live && watched.get(id) === w) {
+              void fetchGame(id).then((r) => r.ok && deliver(r.value))
+              schedulePoll(id)
+            }
           })
       } catch {
         w.channel = null

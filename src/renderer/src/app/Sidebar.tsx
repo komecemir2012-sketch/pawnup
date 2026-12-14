@@ -5,7 +5,8 @@ import { Logo } from '@/components/Logo'
 import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { useT, type TKey } from '@/i18n'
 import { useAccount } from '@/store/account'
-import { HAS_PROFILES, IS_WEB, isLocked, WEB_LOCKED, IS_PHONE, SHOW_STORE } from '@/lib/platform'
+import { useFriendRequests } from '@/store/friendRequests'
+import { HAS_PROFILES, IS_WEB, isLocked, WEB_LOCKED, WEB_PUBLIC, IS_PHONE, SHOW_STORE } from '@/lib/platform'
 import { StoreButton } from '@/features/web/AppOnly'
 import { STORE_URL } from '@shared/appMeta'
 
@@ -37,6 +38,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/play', icon: 'bot', label: 'nav.playBot', phase: 1, group: 'main' },
   { to: '/online/friends', icon: 'users', label: 'nav.friends', phase: 1, group: 'main' },
   { to: '/online/leaderboard', icon: 'trophy', label: 'nav.leaderboard', phase: 1, group: 'main' },
+  { to: '/online/tournaments', icon: 'flag', label: 'nav.tournaments', phase: 1, group: 'main' },
   { to: '/puzzles', icon: 'puzzle', label: 'nav.puzzles', phase: 2, group: 'train' },
   { to: '/tools', icon: 'tools', label: 'nav.tools', phase: 6, group: 'train' },
   { to: '/endgames', icon: 'endgames', label: 'nav.endgames', phase: 5, group: 'train' },
@@ -45,11 +47,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/analysis', icon: 'analysis', label: 'nav.analysis', phase: 3, group: 'study' },
   { to: '/library', icon: 'library', label: 'nav.library', phase: 3, group: 'study' },
   { to: '/insights', icon: 'insights', label: 'nav.insights', phase: 6, group: 'progress' },
-  { to: '/report', icon: 'report', label: 'nav.report', phase: 1, group: 'progress' }
+  { to: '/report', icon: 'report', label: 'nav.report', phase: 1, group: 'progress' },
+  { to: '/coach', icon: 'target', label: 'nav.coach', phase: 1, group: 'progress' }
 ]
 
 /** Kendi menü öğesi olan çevrimiçi alt sayfaları ("Oyna" bunlarda seçili görünmez) */
-const SUB_PAGES = /^\/online\/(friends|leaderboard)/
+const SUB_PAGES = /^\/online\/(friends|leaderboard|tournament)/
 
 /**
  * Web'de tadımlık (2026-12-10): Bulmacalar bölümü kilitli kalır ama günün bulmacası açıktır;
@@ -66,6 +69,7 @@ export function Sidebar(): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
   useEffect(() => setOpen(false), [pathname])
+  const requests = useFriendRequests((s) => s.incoming.length)
   return (
     <nav className={`sidebar ${open ? 'open' : ''}`}>
       <div className="sidebar-top">
@@ -78,6 +82,7 @@ export function Sidebar(): React.JSX.Element {
           data-testid="nav-toggle"
         >
           <Icon name={open ? 'close' : 'menu'} size={22} />
+          {requests > 0 && !open && <span className="tab-dot" />}
         </button>
       </div>
       <div className="nav-items">
@@ -95,6 +100,11 @@ export function Sidebar(): React.JSX.Element {
           >
             <Icon name={item.icon} size={22} />
             <span>{t(item.label)}</span>
+            {item.to === '/online/friends' && requests > 0 && (
+              <span className="nav-count" title={t('friends.incoming')} data-testid="nav-friends-count">
+                {requests}
+              </span>
+            )}
             {item.phase > CURRENT_PHASE && <span className="soon-dot" title={t('common.soon')} />}
             {isLocked(item.to) && <Icon name="lock" size={14} className="nav-lock" />}
           </NavLink>
@@ -133,7 +143,17 @@ function ProfileChip(): React.JSX.Element | null {
 const TABS: readonly { to: string; icon: IconName; label: TKey; id: string }[] = WEB_LOCKED
   ? [
       { to: '/online', icon: 'play', label: 'nav.play', id: 'online' },
-      { to: '/play', icon: 'bot', label: 'nav.playBot', id: 'play' }
+      { to: '/play', icon: 'bot', label: 'nav.playBot', id: 'play' },
+      // Arkadaşlar yalnızca Menü çekmecesindeyken telefonda gözden kaçıyordu (Emir, 2026-12-11)
+      { to: '/online/friends', icon: 'users', label: 'nav.friends', id: 'friends' }
+    ]
+  : WEB_PUBLIC
+  ? [
+      // Web'de her bölüm açık (2026-12-14): Ana sayfa (görevler, koç), Oyna, Bulmacalar, Arkadaşlar; botla oyun Menü'de ve ana sayfada
+      { to: '/', icon: 'home', label: 'nav.home', id: 'home' },
+      { to: '/online', icon: 'play', label: 'nav.play', id: 'online' },
+      { to: '/puzzles', icon: 'puzzle', label: 'nav.puzzles', id: 'puzzles' },
+      { to: '/online/friends', icon: 'users', label: 'nav.friends', id: 'friends' }
     ]
   : [
       { to: '/', icon: 'home', label: 'nav.home', id: 'home' },
@@ -142,8 +162,15 @@ const TABS: readonly { to: string; icon: IconName; label: TKey; id: string }[] =
       { to: '/puzzles', icon: 'puzzle', label: 'nav.puzzles', id: 'puzzles' }
     ]
 
+/** Kendi sekmesi olan çevrimiçi alt sayfalar: bunlarda "Oyna" sekmesi seçili görünmez */
+const TAB_SUB_PAGES = /^\/online\/(friends|watch)/
+
 function TabBar({ open, onMore }: { open: boolean; onMore: () => void }): React.JSX.Element {
   const t = useT()
+  const { pathname } = useLocation()
+  // Bekleyen istek varsa Arkadaşlar sekmesinde (yoksa, Arkadaşlar çekmecedeyse "Menü"de) nokta görünür
+  const requests = useFriendRequests((s) => s.incoming.length)
+  const friendsTab = TABS.some((tab) => tab.to === '/online/friends')
   return (
     <div className="tabbar" role="navigation">
       {TABS.map((tab) => (
@@ -151,10 +178,15 @@ function TabBar({ open, onMore }: { open: boolean; onMore: () => void }): React.
           key={tab.to}
           to={tab.to}
           end={tab.to === '/'}
-          className={({ isActive }) => `tab ${isActive && !open ? 'active' : ''}`}
+          className={({ isActive }) =>
+            `tab ${isActive && !open && !(tab.to === '/online' && TAB_SUB_PAGES.test(pathname)) ? 'active' : ''}`
+          }
           data-testid={`tab-${tab.id}`}
         >
-          <Icon name={tab.icon} size={24} />
+          <span className="tab-icon">
+            <Icon name={tab.icon} size={24} />
+            {tab.to === '/online/friends' && requests > 0 && <span className="tab-dot" data-testid="tab-friends-dot" />}
+          </span>
           <span>{t(tab.label)}</span>
         </NavLink>
       ))}
@@ -171,7 +203,10 @@ function TabBar({ open, onMore }: { open: boolean; onMore: () => void }): React.
         </a>
       )}
       <button className={`tab ${open ? 'active' : ''}`} onClick={onMore} aria-expanded={open} data-testid="tab-more">
-        <Icon name={open ? 'close' : 'menu'} size={24} />
+        <span className="tab-icon">
+          <Icon name={open ? 'close' : 'menu'} size={24} />
+          {requests > 0 && !open && !friendsTab && <span className="tab-dot" data-testid="tab-more-dot" />}
+        </span>
         <span>{t('nav.menu')}</span>
       </button>
     </div>

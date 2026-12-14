@@ -59,7 +59,7 @@ test('görünüm: tema, tahta rengi ve 5 taş seti; seçimler kalıcı', async (
 
   // her taş seti 12 taş için görsel üretir ve birbirinden farklıdır
   const seen = new Set<string>()
-  for (const id of ['wood', 'glyph', 'letter', 'cburnett', 'pawnup']) {
+  for (const id of ['wood', 'glyph', 'letter', 'cburnett', 'merida', 'celtic', 'simple', 'pawnup']) {
     await page.getByTestId(`piece-set-${id}`).click()
     await expect(root).toHaveAttribute('data-piece-set', id)
     expect(await html('data-piece-set')).toBe(id)
@@ -68,7 +68,7 @@ test('görünüm: tema, tahta rengi ve 5 taş seti; seçimler kalıcı', async (
     expect(css).toContain('data:image/svg+xml')
     seen.add(css)
   }
-  expect(seen.size).toBe(5)
+  expect(seen.size).toBe(8)
 
   await page.getByTestId('piece-set-letter').click()
   await page.reload()

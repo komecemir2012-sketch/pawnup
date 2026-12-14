@@ -224,4 +224,17 @@ export const DE_MISC: Record<string, string> = {
   '16957d16': 'Weiß rettet den Turm nicht: Der Bauer g6 drückt auf h7 und den König.',
   '722a10c0': 'Abzugsschach: Sobald der Bauer g6 verlässt, bietet die Dame h5 Schach.',
   '41e02ec1': 'Matt! Der Läufer bietet von g6 Schach, und die eigenen Figuren versperren die Fluchtfelder.',
+  // 1.4.0 rozetleri
+  '12238d05': 'Quests erledigt',
+  'fbe7756b': 'Erledige alle drei Quests eines Tages.',
+  '7cd0672c': 'Questjäger',
+  'fe7a5a26': 'Erledige an sieben Tagen alle Tagesquests.',
+  'cee24b10': 'Ununterbrochen',
+  'a5365350': 'Erledige fünf Tage hintereinander alle Tagesquests.',
+  'f10391d2': 'Hundertste Partie',
+  'c6f13676': 'Spiele 100 Partien.',
+  '202d29e1': 'Meisterjäger',
+  '4051d27f': 'Besiege einen Bot mit 2000 oder mehr.',
+  '577ccdb4': 'Analytiker',
+  '98e3d125': 'Analysiere 25 deiner Partien.',
 }

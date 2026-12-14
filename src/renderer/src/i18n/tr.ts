@@ -13,6 +13,9 @@ import { trUpdate } from './parts/update'
 import { trOnline } from './parts/online'
 import { trCoach } from './parts/coach'
 import { trGrowth } from './parts/growth'
+import { trStability } from './parts/stability'
+import { trRetention } from './parts/retention'
+import { trCoach150 } from './parts/coach150'
 // Türkçe (varsayılan) sözlük. Yeni metin eklerken önce buraya, sonra en.ts'e ekleyin —
 // en.ts bu dosyanın tüm anahtarlarını içermek zorundadır (TypeScript denetler).
 export const tr = {
@@ -311,7 +314,10 @@ export const tr = {
   ...trDrills,
   ...trCoach,
   ...trCommunity,
-  ...trGrowth
+  ...trGrowth,
+  ...trStability,
+  ...trRetention,
+  ...trCoach150
 } as const
 
 export type TKey = keyof typeof tr

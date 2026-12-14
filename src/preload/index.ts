@@ -121,6 +121,14 @@ const api: HamleApi = {
     resetPassword: (email, code, password) => ipcRenderer.invoke('cloud:resetPassword', email, code, password),
     deleteAccount: () => ipcRenderer.invoke('cloud:deleteAccount'),
     feedback: (input, lang) => ipcRenderer.invoke('cloud:feedback', input, lang),
+    tournaments: {
+      list: () => ipcRenderer.invoke('cloud:tour:list'),
+      get: (id) => ipcRenderer.invoke('cloud:tour:get', id),
+      join: (id) => ipcRenderer.invoke('cloud:tour:join', id),
+      leave: (id) => ipcRenderer.invoke('cloud:tour:leave', id),
+      seek: (id) => ipcRenderer.invoke('cloud:tour:seek', id),
+      unseek: () => ipcRenderer.invoke('cloud:tour:unseek')
+    },
     backup: {
       info: () => ipcRenderer.invoke('cloud:backup:info'),
       upload: () => ipcRenderer.invoke('cloud:backup:upload'),
@@ -147,12 +155,15 @@ const api: HamleApi = {
       challenge: (friendId, tc, color) => ipcRenderer.invoke('cloud:live:challenge', friendId, tc, color),
       acceptChallenge: (gameId) => ipcRenderer.invoke('cloud:live:acceptChallenge', gameId),
       declineChallenge: (gameId) => ipcRenderer.invoke('cloud:live:declineChallenge', gameId),
+      ping: (gameId) => ipcRenderer.invoke('cloud:live:ping', gameId),
       incoming: () => ipcRenderer.invoke('cloud:live:incoming'),
       friends: () => ipcRenderer.invoke('cloud:live:friends'),
       friendRequest: (name) => ipcRenderer.invoke('cloud:live:friendRequest', name),
       friendRespond: (userId, accept) => ipcRenderer.invoke('cloud:live:friendRespond', userId, accept),
       friendRemove: (userId) => ipcRenderer.invoke('cloud:live:friendRemove', userId),
       leaderboard: (category, period) => ipcRenderer.invoke('cloud:live:leaderboard', category, period),
+      league: () => ipcRenderer.invoke('cloud:live:league'),
+      setProfileStyle: (color, flair) => ipcRenderer.invoke('cloud:live:setProfileStyle', color, flair),
       onViewers: (cb) => {
         const h = (_e: unknown, v: { gameId: string; count: number }): void => cb(v)
         ipcRenderer.on('cloud:viewers', h)

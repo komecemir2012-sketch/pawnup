@@ -4,9 +4,12 @@ import type { CloudStatus, Friend, FriendsState } from '@shared/cloud'
 import { USERNAME_RE } from '@shared/cloud'
 import { UserAvatar } from '@/components/BotAvatar'
 import { ConfirmDialog } from '@/components/Modal'
-import { useT, type TKey } from '@/i18n'
+import { useLang, useT, type TKey } from '@/i18n'
+import { agoText } from '@/lib/ago'
+import { FlairBadge } from './profileExtras'
 import { api } from '@/lib/api'
 import { toast } from '@/store/toast'
+import { useFriendRequests } from '@/store/friendRequests'
 import { asciiUsername } from './OnlineScreen'
 import { useDisplayName } from './parts'
 import { ChallengeDialog } from './social'
@@ -50,6 +53,7 @@ const REFRESH_MS = 20_000
 function FriendsBody(): React.JSX.Element {
   const t = useT()
   const show = useDisplayName()
+  const lang = useLang()
   const [state, setState] = useState<FriendsState | null>(null)
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -58,7 +62,10 @@ function FriendsBody(): React.JSX.Element {
 
   const load = useCallback(async () => {
     const r = await api().cloud.live.friends()
-    if (r.ok) setState(r.value)
+    if (r.ok) {
+      setState(r.value)
+      useFriendRequests.getState().set(r.value.incoming)
+    }
   }, [])
   useEffect(() => {
     void load()
@@ -87,6 +94,14 @@ function FriendsBody(): React.JSX.Element {
     if (accept) toast(t('friends.result.accepted'), 'success')
     await load()
   }
+  const presence = (f: Friend): string =>
+    f.gameId
+      ? t('ret.friends.playing')
+      : f.online
+        ? t('friends.online')
+        : f.lastSeen
+          ? t('ret.friends.lastSeen', { ago: agoText(f.lastSeen, lang) })
+          : t('friends.offline')
   const remove = async (f: Friend): Promise<void> => {
     setRemoving(null)
     await api().cloud.live.friendRemove(f.id)
@@ -95,28 +110,12 @@ function FriendsBody(): React.JSX.Element {
 
   return (
     <>
-      <section className="card" data-testid="friends-add">
-        <h2>{t('friends.add')}</h2>
-        <form className="field-row" onSubmit={(e) => void send(e)}>
-          <input
-            className="input grow"
-            value={name}
-            maxLength={20}
-            placeholder={t('online.username')}
-            aria-label={t('online.username')}
-            onChange={(e) => setName(e.target.value)}
-            data-testid="friends-name"
-          />
-          <button type="submit" className="btn primary" disabled={busy || name.trim().length < 3} data-testid="friends-send">
-            {t('friends.send')}
-          </button>
-        </form>
-        <p className="muted small">{t('friends.addHint')}</p>
-      </section>
-
       {state && state.incoming.length > 0 && (
-        <section className="card" data-testid="friends-incoming">
-          <h2>{t('friends.incoming')}</h2>
+        <section className="card friends-incoming" data-testid="friends-incoming">
+          <h2>
+            {t('friends.incoming')} <span className="nav-count">{state.incoming.length}</span>
+          </h2>
+          <p className="muted small">{t('friends.incomingHint')}</p>
           <ul className="friend-list">
             {state.incoming.map((f) => (
               <li key={f.id} className="friend-row">
@@ -136,22 +135,50 @@ function FriendsBody(): React.JSX.Element {
         </section>
       )}
 
+      <section className="card" data-testid="friends-add">
+        <h2>{t('friends.add')}</h2>
+        <form className="field-row" onSubmit={(e) => void send(e)}>
+          <input
+            className="input grow"
+            value={name}
+            maxLength={20}
+            placeholder={t('online.username')}
+            aria-label={t('online.username')}
+            onChange={(e) => setName(e.target.value)}
+            data-testid="friends-name"
+          />
+          <button type="submit" className="btn primary" disabled={busy || name.trim().length < 3} data-testid="friends-send">
+            {t('friends.send')}
+          </button>
+        </form>
+        <p className="muted small">{t('friends.addHint')}</p>
+      </section>
+
       <section className="card" data-testid="friends-list">
         <h2>{t('friends.list', { n: state?.friends.length ?? 0 })}</h2>
         {state && state.friends.length === 0 && <p className="muted">{t('friends.empty')}</p>}
         <ul className="friend-list">
           {state?.friends.map((f) => (
-            <li key={f.id} className="friend-row" data-testid="friend-row" data-online={f.online ? '1' : '0'}>
+            <li key={f.id} className="friend-row" data-testid="friend-row" data-online={f.online ? '1' : '0'} data-playing={f.gameId ? '1' : '0'}>
               <span className="friend-avatar">
-                <UserAvatar name={show(f.username)} />
-                <span className={`presence-dot ${f.online ? 'on' : ''}`} title={t(f.online ? 'friends.online' : 'friends.offline')} />
+                <UserAvatar name={show(f.username)} color={f.avatarColor} />
+                <span className={`presence-dot ${f.gameId ? 'playing' : f.online ? 'on' : ''}`} title={presence(f)} />
               </span>
               <span className="grow">
                 <Link className="link" to={`/online/player/${f.id}`}>
                   {show(f.username)}
-                </Link>
-                <span className={`small ${f.online ? 'presence-text on' : 'muted'}`}> · {t(f.online ? 'friends.online' : 'friends.offline')}</span>
+                </Link>{' '}
+                <FlairBadge flair={f.flair} />
+                <span className={`small ${f.gameId ? 'presence-text playing' : f.online ? 'presence-text on' : 'muted'}`} data-testid="friend-presence">
+                  {' '}
+                  · {presence(f)}
+                </span>
               </span>
+              {f.gameId && (
+                <Link className="btn small" to={`/online/game/${f.gameId}`} data-testid="friends-watch">
+                  {t('ret.friends.watch')}
+                </Link>
+              )}
               <button className="btn small ghost" onClick={() => setRemoving(f)} data-testid="friends-remove">
                 {t('friends.remove')}
               </button>

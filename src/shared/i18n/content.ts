@@ -6,10 +6,31 @@
  * Katalogda olmayan metin olduğu gibi (Türkçe) gösterilir: kullanıcının yazdığı notlar da böyle.
  */
 import type { Lang } from '../lang'
-import { DE } from './content/de'
-import { EN } from './content/en'
 
-const CATALOGS: Record<Exclude<Lang, 'tr'>, Record<string, string>> = { en: EN, de: DE }
+type CatalogLang = Exclude<Lang, 'tr'>
+
+/**
+ * Kataloglar ihtiyaç olunca yüklenir (1.3.3: web'in ana JS dosyası 2,2 MB'tı; Türkçe kullanan EN/DE kataloglarını
+ * indirmez). Yüklenene kadar metin Türkçe kaynağıyla görünür; ekran `loadContentCatalog` bitince yeniden çizilir.
+ */
+const CATALOGS: Partial<Record<CatalogLang, Record<string, string>>> = {}
+const LOADERS: Record<CatalogLang, () => Promise<Record<string, string>>> = {
+  en: () => import('./content/en').then((m) => m.EN),
+  de: () => import('./content/de').then((m) => m.DE)
+}
+const pending: Partial<Record<CatalogLang, Promise<void>>> = {}
+
+/** Dilin içerik kataloğu yüklü mü (Türkçe her zaman hazır) */
+export const hasContentCatalog = (lang: Lang): boolean => lang === 'tr' || !!CATALOGS[lang]
+
+/** Dilin içerik kataloğunu yükler (bir kez). */
+export function loadContentCatalog(lang: Lang): Promise<void> {
+  if (lang === 'tr' || CATALOGS[lang]) return Promise.resolve()
+  pending[lang] ??= LOADERS[lang]().then((dict) => {
+    CATALOGS[lang] = dict
+  })
+  return pending[lang]!
+}
 
 /** Metnin katalog anahtarı: boşlukları sadeleştirilmiş metnin FNV-1a özeti (8 onaltılık hane). */
 export function contentKey(text: string): string {
@@ -25,7 +46,7 @@ export function contentKey(text: string): string {
 /** Tek bir içerik metnini çevirir; çeviri yoksa kaynağı döndürür. */
 export function tx(text: string, lang: Lang): string {
   if (lang === 'tr' || !text) return text
-  return CATALOGS[lang][contentKey(text)] ?? text
+  return CATALOGS[lang]?.[contentKey(text)] ?? text
 }
 
 /** Hamle satırlarındaki { yorum } bloklarını çevirir (hamleler aynen kalır). */
@@ -49,7 +70,8 @@ export function localize<T>(obj: T, lang: Lang, fields: readonly string[] = CONT
   const cache = memo.get(obj as object)
   if (cache?.[lang]) return cache[lang] as T
   const out = walk(obj, lang, new Set(fields)) as T
-  memo.set(obj as object, { ...cache, [lang]: out })
+  // katalog henüz yüklenmediyse önbelleğe alma (yüklenince çeviriyle yeniden hesaplansın)
+  if (hasContentCatalog(lang)) memo.set(obj as object, { ...cache, [lang]: out })
   return out
 }
 

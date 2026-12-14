@@ -104,6 +104,41 @@ Bkz. `supabase/README.md`.
   açınca giriş ekranı yerine izleyici kipi + üstte "Sen de ücretsiz oyna" şeridi (`WebAuthGate`). Okuma anonim anahtarla (RLS izin veriyor).
 - Testler: kurallar `tests/social.test.ts`; tarayıcıda uçtan uca `e2e/social.spec.ts` (sahte Supabase `e2e/fakeSupabase.ts`).
 
+## Lig, puan geçmişi, arkadaş durumu, profil görünümü (1.4.0, 2026-12-13)
+
+- **Puan geçmişi** (profil grafiği): ek tablo yok. Biten dereceli oyunun satırı başlangıç puanını (`white_rating`) ve değişimi
+  (`white_delta`) tutar; uygulama oyuncunun son 500 dereceli oyunundan tür başına seriyi çıkarır (`ratingHistory`, `src/main/cloud/live.ts`).
+- **Haftalık lig** (migration `20261213000103_leagues.sql`): `league_members(week, user_id, tier 0..5, grp, joined_at, points, wins,
+  final_rank, next_tier)`. Hafta Pazartesi 00:00 Europe/Istanbul. Oyuncu lig ekranını ilk açışında `league_standings()` ile o haftaya katılır
+  (kademe = son haftanın `next_tier`'ı, yoksa Bronz) ve kademesindeki 30'dan az kişilik ilk gruba girer (danışma kilidi). Puan canlı hesaplanır
+  (`league_points`: dereceli bitmiş oyunlar, G 3 / B 1). `league_rollover()` biten haftaları kapatır: sıralar, ilk `min(5, max(1, n/3))`
+  (puanı > 0) çıkar, son (`n < 6` ise 0, değilse `min(5, n/3)`) iner; 12 haftadan eski kayıtları siler. pg_cron işi
+  `pawnup-league-rollover` (Pazar 21:05 UTC); cron çalışmasa da `league_standings` kapanmamış haftayı görünce kapatır.
+  Kurallar ayrıca `supabase/functions/_shared/leagues.ts` (ekrandaki bölgeler, testler). Misafir lige giremez. `league_last_result()`.
+- **Arkadaş durumu:** lobi Presence yükü `{ at, game }`; `game` = oynadığım aktif oyun (arkadaş listesinde "Oyunda" + İzle).
+  "Son görülme" herkese açık `profiles`'a konmaz: `presence_seen` (RLS açık, politika yok) + `touch_seen()` (en çok 30 sn'de bir yazar) +
+  `friends_seen()` (yalnızca kabul edilmiş arkadaşların zamanları).
+- **Profil görünümü** (migration `20261213000102_profile_style_presence.sql`): `profiles.avatar_color`, `profiles.flair` yalnızca hazır listeden
+  (check kısıtı; liste `supabase/functions/_shared/profileStyle.ts`), sütun izni `grant update (avatar_color, flair)`; mevcut "kendi profilini
+  güncelle" politikası satırı sınırlar. Serbest metin yok → denetim gerekmez.
+- `live-game` fonksiyonu değişmedi.
+## Arena turnuvaları (1.5.0, migration `20261213000104_tournaments.sql`)
+- Kurallar tek kaynak: `supabase/functions/_shared/tournament.ts` (`@shared/tournament`). Galibiyet 2, beraberlik 1, yenilgi 0;
+  üst üste 2 galibiyetten sonra ("seri") puan × 2, beraberlik/yenilgi seriyi bitirir. Bitişten önce başlayan oyunlar sayılır,
+  son 30 sn'de yeni eşleşme yok. `tests/coach150.test.ts` SQL dosyasındaki sabitleri de denetler.
+- Tablolar: `tournaments` (herkes okur), `tournament_players` (sıralama; herkes okur), `tournament_queue` (politika yok),
+  `games.tournament_id`. Katıl/ara ver: `tournament_join(uuid)` / `tournament_leave(uuid)` (security definer, misafir katılamaz).
+- Eşleşme: `live-game` `op: tseek` (turnuva kuyruğu, `tournament_seek` SQL fonksiyonu, danışma kilidi, puanca en yakın,
+  son rakiple 15 sn içinde yeniden eşleşmez) / `op: tunseek`. Kod `supabase/functions/live-game/tournament.ts`; index.ts yalnızca yönlendirir.
+  Oyunlar dereceli (normal Glicko-1 puanı da değişir).
+- Puan: `games` üzerinde `games_tournament_score` tetikleyicisi (durum `finished` olunca, tek UPDATE ile) — `settleRatings`'e dokunmaz.
+- Düzenli turnuvalar: pg_cron işi `pawnup-tournament-schedule` (10 dk'da bir `tournament_schedule()`): her saat başı 45 dk,
+  süre kontrolü UTC saat % 4 → 3+0, 3+2, 5+0, 10+0; 24 saat ilerisi hazır, 30 günden eski turnuvalar silinir.
+- Uygulama: `src/main/cloud/tournaments.ts` (masaüstü IPC `cloud:tour:*`, web `src/web/cloud.ts`), ekranlar `/online/tournaments`,
+  `/online/tournament/:id` (`features/online/TournamentScreens.tsx`). Turnuva sayfası açıkken 2 sn'de bir `tseek`; eşleşince oyun açılır,
+  oyun bitince "Turnuvaya dön".
+- Yayın sırası: önce `supabase db push` (göç; pg_cron eklentisini de açar), sonra `supabase functions deploy live-game`, sonra uygulama.
+
 ## Hesap silme
 
 - Çevrimiçi ekranında "Hesabı sil" (onaylı). `live-game` `op: deleteAccount`: süren oyunlar terk/iptal sayılır, sonra
@@ -113,3 +148,21 @@ Bkz. `supabase/README.md`.
 ## Sıradaki aşamalar
 
 5. Yayın: Store paketine `internetClient`, gizlilik metni güncellemesi
+
+## Kararlılık (1.3.3, 2026-12-13; migration `20261213000001_live_stability.sql` + `20261213000101_stability.sql`)
+
+- **Sonuç + puan tek işlemde:** `live_finish(id, ply, patch, seen, draw)` (yalnızca service_role): oyunu `ply` + `status='active'` koşuluyla
+  kilitler, eski terk/beraberlik talebini (görülme damgası / teklif değiştiyse) reddeder, dereceli oyunda iki puan satırını sırayla kilitleyip
+  Glicko-1'i SQL'de hesaplar (`live_rating_at` = `ratingOf`, `live_rate_one`) ve sonucu, puanları, farkları birlikte yazar. `live-game`
+  → `commitAction` bitiren her hamlede bunu çağırır.
+- **Sürüm sayacı:** `games.revision` (`live_revision` tetikleyicisi; görülme damgaları geri gitmez). Uygulama HTTP cevabı / Realtime / yoklama
+  arasında küçük `revision`'lı satırı yok sayar (`isNewer` + `deliver` + `LiveGameScreen`). Sorgular `select('*')`.
+- **Zamanlanmış temizlik:** pg_cron `pawnup-live-expire` (her dakika) → `live_expire()` (danışma kilidi): başlamayan (60 sn), süresi biten,
+  sırası gelen oyuncusu 5 dk görünmeyen oyunları `live_finish` ile bitirir (`expirePatch` ile aynı). `live-game` `op: sweep` de bunu çağırır.
+  Turnuva puanı `games_tournament_score` tetikleyicisiyle, hangi yoldan biterse bitsin.
+- SQL denemesi: `supabase/tests/live_stability.sql` (yerel veritabanında, bütün migration'lardan sonra).
+- **Misafir saklama:** pg_cron `pawnup-cleanup-guests` (03:30 UTC) → `cleanup_guests()`: 7 gün giriş yapmayan ve süren oyunu olmayan anonim
+  hesaplar silinir; iki oyuncusu da silinmiş oyunlar ve 30 günden eski, bildirilmemiş, misafirli puansız oyunlar silinir.
+- **Yayın sırası:** `supabase db push` (pg_cron eklentisini de açar) → `supabase functions deploy live-game` → site/uygulama.
+- **Yerelde göç denemesi:** Postgres 16 + küçük bir Supabase taklidi (auth.users, auth.uid(), roller, cron.schedule) ile bütün göçler sırayla
+  ve ikinci kez çalıştırılarak denendi; Glicko-1 SQL sonuçları TypeScript ile aynı (ör. 1200/350 vs 800/350, 0-1 → 892,61 / 1107,39).

@@ -19,6 +19,7 @@ import { GamePanel } from './GamePanel'
 import { useBoardSize, useLiveEval, useNow } from './hooks'
 import { isTraining, usePlay, viewedFen, viewedLastMove } from './playStore'
 import { SetupPanel } from './SetupPanel'
+import { scrollToTop } from '@/lib/scroll'
 import { useSetup } from './setupStore'
 
 const EVAL_W = 26
@@ -49,6 +50,10 @@ export function PlayScreen(): React.JSX.Element {
   const [modalOpen, setModalOpen] = useState(false)
   // kör satranç: taşlar gizli; oyun başına sınırlı "göz at"
   const blind = !!s.config?.blind && s.status === 'playing'
+  // oyun başlayınca tahtanın tamamı görünsün (telefonda sayfa "Başla" düğmesinin olduğu altta kalıyordu)
+  useEffect(() => {
+    if (s.status === 'playing') scrollToTop()
+  }, [s.status === 'playing'])
   const [peeks, setPeeks] = useState(PEEKS)
   const [peeking, setPeeking] = useState(false)
   useEffect(() => {

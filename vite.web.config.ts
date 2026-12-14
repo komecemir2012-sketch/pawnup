@@ -57,7 +57,11 @@ export default defineConfig({
   },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
-    __PAWNUP_WEB_FULL__: JSON.stringify(process.env.PAWNUP_WEB_FULL === '1'),
+    // 'site' = yayın (her bölüm açık, tek gizli profil, giriş ekranı), 'full' = testler (yerel profiller de var),
+    // 'locked' = eski "yalnızca oyun" sürümü (PAWNUP_WEB_MODE=locked; 2026-12-14'ten beri yayında değil)
+    __PAWNUP_WEB_MODE__: JSON.stringify(
+      process.env.PAWNUP_WEB_FULL === '1' ? 'full' : process.env.PAWNUP_WEB_MODE === 'locked' ? 'locked' : 'site'
+    ),
     'process.env': JSON.stringify({
       NODE_ENV: process.env.NODE_ENV ?? 'production',
       PAWNUP_SUPABASE_URL: process.env.PAWNUP_SUPABASE_URL ?? '',

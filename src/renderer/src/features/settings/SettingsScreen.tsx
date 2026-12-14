@@ -201,6 +201,7 @@ export function SettingsScreen(): React.JSX.Element {
             ))}
           </div>
         </div>
+        <Toggle label={t('settings.autoMyPuzzles')} value={s.autoMyPuzzles} onChange={(v) => s.set('autoMyPuzzles', v)} testId="auto-my-puzzles-toggle" />
       </section>
 
       <section className="card">

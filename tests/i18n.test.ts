@@ -1,12 +1,16 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { DE } from '../src/shared/i18n/content/de'
 import { EN } from '../src/shared/i18n/content/en'
 import { collectContentStrings } from '../src/shared/i18n/collect'
-import { contentKey, localize, tx, txComments } from '../src/shared/i18n/content'
+import { contentKey, loadContentCatalog, localize, tx, txComments } from '../src/shared/i18n/content'
 import { LESSONS } from '../src/shared/data/lessons'
 import { de } from '../src/renderer/src/i18n/de'
 import { en } from '../src/renderer/src/i18n/en'
 import { tr } from '../src/renderer/src/i18n/tr'
+
+beforeAll(async () => {
+  await Promise.all([loadContentCatalog('en'), loadContentCatalog('de')])
+})
 
 const ph = (s: string): string[] => (s.match(/\{\w+\}/g) ?? []).sort()
 

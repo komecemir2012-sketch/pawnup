@@ -12,6 +12,16 @@ Piece set "Classic" and its recoloured derivative "Wood"
 https://github.com/lichess-org/lila/tree/master/public/piece/cburnett
 
 ========================================================================
+Merida chess pieces — GPL-2.0-or-later
+Piece set "Merida"
+https://github.com/lichess-org/lila/tree/master/public/piece/merida
+
+========================================================================
+Celtic chess pieces (chess-art) — MIT
+Piece set "Celtic"
+https://github.com/maurimo/chess-art
+
+========================================================================
 Lichess puzzle database — CC0-1.0
 Puzzles / Bulmacalar / Taktikaufgaben
 https://database.lichess.org/#puzzles
@@ -28,7 +38,7 @@ Move sequences of classic games in the "Guess the move" tool
 
 ========================================================================
 Hamle original assets — GPL-3.0-or-later
-App logo, UI icons, board themes, sounds (generated in code), lessons, texts
+App logo, UI icons, PawnUp piece sets, board themes, sounds (generated in code), lessons, texts
 
 
 ========================================================================

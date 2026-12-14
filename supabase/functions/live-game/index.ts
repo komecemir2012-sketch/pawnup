@@ -3,15 +3,19 @@
  * kullanıcı belirteçten doğrulanır, oyun satırı service_role ile okunup yazılır. Kurallar `_shared/liveGame.ts`.
  *
  * İstek gövdesi: { op: 'create' | 'join' | 'cancel' | 'act' | 'chat' | 'seek' | 'unseek' | 'deleteAccount'
- *                 | 'rematch' | 'declineRematch' | 'challenge' | 'declineChallenge', ... }
+ *                 | 'rematch' | 'declineRematch' | 'challenge' | 'declineChallenge' | 'ping' | 'sweep', ... }
  * `chat`: hazır sohbet mesajı (yalnızca kimlik; kurallar `_shared/community.ts`).
- * Dereceli oyun bitince iki oyuncunun puanı (Glicko-1, chess.com gibi; `_shared/glicko1.ts`) burada güncellenir.
+ * Dereceli oyunun sonucu ve iki puan Glicko-1 ile live_finish SQL işleminde yazılır.
  * Misafir (anonim) hesapların oyunları puansızdır.
+ * `ping`: oyuncu "buradayım" der (terk kuralı); `sweep`: süresi biten / başlamayan / terk edilen oyunları bitirir.
  */
 import { createClient } from '@supabase/supabase-js'
 import {
   applyAction,
   categoryOf,
+  type GamePatch,
+  refreshSeen,
+  seenPatch,
   LIVE_TIME_CONTROLS,
   makeInviteCode,
   normalizeInviteCode,
@@ -20,7 +24,8 @@ import {
 } from '../_shared/liveGame.ts'
 import { appendChat } from '../_shared/community.ts'
 import { canAnswerChallenge, canDeclineRematch, rematchStep, type RematchRow } from '../_shared/social.ts'
-import { ageRd, DEFAULT_START, rateGame, seedRating, type Category } from '../_shared/glicko1.ts'
+import { ageRd, DEFAULT_START, seedRating, type Category } from '../_shared/glicko1.ts'
+import { handleTournamentOp, TOURNAMENT_OPS } from './tournament.ts'
 
 const URL_ = Deno.env.get('SUPABASE_URL')!
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -31,8 +36,8 @@ const json = (status: number, body: Record<string, unknown>): Response =>
   new Response(JSON.stringify({ ...body, server_now: Date.now() }), { status, headers: { 'content-type': 'application/json' } })
 const fail = (error: string, status = 400): Response => json(status, { ok: false, error })
 
-const GAME_COLS =
-  'id, white_id, black_id, status, category, rated, invite_code, initial_ms, increment_ms, fen, moves, ply, white_ms, black_ms, last_move_at, draw_offer, result, termination, ended_at, white_rating, black_rating, white_delta, black_delta, chat, rematch_offer, rematch_id, challenged_id'
+// Tüm sütunlar: sonraki migration'ların sütunları (ör. tournament_id) uygulanınca kendiliğinden gelir
+const GAME_COLS = '*'
 
 type Rating = { rating: number; rd: number; games: number }
 /**
@@ -50,19 +55,35 @@ async function ratingOf(userId: string, category: string): Promise<Rating> {
   return { rating: mine.rating, rd: ageRd(mine.rd, days), games: mine.games }
 }
 
-/** Biten dereceli oyunun puanlarını işler; oyun satırına farkları yazar. Oyun bir kez bittiği için tek sefer çalışır. */
-async function settleRatings(g: Record<string, any>): Promise<Record<string, any>> {
-  if (!g.rated || g.status !== 'finished' || !g.result || !g.white_id || !g.black_id) return g
-  const [w, b] = await Promise.all([ratingOf(g.white_id, g.category), ratingOf(g.black_id, g.category)])
-  const r = rateGame(w, b, g.result)
-  const stamp = new Date().toISOString()
-  await Promise.all([
-    admin.from('ratings').update({ ...r.white, games: w.games + 1, updated_at: stamp }).eq('user_id', g.white_id).eq('category', g.category),
-    admin.from('ratings').update({ ...r.black, games: b.games + 1, updated_at: stamp }).eq('user_id', g.black_id).eq('category', g.category)
-  ])
-  const patch = { white_rating: w.rating, black_rating: b.rating, white_delta: r.whiteDelta, black_delta: r.blackDelta }
-  await admin.from('games').update(patch).eq('id', g.id)
-  return { ...g, ...patch }
+/** Maç sonu ve iki puan tek işlemde. Aynı anda gelen ikinci sonuç boş dizi döndürür. */
+async function commitAction(row: GameRow, patch: GamePatch) {
+  if (patch.status === 'finished') {
+    return admin.rpc('live_finish', {
+      p_id: row.id,
+      p_ply: row.ply,
+      p_patch: patch,
+      p_seen: (row.ply % 2 === 0 ? row.white_seen_at : row.black_seen_at) ?? null,
+      p_draw: row.draw_offer
+    }).select(GAME_COLS)
+  }
+  let q = admin.from('games').update(patch).eq('id', row.id).eq('ply', row.ply).eq('status', 'active')
+  if (patch.ply === undefined && patch.status === undefined) {
+    q = row.draw_offer === null ? q.is('draw_offer', null) : q.eq('draw_offer', row.draw_offer)
+  }
+  return q.select(GAME_COLS)
+}
+
+/** pg_cron düzenli olarak da çalışır. Hızlı istemci yoklamaları aynı işlemi kullanır. */
+let lastSweep = 0
+async function sweepExpired(now: number): Promise<number> {
+  if (now - lastSweep < 10_000) return 0
+  lastSweep = now
+  const { data, error } = await admin.rpc('live_expire')
+  if (error) {
+    lastSweep = 0
+    throw error
+  }
+  return Number(data)
 }
 
 /**
@@ -107,6 +128,9 @@ async function handle(req: Request): Promise<Response> {
     return fail('badRequest')
   }
   const now = Date.now()
+
+  // Arena turnuvası (tseek / tunseek): ayrı dosyada
+  if (TOURNAMENT_OPS.has(String(body.op))) return handleTournamentOp({ admin, userId, guest, body, ratingOf, json, fail })
 
   switch (body.op) {
     case 'create': {
@@ -187,16 +211,32 @@ async function handle(req: Request): Promise<Response> {
       const r = applyAction(row as GameRow, body.action as GameAction, userId, now)
       if (!r.ok) return fail(r.error)
       // Koşullu yazım: arada başka bir hamle işlendiyse ply değişmiştir → stale
-      const { data, error } = await admin
-        .from('games')
-        .update(r.patch)
-        .eq('id', row.id)
-        .eq('ply', row.ply)
-        .eq('status', 'active')
-        .select(GAME_COLS)
+      const { data, error } = await commitAction(row, { ...r.patch, ...refreshSeen(row, userId, now) })
       if (error) return fail('db', 500)
-      if (!data?.length) return fail('stale')
-      return json(200, { ok: true, value: await settleRatings(data[0]) })
+      if (!Array.isArray(data) || !data.length) return fail('stale')
+      return json(200, { ok: true, value: data[0] })
+    }
+
+    case 'ping': {
+      // Oyuncu oyun ekranında: terk kuralı için "buradayım" damgası (ply'a dokunmaz, hamleyle yarışmaz)
+      const { data: row } = await admin.from('games').select('id, white_id, black_id, status').eq('id', String(body.gameId)).maybeSingle()
+      if (!row) return fail('notFound')
+      const patch = seenPatch(row, userId, now)
+      if (!patch) return fail('notPlayer')
+      if (row.status === 'active') {
+        const { error } = await admin.from('games').update(patch).eq('id', row.id).eq('status', 'active')
+        if (error) return fail('db', 500)
+      }
+      return json(200, { ok: true })
+    }
+
+    case 'sweep': {
+      // Herhangi bir oturum açmış istemci tetikleyebilir: yalnızca sunucu saatine göre kesinleşmiş sonuçları yazar
+      try {
+        return json(200, { ok: true, value: { ended: await sweepExpired(now) } })
+      } catch {
+        return fail('db', 500)
+      }
     }
 
     case 'chat': {
@@ -227,6 +267,7 @@ async function handle(req: Request): Promise<Response> {
       const tc = LIVE_TIME_CONTROLS.find((t) => t.id === body.tc)
       if (!tc) return fail('badTimeControl')
       const category = categoryOf(tc.initialMs, tc.incrementMs)
+      await sweepExpired(now).catch(() => 0)
       // Misafirin puanı yok: eşleşme aralığı için başlangıç puanı kullanılır
       const me = guest ? { rating: DEFAULT_START, rd: 350 } : await ratingOf(userId, category)
       const { data, error } = await admin.rpc('match_seek', {
@@ -360,17 +401,18 @@ async function handle(req: Request): Promise<Response> {
     case 'deleteAccount': {
       // Hesap silme (Store/GDPR): auth kullanıcısı silinince profil, puanlar ve kuyruk kaydı zincirleme silinir;
       // geçmiş oyunlarda oyuncu alanı boşalır (on delete set null). Süren oyunlar önce terk sayılır.
-      const { data: open } = await admin.from('games').select(GAME_COLS).in('status', ['waiting', 'active']).or(`white_id.eq.${userId},black_id.eq.${userId}`)
+      const { data: open, error: readError } = await admin.from('games').select(GAME_COLS).in('status', ['waiting', 'active']).or(`white_id.eq.${userId},black_id.eq.${userId}`)
+      if (readError) return fail('db', 500)
       for (const g of (open ?? []) as GameRow[]) {
         if (g.status === 'waiting') {
-          await admin.from('games').update({ status: 'aborted', termination: 'cancel', invite_code: null, ended_at: new Date(now).toISOString() }).eq('id', g.id)
+          const { data, error } = await admin.from('games').update({ status: 'aborted', termination: 'cancel', invite_code: null, ended_at: new Date(now).toISOString() }).eq('id', g.id).eq('status', 'waiting').select('id')
+          if (error || !data?.length) return fail(error ? 'db' : 'stale', error ? 500 : 409)
           continue
         }
         const r = applyAction(g, { type: g.ply < 2 ? 'abort' : 'resign' }, userId, now)
-        if (r.ok) {
-          const { data } = await admin.from('games').update(r.patch).eq('id', g.id).eq('ply', g.ply).select(GAME_COLS)
-          if (data?.length) await settleRatings(data[0])
-        }
+        if (!r.ok) return fail(r.error)
+        const { data, error } = await commitAction(g, r.patch)
+        if (error || !Array.isArray(data) || !data.length) return fail(error ? 'db' : 'stale', error ? 500 : 409)
       }
       const { error } = await admin.auth.admin.deleteUser(userId)
       if (error) return fail('db', 500)

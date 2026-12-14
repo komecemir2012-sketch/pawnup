@@ -21,7 +21,16 @@ puanlar masaüstüyle ortaktır (aynı Supabase projesi), yani web ve masaüstü
 - Dar ekranda (≤ 760 px) menü üst çubukta bir çekmece olur, tahta ile panel alt alta dizilir (`styles/pro.css` sonu).
   Masaüstü penceresi en az 1024 px olduğundan bu kurallar masaüstünü etkilemez.
 
-## Yalnızca oyun (Emir, 2026-12-09)
+## Her bölüm açık (Emir, 2026-12-14: "internette de tüm özellikleri aktif et")
+
+Yayındaki web derlemesi (`__PAWNUP_WEB__ = 'site'`, varsayılan) masaüstündeki bütün bölümleri açar: bulmacalar, dersler,
+açılışlar, oyun sonu, araçlar, analiz, kütüphane, istatistik, Koçum, oyun incelemesi (sınırsız). Yerel profil sistemi yine yok
+(`HAS_PROFILES`, tek gizli profil), PawnUp hesabı giriş ekranı + misafir aynen; ilerleme tarayıcıda (IndexedDB) tutulur.
+Bulmacalar 30 bin bulmacalık alt küme (`data/puzzles.db.gz`, ilk istekte iner). Telefon sekmeleri: Ana sayfa, Oyna, Bulmacalar,
+Arkadaşlar, Menü. Hesapla girildiyse ana sayfa kullanıcı adıyla karşılar (`store/cloudUser.ts → name`).
+Derleme kipleri: `PAWNUP_WEB_FULL=1` → `'full'` (testler: yerel profiller, giriş ekranı yok), `PAWNUP_WEB_MODE=locked` → aşağıdaki eski kilitli sürüm.
+
+## Eski: yalnızca oyun (2026-12-09 – 12-14, `PAWNUP_WEB_MODE=locked`)
 
 Yayındaki web sürümünde yalnızca **Oyna, Çevrimiçi, Ayarlar, Hakkında** açık; yerel profil sistemi yok (tarayıcı başına tek gizli profil, `HAS_PROFILES`), çevrimiçi için PawnUp hesabı aynen var (`lib/platform.ts → webAllows`).
 Diğer bölümler menüde kilit simgesiyle durur ve açılınca "Bu bölüm PawnUp uygulamasında" ekranı + Microsoft Store

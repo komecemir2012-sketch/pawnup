@@ -6,6 +6,7 @@
 import type { RatingKind } from './api'
 import { localDateKey, previousDateKey } from './puzzles'
 import type { GamePhase } from './review'
+import { questSummary } from './quests'
 
 export type Outcome = 'win' | 'draw' | 'loss'
 
@@ -429,7 +430,14 @@ export const BADGES: readonly BadgeDef[] = [
     })
   ),
   { id: 'endgame-first', name: 'Son söz', desc: 'Bir oyun sonu alıştırmasını başar.', progress: (r) => [r.endgamesWon.length, 1] },
-  { id: 'endgame-all', name: 'Oyun sonu uzmanı', desc: 'Tüm oyun sonu alıştırmalarını başar.', progress: (r, ctx) => [r.endgamesWon.length, ctx.endgamesTotal] }
+  { id: 'endgame-all', name: 'Oyun sonu uzmanı', desc: 'Tüm oyun sonu alıştırmalarını başar.', progress: (r, ctx) => [r.endgamesWon.length, ctx.endgamesTotal] },
+  // 1.4.0: günlük görevler ve daha uzun hedefler
+  { id: 'quests-1', name: 'Görev tamam', desc: 'Bir günün üç görevini de bitir.', progress: (r) => [questSummary(r).fullDays, 1] },
+  { id: 'quests-7', name: 'Görev avcısı', desc: 'Yedi gün tüm günlük görevleri bitir.', progress: (r) => [questSummary(r).fullDays, 7] },
+  { id: 'quests-streak-5', name: 'Kesintisiz', desc: 'Beş gün art arda tüm günlük görevleri bitir.', progress: (r) => [questSummary(r).best, 5] },
+  { id: 'games-100', name: 'Yüzüncü oyun', desc: '100 oyun oyna.', progress: (r) => [r.games.length, 100] },
+  { id: 'bot-2000', name: 'Usta avcısı', desc: '2000 ve üzeri bir botu yen.', progress: (r) => [Math.min(bestBotWin(r), 2000), 2000] },
+  { id: 'reviewer-25', name: 'Analizci', desc: '25 oyununu incele.', progress: (r) => [r.totals.reviewedGames, 25] }
 ]
 
 export interface BadgeState {

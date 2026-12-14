@@ -18,6 +18,22 @@
    "url": "https://github.com/lichess-org/lila/tree/master/public/piece/cburnett"
   },
   {
+   "id": "merida",
+   "name": "Merida chess pieces",
+   "use": "Piece set \"Merida\"",
+   "license": "GPL-2.0-or-later",
+   "author": "Armando Hernandez Marroquin",
+   "url": "https://github.com/lichess-org/lila/tree/master/public/piece/merida"
+  },
+  {
+   "id": "celtic",
+   "name": "Celtic chess pieces (chess-art)",
+   "use": "Piece set \"Celtic\"",
+   "license": "MIT",
+   "author": "Maurizio Monge",
+   "url": "https://github.com/maurimo/chess-art"
+  },
+  {
    "id": "lichess-puzzles",
    "name": "Lichess puzzle database",
    "use": "Puzzles / Bulmacalar / Taktikaufgaben",
@@ -44,7 +60,7 @@
   {
    "id": "hamle-original",
    "name": "Hamle original assets",
-   "use": "App logo, UI icons, board themes, sounds (generated in code), lessons, texts",
+   "use": "App logo, UI icons, PawnUp piece sets, board themes, sounds (generated in code), lessons, texts",
    "license": "GPL-3.0-or-later",
    "author": "Hamle",
    "url": ""

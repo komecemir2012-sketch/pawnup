@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useCloudUser } from '@/store/cloudUser'
 import type { CloudStatus } from '@shared/cloud'
 import { LogoMark } from '@/components/Logo'
 import { Icon } from '@/components/Icon'
@@ -13,14 +14,18 @@ import { IS_PHONE } from '@/lib/platform'
 export const CLOUD_CHANGED = 'pawnup:cloud-changed'
 
 /**
- * Kilitli web sürümünde uygulamanın önündeki kapı (Emir, 2026-12-09): yerel profil yok;
+ * Yayındaki web sürümünde uygulamanın önündeki kapı (Emir, 2026-12-09): yerel profil yok;
  * PawnUp hesabıyla giriş/kayıt ya da altta "Misafir olarak oyna" (Supabase anonim hesap, çevrimiçi de oynar).
  */
 export function WebAuthGate({ children }: { children: React.ReactNode }): React.JSX.Element {
   const t = useT()
   const hash = useHash()
   const [status, setStatus] = useState<CloudStatus | null>(null)
-  const check = useCallback(async () => setStatus(await api().cloud.status()), [])
+  const check = useCallback(async () => {
+    const st = await api().cloud.status()
+    useCloudUser.getState().setGuest(st.state === 'signedIn' && st.user.guest === true, st.state === 'signedIn' ? st.user.username : null)
+    setStatus(st)
+  }, [])
   useEffect(() => {
     void check()
     const on = (): void => void check()

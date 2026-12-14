@@ -1,6 +1,6 @@
 /**
  * Web sürümünde (pawnup.net/play) büyüme özellikleri: rövanş, arkadaşlar + meydan okuma, liderlik tablosu,
- * paylaşılan oyun bağlantısı (girişsiz izleme), tadımlık (günün bulmacası, günde 1 inceleme) ve PWA dosyaları.
+ * paylaşılan oyun bağlantısı (girişsiz izleme), yayında her bölümün açık olması (2026-12-14) ve PWA dosyaları.
  * Sahte Supabase (`fakeSupabase.ts`) sabit bir kapıda çalışır; web derlemesi ona bağlanacak şekilde yapılmalıdır:
  *
  *   PAWNUP_FAKE_PORT=54329 PAWNUP_SUPABASE_URL=http://127.0.0.1:54329 PAWNUP_SUPABASE_KEY=sb_publishable_test \
@@ -133,7 +133,13 @@ test('liderlik tablosu: genel ve haftalık, kendi satırım vurgulu', async () =
 
 test('arkadaşlar: ekle, gelen isteği kabul et, meydan oku; karşı taraf kabul edince oyun başlar', async () => {
   const { ctx, page, errors } = await open({ signIn: 'emir_k' })
-  await page.getByTestId('nav-online-friends').click()
+  // gelen istek görünür olmalı: menüde sayı rozeti, Oyna ekranında şerit
+  await expect(page.getByTestId('nav-friends-count')).toHaveText('1')
+  await page.getByTestId('nav-online').click()
+  await expect(page.getByTestId('online-friend-requests')).toBeVisible()
+  await shot(page, 'masaustu-istek-seridi')
+  await page.getByTestId('online-friend-requests-open').click()
+  await expect(page.getByTestId('friends-screen')).toBeVisible()
   await expect(page.getByTestId('friends-incoming')).toContainText('Ayse_2012')
   await expect(page.getByTestId('friends-outgoing')).toContainText('KaanX')
   await expect(page.getByTestId('friend-row')).toHaveCount(3)
@@ -147,6 +153,7 @@ test('arkadaşlar: ekle, gelen isteği kabul et, meydan oku; karşı taraf kabul
   await expect(page.getByTestId('toast').last()).toContainText('gönderildi')
   await page.getByTestId('friends-accept').click()
   await expect(page.getByTestId('friend-row')).toHaveCount(4)
+  await expect(page.getByTestId('nav-friends-count')).toHaveCount(0)
 
   // Deniz'e meydan oku → bekleme ekranı → Deniz kabul eder → oyun başlar
   await page.getByTestId('friend-row').filter({ hasText: 'Deniz' }).getByTestId('friends-challenge').click()
@@ -159,6 +166,44 @@ test('arkadaşlar: ekle, gelen isteği kabul et, meydan oku; karşı taraf kabul
   expect(fake.liveFn('deniz', { op: 'join', gameId: g.id })[0]).toBe(200)
   await expect(page.getByTestId('live-game')).toHaveAttribute('data-status', 'active', { timeout: 10_000 })
   expect(fake.liveFn('emir_k', { op: 'act', gameId: g.id, action: { type: 'abort' } })[0]).toBe(200)
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
+test('telefon (dikey ve yatay): bütün yazı kutuları ≥ 16 px (iOS odaklanınca büyütmesin), sayfa büyütülebilir (1.3.3: yalnızca tahtada kapalı)', async () => {
+  const minFont = (page: Page): Promise<number[]> =>
+    page.locator('input:visible, select:visible, textarea:visible').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)))
+  for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    const { ctx, page } = await open({ phone: true })
+    await page.setViewportSize(viewport)
+    await expect(page.getByTestId('online-email')).toBeVisible()
+    const seen: number[] = [...(await minFont(page))]
+    await expect(page.locator('meta[name=viewport]')).not.toHaveAttribute('content', /maximum-scale|user-scalable=no/)
+    await page.getByTestId('online-email').fill('emir_k@ornek.com')
+    await page.getByTestId('online-password').fill('guclusifre1')
+    await page.getByTestId('online-submit').click()
+    await page.waitForSelector('.sidebar')
+    for (const hash of ['#/online', '#/online/friends', '#/settings', '#/play', '#/profile']) {
+      await page.goto(`${WEB}${hash}`)
+      await page.waitForTimeout(400)
+      seen.push(...(await minFont(page)))
+    }
+    expect(seen.length).toBeGreaterThan(3)
+    expect(Math.min(...seen), `${viewport.width}px`).toBeGreaterThanOrEqual(16)
+    await ctx.close()
+  }
+})
+
+test('telefon: alt sekmelerde Arkadaşlar var ve yalnızca o seçili görünür', async () => {
+  const { ctx, page, errors } = await open({ phone: true, signIn: 'emir_k' })
+  await page.getByTestId('tab-friends').click()
+  await expect(page.getByTestId('friends-screen')).toBeVisible()
+  await expect(page.getByTestId('tab-friends')).toHaveClass(/active/)
+  await expect(page.getByTestId('tab-online')).not.toHaveClass(/active/)
+  // beş sekme dar telefonda da tek satıra sığar
+  await page.setViewportSize({ width: 360, height: 740 })
+  const tops = await page.locator('.tabbar .tab').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))
+  expect(new Set(tops).size).toBe(1)
   expect(errors).toEqual([])
   await ctx.close()
 })
@@ -212,17 +257,13 @@ test('rövanş: sonuç ekranında iste / rakibin isteğini kabul et → renkler 
   await page.getByTestId('live-share').click()
   await expect(page.getByTestId('toast').last()).toContainText('kopyalandı')
 
-  // tadımlık: biten oyun yerel kütüphanede; ilk inceleme açık, başka bir oyun bugün kapalı
+  // biten oyun yerel kütüphanede; inceleme sınırsız (2026-12-14'ten beri tadımlık sınırı yok)
   await page.getByTestId('live-review').click()
   await expect(page).toHaveURL(/#\/review\/\d+$/)
-  await expect(page.getByTestId('taster-cta')).toBeVisible()
-  await expect(page.getByTestId('toast').last()).toContainText('ücretsiz')
+  await expect(page.getByTestId('taster-cta')).toHaveCount(0)
+  await expect(page.getByTestId('taster-review-used')).toHaveCount(0)
   await page.waitForTimeout(1500)
-  await shot(page, 'masaustu-tadimlik-inceleme')
-  const reviewed = page.url().split('/').pop()
-  await page.goto(`${WEB}#/review/${Number(reviewed) + 99}`)
-  await expect(page.getByTestId('taster-review-used')).toBeVisible()
-  await shot(page, 'masaustu-tadimlik-inceleme-bitti')
+  await shot(page, 'masaustu-inceleme')
   expect(errors).toEqual([])
   await ctx.close()
 })
@@ -240,14 +281,22 @@ test('paylaşılan oyun bağlantısı giriş yapmadan izlenir; başka sayfa giri
   await ctx.close()
 })
 
-test('tadımlık: günün bulmacası web’de açık, altında indirme çağrısı; diğer bulmaca bölümleri kilitli', async () => {
+test('yayındaki web: her bölüm açık (kilit yok), ana sayfa ve menüde bütün bölümler; yerel profil yok', async () => {
   const { ctx, page, errors } = await open({ signIn: 'emir_k' })
-  await page.getByTestId('nav-puzzles-daily').click()
+  await expect(page.getByTestId('nav-home')).toBeVisible()
+  await expect(page.locator('.nav-lock')).toHaveCount(0)
+  await expect(page.getByTestId('nav-profile')).toHaveCount(0)
+  await shot(page, 'masaustu-ana-sayfa')
+  for (const path of ['/puzzles', '/puzzles/daily', '/lessons', '/openings', '/endgames', '/tools', '/insights', '/coach', '/library', '/analysis']) {
+    await page.goto(`${WEB}#${path}`)
+    await expect(page.locator('main')).toBeVisible()
+    await expect(page.getByTestId('route-loading')).toHaveCount(0, { timeout: 15_000 })
+    await expect(page.getByTestId('app-only'), path).toHaveCount(0)
+    await expect(page.getByTestId('taster-cta'), path).toHaveCount(0)
+  }
+  await page.goto(`${WEB}#/puzzles/daily`)
   await expect(page.getByTestId('daily-info')).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByTestId('taster-cta')).toBeVisible()
   await shot(page, 'masaustu-gunun-bulmacasi')
-  await page.goto(`${WEB}#/puzzles/rated`)
-  await expect(page.getByTestId('app-only')).toBeVisible()
   expect(errors).toEqual([])
   await ctx.close()
 })
@@ -292,7 +341,6 @@ test('telefon görünümleri (önizleme)', async () => {
   expect(fake.games.find((g) => g.id === (out.value as { gameId: string }).gameId)?.termination).toBe('declined')
   await page.goto(`${WEB}#/puzzles/daily`)
   await expect(page.getByTestId('daily-info')).toBeVisible({ timeout: 30_000 })
-  await page.getByTestId('taster-cta').scrollIntoViewIfNeeded()
   await shot(page, 'telefon-6-gunun-bulmacasi')
   await ctx.close()
 

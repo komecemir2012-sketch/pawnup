@@ -5,8 +5,8 @@ import { accounts, useAccount } from '@/store/account'
 
 export type { Lang } from '@shared/lang'
 import type { Lang } from '@shared/lang'
-export type BoardTheme = 'pawnup' | 'green' | 'brown' | 'blue' | 'gray' | 'purple' | 'rose' | 'walnut' | 'slate' | 'ice'
-export type PieceSetId = 'pawnup' | 'cburnett' | 'wood' | 'glyph' | 'letter'
+export type BoardTheme = 'pawnup' | 'green' | 'brown' | 'blue' | 'gray' | 'purple' | 'rose' | 'walnut' | 'slate' | 'ice' | 'sand' | 'mint' | 'midnight' | 'coral'
+export type PieceSetId = 'pawnup' | 'merida' | 'celtic' | 'cburnett' | 'wood' | 'simple' | 'glyph' | 'letter'
 export type ReviewDepth = 'fast' | 'normal' | 'deep'
 
 export interface Settings {
@@ -33,6 +33,8 @@ export interface Settings {
   quickChat: boolean
   /** Hesaplı kullanıcı: uygulama açılınca, son bulut yedeği bir günden eskiyse otomatik yedekle */
   cloudAutoBackup: boolean
+  /** İnceleme bitince hatalarından otomatik bulmaca oluştur ("Kendi bulmacaların") */
+  autoMyPuzzles: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -52,11 +54,12 @@ export const DEFAULT_SETTINGS: Settings = {
   volume: 0.7,
   reviewDepth: 'normal',
   quickChat: true,
-  cloudAutoBackup: false
+  cloudAutoBackup: false,
+  autoMyPuzzles: true
 }
 
-export const BOARD_THEMES: readonly BoardTheme[] = ['pawnup', 'green', 'brown', 'blue', 'gray', 'purple', 'rose', 'walnut', 'slate', 'ice']
-export const PIECE_SETS: readonly PieceSetId[] = ['pawnup', 'cburnett', 'wood', 'glyph', 'letter']
+export const BOARD_THEMES: readonly BoardTheme[] = ['pawnup', 'green', 'brown', 'blue', 'gray', 'purple', 'rose', 'walnut', 'slate', 'ice', 'sand', 'mint', 'midnight', 'coral']
+export const PIECE_SETS: readonly PieceSetId[] = ['pawnup', 'merida', 'celtic', 'cburnett', 'wood', 'simple', 'glyph', 'letter']
 
 interface SettingsStore extends Settings {
   loaded: boolean

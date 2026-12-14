@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { MoveNode, MoveTree } from '@shared/moveTree'
 import { fmtSan } from '@/lib/notation'
+import { scrollIntoContainer } from '@/lib/scroll'
 
 const NAG: Record<number, string> = { 1: '!', 2: '?', 3: '!!', 4: '??', 5: '!?', 6: '?!' }
 
@@ -27,7 +28,10 @@ export function TreeView({
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    ref.current?.querySelector('.tmove.active')?.scrollIntoView({ block: 'nearest' })
+    const el = ref.current?.querySelector('.tmove.active')
+    // kaydırma kabı üstteki .tree-scroll; sayfa kaydırılmaz
+    const box = ref.current?.closest<HTMLElement>('.tree-scroll')
+    if (el && box) scrollIntoContainer(box, el)
   }, [current, version])
 
   const tok = (n: MoveNode, force: boolean): React.JSX.Element => (

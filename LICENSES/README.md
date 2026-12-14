@@ -14,6 +14,9 @@ Tam döküm `THIRD-PARTY.txt` dosyasındadır ve `npm run licenses` ile üretili
 | Stockfish 19 (WASM, npm `stockfish`) | Satranç motoru | GPL-3.0 | Uyumlu; kaynak kodu açık tutulmalı |
 | chessground 9 | Etkileşimli tahta | GPL-3.0-or-later | Uyumlu |
 | cburnett taş seti (Colin M. L. Burnett) | "Klasik" taşlar + renkleri değiştirilmiş türevi "Ahşap" | GPL-2.0-or-later | Uyumlu (GPL-3 altında kullanılır) |
+| Merida taş seti (Armando Hernandez Marroquin, Lichess'ten) | "Merida" taşları (`assets/pieces/merida`) | GPL-2.0-or-later | Uyumlu (GPL-3 altında kullanılır) |
+| Celtic taş seti (Maurizio Monge, chess-art) | "Kelt" taşları (`assets/pieces/celtic`) | MIT | Uyumlu; metin `chess-art-MIT.txt` |
+| "PawnUp" ve "Sade" taş setleri | Varsayılan taşlar | Özgün (GPL-3.0-or-later) | `lib/pieceSets.ts` içinde kodla çizilir |
 | chess.js 1.4 | Kurallar, FEN/PGN | BSD-2-Clause | Uyumlu |
 | React, React Router, zustand, better-sqlite3, electron-updater ve alt bağımlılıkları | Arayüz, durum, veritabanı, güncelleme | MIT / ISC / BlueOak-1.0.0 / Python-2.0 | Uyumlu (izin verici) |
 | Electron / Chromium | Masaüstü kabuğu | MIT + Chromium lisansları | Uygulama klasöründe `LICENSE.electron.txt`, `LICENSES.chromium.html` |

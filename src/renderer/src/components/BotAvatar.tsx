@@ -1,3 +1,4 @@
+import { avatarHex } from '@shared/profileStyle'
 import type { BotPersonality } from '@/engine/personalities'
 
 /**
@@ -30,6 +31,7 @@ export function BotAvatar({
   )
 }
 
-export function UserAvatar({ name, size = 40 }: { name: string; size?: number }): React.JSX.Element {
-  return <BotAvatar bot={{ name: name || '?', color: '#4b4847' }} size={size} />
+/** Kullanıcı avatarı; `color` = çevrimiçi profilde seçilen hazır renk kimliği (`@shared/profileStyle`) */
+export function UserAvatar({ name, size = 40, color }: { name: string; size?: number; color?: string | null }): React.JSX.Element {
+  return <BotAvatar bot={{ name: name || '?', color: avatarHex(color) }} size={size} />
 }

@@ -10,12 +10,18 @@ import { botName, useLang, useT } from '@/i18n'
 import { useSettings } from '@/store/settings'
 import { useOpeningStart } from '@/features/openings/playFrom'
 import { usePlay } from './playStore'
+import { useCloudUser } from '@/store/cloudUser'
 import { draftToConfig, useSetup } from './setupStore'
 
 export function SetupPanel(): React.JSX.Element {
   const t = useT()
   const lang = useLang()
   const d = useSetup()
+  // Web misafiri: ilerleme tutulmaz → dereceli seçeneği ve puan değişimi yok (1.3.3)
+  const guest = useCloudUser((s) => s.guest)
+  useEffect(() => {
+    if (guest && d.rated) d.update({ rated: false })
+  }, [guest, d.rated])
   const playerName = useSettings((s) => s.playerName)
   const start = usePlay((s) => s.start)
   const opening = useOpeningStart((s) => s.pending)
@@ -165,6 +171,10 @@ export function SetupPanel(): React.JSX.Element {
               ))}
             </div>
 
+            {guest ? (
+              <p className="hint-text" data-testid="guest-unrated">{t('play.guestUnrated')}</p>
+            ) : (
+              <>
             <div className="section-label">{t('play.mode')}</div>
             <div className="segmented small">
               <button className={d.rated ? 'active' : ''} onClick={() => d.update({ rated: true })} data-testid="rated">
@@ -175,6 +185,8 @@ export function SetupPanel(): React.JSX.Element {
               </button>
             </div>
             <p className="hint-text">{d.rated ? t('play.ratedHelp') : t('play.trainingHelp')}</p>
+              </>
+            )}
             {!d.rated && (
               <>
                 <label className="check">

@@ -73,24 +73,56 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
   oturumu `/puzzles/train?theme=&session=N&lesson=` (TrainScreen ilerleme + bitiş paneli). Ders sonu köprüsü `LESSON_PUZZLE_THEME`
   (her ders için tanımlı olmalı, test). Açılış tuzakları: kurs grubu `traps` (`courses/traps.ts`), `tests/trapsEngine.test.ts`
   rakibin `?` hatasından sonra öğrencinin hamlelerini Stockfish ile denetler.
+- 1.3.3 kararlılık (2026-12-13; sunucu tarafı migration `20261213000001_live_stability.sql`, üretimde 2026-12-14'te uygulandı, ayrıntı `docs/ONLINE.md`):
+  oyun sonucu + iki puan `live_finish(...)` SQL işleminde tek seferde (Glicko-1 SQL'de de var; `_shared/glicko1.ts` değişirse ikisi birlikte,
+  `tests/stability133.test.ts` sabitleri denetler). `games.revision` her güncellemede artar; istemci `isNewer`/`keepNewer` (`@shared/liveView`) ile
+  gecikmiş cevabı yok sayar. Sunucu temizliği pg_cron `live_expire()` her dakika (kurallar `expirePatch` ile aynı) + `cleanup_guests()` her gece
+  (`20261213000101_stability.sql`; 7 gün kullanılmayan misafir, 30 günlük misafir oyunları). Uygulanmış migration dosyaları değiştirilmez. Her ekranda "Maça dön" şeridi (`ResumeBanner`), hamle bağlantı
+  hatasında yeniden gönderilir. Web: yakınlaştırma yalnızca tahtada kapalı (`src/web/noZoom.ts`), misafire dereceli seçeneği yok
+  (`store/cloudUser.ts`). Ekranlar `lazyNamed` ile ihtiyaçla yüklenir (App.tsx; ana sayfa da), EN/DE içerik katalogları dil seçilince
+  (`loadContentCatalog`; testte önce yükle). Web ana JS 2,17 MB → ~0,8 MB. Yerel Postgres ile göç denemesi: `docs/ONLINE.md`.
+- 1.4.0 oyuncu tutma (2026-12-13): **Günlük görevler** `src/shared/quests.ts` (saf, `tests/quests.test.ts`): her gün bulmaca/oyun/çalışma
+  yuvasından birer görev, tarihten FNV ile kararlı seçim; ilerleme `StatsRaw.days` + o günün bot oyunlarından (kv gerekmez, geçmiş günler de
+  hesaplanır → `questSummary` tam gün/seri). Ana sayfa `QuestsCard`; rozetler `quests-1/7/streak-5` vb. (`insights.ts` BADGES, EN/DE `misc.ts`).
+  **Puan grafiği** çevrimiçi profilde: bitmiş dereceli oyunlardan türetilir (`white_rating` = oyun başı, `+ white_delta`), göç yok; grafik `RatingChart`.
+  **Haftalık lig** `supabase/functions/_shared/leagues.ts` (`@shared/leagues`) + migration `20261213000103_leagues.sql` (aynı kurallar SQL'de
+  `league_rollover`; değişirse ikisi birlikte; pg_cron Pazar 21:05 UTC, ayrıca `league_standings` kapanmamış eski haftayı kendisi kapatır).
+  **Arkadaş durumu**: lobi Presence yükü `{ at, game }` (oynadığım aktif oyun, `decorate` içinde izlenir) + `presence_seen` tablosu (yalnızca
+  `friends_seen()` ile arkadaşlara; `touch_seen()` en çok dakikada bir). **Profil görünümü** `_shared/profileStyle.ts`: hazır avatar rengi + unvan,
+  serbest metin yok; SQL check kısıtlarıyla aynı liste (`tests/profileStyle.test.ts`); sunucuda sütun yoksa istemci eski sorguya düşer.
+  Yeni tahta renkleri `sand/mint/midnight/coral`. Metinler `i18n/parts/retention.ts`, stiller `styles/retention.css`. E2E: `e2e/retention.spec.ts`
+  (web + sahte Supabase), `e2e/quests.spec.ts` (masaüstü).
+- 1.5.0 Koç (2026-12-13): "Koça sor" (`src/shared/coachAsk.ts`, inceleme ekranında `AskCoach`): en iyi hamle ile oynanan hamle
+  ilkelere göre karşılaştırılır (mat/tek hamlede mat tehdidi, alma, tehdit, savunma, gelişim, merkez, rok, şah güvenliği, taş etkinliği,
+  satır sonu malzeme); metinler `ask.*`. Hata profili `src/shared/mistakes.ts` (son 20 incelenmiş oyun, kategori = koç konusu + `calc` +
+  `positional`, eğilim yeni/eski yarı). Haftalık program `src/shared/studyPlan.ts` (Pzt–Paz, `kv: plan.week.<pazartesi>`, hafta içinde
+  sabit; 5'ten az oyunla kurulan plan yeni incelemeyle yenilenir). Ekran `/coach` (Koçum) + ana sayfada "Bugünün çalışması".
+  Otomatik bulmaca: inceleme bitince (`autoMyPuzzles`, varsayılan açık); çözüm tek olmalı (`MoveReview.gap` ≥ 8 ya da 2. satır neredeyse eşit
+  → `alts`). `userColorOf` kayıttaki rengi önce kullanır (çevrimiçi oyunlar da sayılır). Metinler `i18n/parts/coach150.ts`, stil `styles/coach150.css`.
+- Arena turnuvaları (1.5.0): ayrıntı `docs/ONLINE.md`; kurallar `supabase/functions/_shared/tournament.ts`.
 - Bulmacada `theme` modu derecelidir (puan geçmişine yazar); testte buna dikkat.
 - Görünüm (Faz 4, 2026-12-09): ana renk mor `#6D28D9` (`styles/pro.css` değişkenleri; koyu temada metin için `--accent-text`,
   doğru/kazanç anlamı için `--success` yeşil), yazı tipi Inter (`@fontsource-variable/inter`, OFL, pakete gömülü).
   Varsayılan tahta `pawnup` (leylak/mor), varsayılan taş seti `pawnup` (özgün geometrik çizim). Başka bir sitenin
   renklerini kullanma (eski `green` teması Chess.com renklerine çok benziyordu, değiştirildi).
-- Taş setleri dosya değil koddur (`lib/pieceSets.ts`): `pawnup` (özgün), `cburnett` (chessground CSS'inden), `wood` (aynı SVG'lerin
-  renkleri değiştirilmiş), `glyph` (Unicode simge + sistem yazı tipi), `letter` (dile göre: TR Ş V K F A P, EN K Q R B N P, DE K D T L S B). Yeni set = `SETS`'e
-  "rol.renk → url(...)" eşlemesi + `PIECE_SETS` + `pieces.<id>` metni.
+- Taş setleri (`lib/pieceSets.ts`): `pawnup` (özgün, varsayılan, 2026-12-11: kalın kontur + konturu izleyen iç gölge, viewBox 100),
+  `merida` (GPL-2.0+) ve `celtic` (MIT, Maurizio Monge) SVG dosyaları `assets/pieces/<set>/` (Lichess'ten, `import.meta.glob ?raw`),
+  `cburnett` (chessground CSS'inden), `wood` (aynı SVG'lerin renkleri değiştirilmiş), `simple` (ilk PawnUp seti), `glyph` (Unicode simge),
+  `letter` (dile göre: TR Ş V K F A P, EN K Q R B N P, DE K D T L S B). Yeni set = `SETS`'e "rol.renk → url(...)" eşlemesi + `PIECE_SETS` +
+  `pieces.<id>` metni + (dış kaynaklıysa) `LICENSES/assets.json` ve `npm run licenses`. Lichess'teki setlerin çoğu CC BY-NC-SA (ticari değil)
+  → Store'da kullanılamaz; lisansı `lila/COPYING.md`'den denetle. Chess.com "Neo" taşları telifli, kopyalanmaz.
 - Hamle onayı (`confirmMove`) yalnızca Oyna ekranında (bot / arkadaş): hamle `PlayScreen` içinde "bekleyen"
   olarak tutulur, depoya (`userMove`) ancak onaylanınca gider; açıkken ön hamle kapalıdır.
 - Yedekleme: `src/main/backupStore.ts` (saf, testli) + `backup.ts` (IPC + pencereler). Yeni bir kullanıcı tablosu
   eklenirse `USER_TABLES` listesine de eklenmeli (silme sırası çocuk → ebeveyn). Geri yükleme/sıfırlamadan sonra
   renderer `location.reload()` yapar; bildirim `sessionStorage['hamle.notice']` ile taşınır.
   E2E'de dosya pencereleri `app.evaluate(({ dialog }) => …)` ile değiştirilir.
-- Performans bütçeleri `e2e/perf.spec.ts` içinde; tek renderer paketi (~2,2 MB) yerelde ~0,3 sn'de yükleniyor,
-  rota bazlı bölme gerekmedi.
+- Performans bütçeleri `e2e/perf.spec.ts` içinde. 1.3.3'ten beri rota bazlı bölme var (web'de ilk yük küçülsün diye).
 - Ekran görüntüsü aracı: `SHOT_DIR=… SHOTS="ad=#/yol;ad2=#/yol2" npx playwright test e2e/screenshots.spec.ts` (SHOTS yoksa atlanır;
   `SHOT_SETTINGS='{"theme":"light"}'` ile ayar verilebilir; Git Bash'te `MSYS2_ENV_CONV_EXCL='*'` ekle, yoksa `#/yol` bozulur).
+- Ön hamle (2026-12-11, Emir): bot ve çevrimiçi oyunda (ayar `premoves`, varsayılan açık). Çevrimiçide sıra rakipteyken ya da kendi hamlemiz
+  sunucuda beklerken taşlar tutulabilir; chessground ön hamlesi sıra gelince `Board` içinde oynanır, yasadışıysa düşer. Sağ tık / boş kareye tık iptal.
+  Tahta kilitlenince (oyun bitti, geçmişe bakılıyor) sıradaki ön hamle iptal edilir.
 - Açılıştan oyun: `GameConfig.preMoves` (UCI) — oyun bu hamleler oynanmış başlar, PGN standart kalır.
 - Kendi bulmacaların: `user_puzzles` tablosu + SRS destesi `mine`; ilk hamle rakibin hamlesidir (Lichess biçimi).
 - Bulmacalar: `resources/data/puzzles.db` (salt okunur, git'e girmez) `npm run build:puzzles` ile Lichess
@@ -107,6 +139,8 @@ lisanslı içerik (Lichess CC0 verisi, kamu malı PGN'ler, GPL/MIT bileşenler).
 - Motor adresi `document.baseURI`'ye göre (`engines.ts`), alt klasörde de çalışsın.
 - Web e2e: `npm run test:e2e:web`; testlerde masaüstüne özgü adımlar `isWeb` ile ayrılır.
 - Yayın: `pages-site` dalının `play/` klasörü; Emir onaylamadan canlı siteye konmaz.
+- 2026-12-14 (Emir): web'de **her bölüm açık** (`lib/platform.ts` kip `'site'`, `WEB_PUBLIC`); yerel profil yok, giriş ekranı + misafir aynı.
+  Eski "yalnızca oyun" kilidi `PAWNUP_WEB_MODE=locked` ile derlenebilir ama yayında değil.
 
 ## Komutlar
 | Ne | Komut |

@@ -10,6 +10,7 @@ import { createCloudAuth, type AuthClientLike, type CloudAuth } from './auth'
 import { isCloudUrl, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config'
 import { createEncryptedFileStorage } from './storage'
 import { createLiveService, type LiveService } from './live'
+import { createTournamentService, type TournamentService } from './tournaments'
 
 /** Çevrimiçi hesap dosyası profil klasöründe durur: her yerel profilin kendi oturumu olur. */
 export const CLOUD_SESSION_FILE = 'cloud-session.bin'
@@ -180,10 +181,35 @@ export function registerCloudIpc(getProfile: () => ProfileRef | null, offline: b
   ipcMain.handle('cloud:live:challenge', (_e, friendId: unknown, tc: unknown, color: unknown) => liveCall((l) => l.challenge(friendId, tc, color)))
   ipcMain.handle('cloud:live:acceptChallenge', (_e, id: unknown) => liveCall((l) => l.acceptChallenge(id)))
   ipcMain.handle('cloud:live:declineChallenge', (_e, id: unknown) => liveCall((l) => l.declineChallenge(id)))
+  ipcMain.handle('cloud:live:ping', (_e, id: unknown) => liveCall((l) => l.ping(id)))
   ipcMain.handle('cloud:live:incoming', () => liveCall((l) => l.incoming()))
   ipcMain.handle('cloud:live:friends', () => liveCall((l) => l.friends()))
   ipcMain.handle('cloud:live:friendRequest', (_e, name: unknown) => liveCall((l) => l.friendRequest(name)))
   ipcMain.handle('cloud:live:friendRespond', (_e, id: unknown, accept: unknown) => liveCall((l) => l.friendRespond(id, accept)))
   ipcMain.handle('cloud:live:friendRemove', (_e, id: unknown) => liveCall((l) => l.friendRemove(id)))
   ipcMain.handle('cloud:live:leaderboard', (_e, cat: unknown, period: unknown) => liveCall((l) => l.leaderboard(cat, period)))
+  ipcMain.handle('cloud:live:league', () => liveCall((l) => l.league()))
+  ipcMain.handle('cloud:live:setProfileStyle', (_e, color: unknown, flair: unknown) => liveCall((l) => l.setProfileStyle(color, flair)))
+
+  // Arena turnuvaları (1.5.0): istemci başına bir servis
+  const tournamentServices = new WeakMap<SupabaseClient, TournamentService>()
+  const tourCall = async <T>(fn: (t: TournamentService) => Promise<CloudResult<T>>): Promise<CloudResult<T>> => {
+    if (offline) return { ok: false, error: 'disabled' }
+    const s = session()
+    if (!s) return { ok: false, error: 'noProfile' }
+    let t = tournamentServices.get(s.client)
+    if (!t) tournamentServices.set(s.client, (t = createTournamentService(s.client)))
+    return fn(t)
+  }
+  ipcMain.handle('cloud:tour:list', () => tourCall((t) => t.list()))
+  ipcMain.handle('cloud:tour:get', (_e, id: unknown) => tourCall((t) => t.get(id)))
+  ipcMain.handle('cloud:tour:join', (_e, id: unknown) => tourCall((t) => t.join(id)))
+  ipcMain.handle('cloud:tour:leave', (_e, id: unknown) => tourCall((t) => t.leave(id)))
+  ipcMain.handle('cloud:tour:seek', (_e, id: unknown) => tourCall((t) => t.seek(id)))
+  ipcMain.handle('cloud:tour:unseek', async () => {
+    await tourCall(async (t) => {
+      await t.unseek()
+      return { ok: true, value: undefined }
+    })
+  })
 }

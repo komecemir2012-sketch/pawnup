@@ -1022,10 +1022,25 @@ a.btn {
   .panel {
     overflow-wrap: anywhere;
   }
+  /* iOS Safari 16 px'ten küçük alana dokununca sayfayı yakınlaştırıyor ve öyle bırakıyor
+     (giriş ekranından sonra tahta ekrandan taşıyordu). Sınıflı kurallar (.input.small, .form-textarea)
+     da ezilsin diye !important. */
   input,
   select,
   textarea {
-    font-size: 16px; /* iOS odaklanınca yakınlaştırmasın */
+    font-size: 16px !important;
+  }
+  /* çift dokunuşla yakınlaştırma yok (tahta dışında da) */
+  html {
+    touch-action: manipulation;
+  }
+}
+/* Dokunmatik ekranlarda (yatay telefon 760 px'ten geniş olabilir) de yazı kutuları 16 px: iOS büyütmesin */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }
 /* Akıllı koç: inceleme yorumu */
@@ -1299,7 +1314,8 @@ a.btn {
   }
   /* bulmaca (web'de günün bulmacası): oyuncu çubukları yerine tek sıra çubuğu (52) + 40 → boşluk kalmasın */
   .puzzle-screen .board-column {
-    height: calc(100vw + 76px);
+    /* tahta kenardan kenara (yan boşluk yok): genişlik + sıra çubuğu (52) + 40 */
+    height: calc(100vw + 92px);
   }
   .shared-banner {
     left: 10px;
@@ -1310,4 +1326,207 @@ a.btn {
     font-size: 13px;
     white-space: normal;
   }
+}
+
+/* Telefon oyun ekranı: chess.com mobil oranları (Emir, 2026-12-11; yalnızca telefon, masaüstü aynı).
+   Tahta kenardan kenara, oyuncu satırları 44 px (32 px avatar, 14 px ad, 36 px saat), alt sekmeler 56 px.
+   Renkler ve biçim PawnUp'ın kendi tasarımı. Ölçüler features/play/hooks.ts → PHONE_BAR_H ile aynı olmalı. */
+@media (max-width: 760px) {
+  :root {
+    --tabbar-h: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+  .tab {
+    gap: 2px;
+    font-size: 10.5px;
+    letter-spacing: 0.01em;
+  }
+  .tab svg {
+    width: 22px;
+    height: 22px;
+  }
+  .sidebar {
+    padding-top: calc(2px + env(safe-area-inset-top, 0px));
+    padding-bottom: 2px;
+  }
+  .sidebar .logo svg,
+  .sidebar .logo img {
+    width: 28px;
+    height: 28px;
+  }
+  .play-screen {
+    padding-top: 0;
+  }
+  .board-column {
+    /* useBoardSize: tahta = ekran genişliği, iki oyuncu satırı (2 × 44) + boşluk (8) = 96 */
+    height: calc(100vw + 96px);
+  }
+  .board-stack {
+    gap: 4px;
+  }
+  .board-root {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .player-bar {
+    height: 44px;
+    padding: 0 8px;
+    gap: 8px;
+  }
+  .player-bar .avatar {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 13px !important;
+    border-radius: 4px;
+  }
+  .player-name {
+    font-size: 14px;
+    line-height: 18px;
+    gap: 4px;
+  }
+  .player-rating {
+    font-size: 13px;
+  }
+  .player-bar .captured {
+    height: 15px;
+    gap: 2px;
+  }
+  .player-bar .pc.mini {
+    width: 15px;
+    height: 15px;
+  }
+  .player-bar .captured-group .pc.mini + .pc.mini {
+    margin-left: -8px;
+  }
+  .player-bar .material-adv {
+    font-size: 11px;
+  }
+  .player-bar .clock {
+    min-width: 88px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 10px;
+    font-size: 21px;
+    border-radius: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+/* Gelen arkadaşlık istekleri: menü rozeti, telefon "Menü" noktası, Oyna şeridi (2026-12-12) */
+.nav-count {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+h2 .nav-count {
+  display: inline-block;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.tab-icon {
+  position: relative;
+  display: inline-flex;
+}
+.nav-toggle {
+  position: relative;
+}
+.tab-dot {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--panel);
+}
+.friend-requests-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.friend-requests-banner p {
+  margin: 0;
+  font-weight: 600;
+}
+.card.friends-incoming {
+  border-color: var(--accent);
+}
+
+/* 1.3.3: telefonda misafir hesap kartı küçük (tek satır ad + kısa not + tek düğme); İzle/Liderlik alt sekmede/menüde var */
+@media (max-width: 760px) {
+  .card.guest-account {
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 2px;
+  }
+  .card.guest-account > p.small:first-child {
+    display: none;
+  }
+  .card.guest-account h2 {
+    margin: 0;
+    font-size: 15px;
+  }
+  .card.guest-account [data-testid='online-guest-note'] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+  .card.guest-account .form-actions {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+  }
+  .card.guest-account .form-actions .guest-extra {
+    display: none;
+  }
+  .card.guest-account .form-actions .btn {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+}
+
+/* 1.3.3: süren maça dönüş şeridi (her ekranda, oyun ekranı dışında) */
+.resume-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+}
+@media (max-width: 760px) {
+  .resume-banner {
+    margin: 6px 8px;
+    padding: 8px 10px;
+    font-size: 13.5px;
+  }
+}
+.resume-banner p {
+  margin: 0;
+  font-weight: 600;
+}
+.live-conn {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  font-size: 13px;
+  font-weight: 600;
 }

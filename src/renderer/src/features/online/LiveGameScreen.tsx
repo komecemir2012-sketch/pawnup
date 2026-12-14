@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { useNavigate, useParams } from 'react-router-dom'
 import type { Key } from 'chessground/types'
 import type { CloudError, LiveGame } from '@shared/cloud'
-import { colorOf, remainingMs, replay, type Color, type GameAction } from '@shared/liveGame'
+import { colorOf, opponentGone, PING_EVERY_MS, remainingMs, replay, type Color, type GameAction } from '@shared/liveGame'
+import { keepNewer, safeReplay, viewMoves, type PendingMove } from '@shared/liveView'
 import { Board } from '@/components/Board'
 import { UserAvatar } from '@/components/BotAvatar'
 import { ConfirmDialog } from '@/components/Modal'
@@ -15,14 +16,35 @@ import { useT, type TKey } from '@/i18n'
 import { api } from '@/lib/api'
 import { playSound, soundForMove } from '@/lib/sound'
 import { toast } from '@/store/toast'
+import { useSettings } from '@/store/settings'
 import { useBoardSize, useNow } from '@/features/play/hooks'
 import { deltaText, tcLabel, useDisplayName } from './parts'
 import { QuickChat } from './QuickChat'
 import { ReportDialog } from './ReportDialog'
 import { RematchPanel, ShareGameButton } from './social'
 import { Icon } from '@/components/Icon'
+import { scrollToTop } from '@/lib/scroll'
+import { TournamentReturnButton } from './TournamentScreens'
 
 const errKey = (e: CloudError): TKey => `online.err.${e}` as TKey
+/** Bağlantı hatasında hamleyi yeniden gönderme aralıkları (ms) */
+const RETRY_DELAYS_MS = [700, 1500, 3000, 5000]
+
+/** Tarayıcı / işletim sistemi çevrimiçi mi (ağ kopunca uyarı gösterilir) */
+function useOnline(): boolean {
+  const [on, setOn] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false))
+  useEffect(() => {
+    const up = (): void => setOn(true)
+    const down = (): void => setOn(false)
+    window.addEventListener('online', up)
+    window.addEventListener('offline', down)
+    return () => {
+      window.removeEventListener('online', up)
+      window.removeEventListener('offline', down)
+    }
+  }, [])
+  return on
+}
 
 /** Canlı (çevrimiçi) oyun ekranı: tahta, iki saat, hamle listesi, terk/beraberlik. Sunucu tek yetkili. */
 export function LiveGameScreen(): React.JSX.Element {
@@ -32,7 +54,7 @@ export function LiveGameScreen(): React.JSX.Element {
   const { id = '' } = useParams()
   const [game, setGame] = useState<LiveGame | null>(null)
   const [me, setMe] = useState<string | null>(null)
-  const [pendingUci, setPendingUci] = useState<string | null>(null)
+  const [pending, setPending] = useState<PendingMove | null>(null)
   const [viewPly, setViewPly] = useState<number | null>(null)
   const [confirmResign, setConfirmResign] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -43,13 +65,19 @@ export function LiveGameScreen(): React.JSX.Element {
   const [viewers, setViewers] = useState(0)
   const [reporting, setReporting] = useState(false)
   const [reported, setReported] = useState(false)
+  const premoves = useSettings((st) => st.premoves)
+  const [reconnecting, setReconnecting] = useState(false)
+  const online = useOnline()
+
+  // oyun açılınca tahtanın tamamı görünsün (telefonda önceki ekranın kaydırması kalıyordu)
+  useEffect(() => scrollToTop(), [id])
 
   // yükle + canlı dinle
   useEffect(() => {
     let alive = true
     const cloud = api().cloud
     const off = cloud.live.onGame((g) => {
-      if (g.id === id && alive) setGame((prev) => (prev && prev.ply > g.ply && g.status === prev.status ? prev : g))
+      if (g.id === id && alive) setGame(keepNewer(g))
     })
     const offViewers = cloud.live.onViewers((v) => {
       if (v.gameId === id && alive) setViewers(v.count)
@@ -57,24 +85,38 @@ export function LiveGameScreen(): React.JSX.Element {
     void cloud.status().then((s) => alive && setMe(s.state === 'signedIn' ? s.user.id : null))
     void cloud.live.get(id).then((r) => {
       if (!alive) return
-      if (r.ok) setGame(r.value)
+      if (r.ok) setGame(keepNewer(r.value))
       else toast(t(errKey(r.error)), 'error')
     })
     void cloud.live.watch(id)
+    // Telefon uyandı / sekme öne geldi / ağ geri geldi: Realtime iletisi kaçmış olabilir, oyunu hemen yeniden oku
+    const resync = (): void => {
+      if (document.visibilityState === 'hidden') return
+      void cloud.live.get(id).then((r) => {
+        if (alive && r.ok) setGame(keepNewer(r.value))
+      })
+    }
+    document.addEventListener('visibilitychange', resync)
+    window.addEventListener('online', resync)
+    window.addEventListener('focus', resync)
     return () => {
       alive = false
       off()
       offViewers()
+      document.removeEventListener('visibilitychange', resync)
+      window.removeEventListener('online', resync)
+      window.removeEventListener('focus', resync)
       void cloud.live.unwatch(id)
     }
-  }, [id, t])
+    // t yalnızca hata metni için; dil değişince oyunu yeniden dinlemeye gerek yok
+  }, [id])
 
   const myColor: Color | null = game && me ? colorOf(game, me) : null
-  const moves = useMemo(() => [...(game?.moves ?? []), ...(pendingUci ? [pendingUci] : [])], [game?.moves, pendingUci])
-  const chess = useMemo(() => replay(moves), [moves])
+  const moves = useMemo(() => (game ? viewMoves(game, pending) : []), [game, pending])
+  const chess = useMemo(() => safeReplay(moves), [moves])
   const history = useMemo(() => chess.history({ verbose: true }), [chess])
   const shownPly = viewPly ?? history.length
-  const shown = useMemo(() => (shownPly === history.length ? chess : replay(moves.slice(0, shownPly))), [chess, moves, shownPly, history.length])
+  const shown = useMemo(() => (shownPly === history.length ? chess : safeReplay(moves.slice(0, shownPly))), [chess, moves, shownPly, history.length])
 
   // yeni hamle sesi
   const lastPly = useRef(0)
@@ -107,36 +149,63 @@ export function LiveGameScreen(): React.JSX.Element {
     if (!game || !active || !myColor || claimed.current === game.ply) return
     if (clock(serverTurn) <= 0) {
       claimed.current = game.ply
-      void api().cloud.live.act(game.id, { type: 'claimTimeout' }).then((r) => r.ok && setGame(r.value))
+      void api().cloud.live.act(game.id, { type: 'claimTimeout' }).then((r) => r.ok && setGame(keepNewer(r.value)))
     }
   })
+
+  // Oyuncu ekrandayken "buradayım" der: rakip sayfayı kapatırsa sunucu bunu bilir (terk kuralı)
+  const pinging = !!game && active && !!myColor
+  useEffect(() => {
+    if (!pinging) return
+    const ping = (): void => {
+      if (document.visibilityState !== 'hidden') void api().cloud.live.ping(id)
+    }
+    ping()
+    const timer = setInterval(ping, PING_EVERY_MS)
+    document.addEventListener('visibilitychange', ping)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', ping)
+    }
+  }, [pinging, id])
 
   const act = async (action: GameAction): Promise<void> => {
     if (!game) return
     setBusy(true)
     const r = await api().cloud.live.act(game.id, action)
     setBusy(false)
-    if (r.ok) setGame(r.value)
+    if (r.ok) setGame(keepNewer(r.value))
     else {
       toast(t(errKey(r.error)), 'error')
       const fresh = await api().cloud.live.get(game.id)
-      if (fresh.ok) setGame(fresh.value)
+      if (fresh.ok) setGame(keepNewer(fresh.value))
     }
   }
 
   const onMove = (from: Key, to: Key, promotion?: string): void => {
     if (!game) return
     const uci = `${from}${to}${promotion ?? ''}`
-    setPendingUci(uci)
-    void api()
-      .cloud.live.act(game.id, { type: 'move', uci, ply: game.ply })
-      .then(async (r) => {
-        setPendingUci(null)
-        if (r.ok) return setGame(r.value)
-        toast(t(errKey(r.error)), 'error')
-        const fresh = await api().cloud.live.get(game.id)
-        if (fresh.ok) setGame(fresh.value)
-      })
+    const mine: PendingMove = { uci, ply: game.ply }
+    setPending(mine)
+    const gameId = game.id
+    const action: GameAction = { type: 'move', uci, ply: game.ply }
+    void (async () => {
+      // Bağlantı hatasında hamle kısa aralıklarla yeniden gönderilir (1.3.3). Sunucu hamleyi zaten aldıysa
+      // tekrar "stale" döner ve güncel oyun okunur; aynı hamle iki kez işlenemez (ply koşulu).
+      let r = await api().cloud.live.act(gameId, action)
+      for (let attempt = 0; !r.ok && r.error === 'network' && attempt < RETRY_DELAYS_MS.length; attempt++) {
+        setReconnecting(true)
+        await new Promise((ok) => setTimeout(ok, RETRY_DELAYS_MS[attempt]))
+        r = await api().cloud.live.act(gameId, action)
+      }
+      setReconnecting(false)
+      setPending((p) => (p === mine ? null : p))
+      if (r.ok) return setGame(keepNewer(r.value))
+      const fresh = await api().cloud.live.get(gameId)
+      if (fresh.ok) setGame(keepNewer(fresh.value))
+      // hamle aslında işlenmişse (cevap yolda kaybolmuştu) hata gösterme
+      if (!(r.error === 'stale' && fresh.ok && fresh.value.ply > action.ply)) toast(t(errKey(r.error)), 'error')
+    })()
   }
 
   const dests = useMemo(() => {
@@ -151,11 +220,15 @@ export function LiveGameScreen(): React.JSX.Element {
 
   const orientation = myColor === 'b' ? 'black' : 'white'
   const material = materialInfo(shown.fen())
-  const canMove = active && myColor === turn && !pendingUci && viewPly === null
+  // Oyuncu kendi taşlarını her zaman tutabilir: sıra rakipteyken (ya da kendi hamlemiz sunucuda beklerken) yapılan hamle
+  // ön hamle olarak sıraya girer (vurgulu), rakip oynayınca hâlâ yasalsa hemen oynanır, değilse iptal olur (chessground).
+  const canInteract = active && myColor !== null && viewPly === null
   const last = shownPly > 0 ? history[shownPly - 1] : null
   const opp: Color | null = myColor ? (myColor === 'w' ? 'b' : 'w') : null
   const offerFromOpp = active && opp !== null && game.draw_offer === opp
   const offeredByMe = active && myColor !== null && game.draw_offer === myColor
+  // sırası gelen rakip uzun süredir yok (sayfayı kapattı): galibiyeti alma düğmesi
+  const oppGone = active && opp !== null && serverTurn === opp && opponentGone(game, serverNow)
 
   const bar = (side: Color, testId: string): React.JSX.Element => {
     const p = side === 'w' ? game.white : game.black
@@ -166,7 +239,7 @@ export function LiveGameScreen(): React.JSX.Element {
       <PlayerBar
         testId={testId}
         name={name}
-        avatar={<UserAvatar name={username} />}
+        avatar={<UserAvatar name={username} color={p?.avatarColor} />}
         captured={side === 'w' ? material.capturedByWhite : material.capturedByBlack}
         capturedColor={side === 'w' ? 'black' : 'white'}
         materialAdv={side === 'w' ? material.diff : -material.diff}
@@ -188,12 +261,13 @@ export function LiveGameScreen(): React.JSX.Element {
               fen={shown.fen()}
               orientation={orientation}
               turnColor={shown.turn() === 'w' ? 'white' : 'black'}
-              movableColor={canMove ? orientation : undefined}
+              movableColor={canInteract ? orientation : undefined}
               dests={dests}
               lastMove={last ? [last.from as Key, last.to as Key] : null}
               check={shown.inCheck()}
               onMove={onMove}
-              viewOnly={!canMove}
+              premovable={premoves}
+              viewOnly={!canInteract}
             />
           </div>
           {bar(top === 'w' ? 'b' : 'w', 'live-bar-bottom')}
@@ -201,6 +275,11 @@ export function LiveGameScreen(): React.JSX.Element {
       </div>
       <aside className="side-panel">
         <div className="panel game-panel">
+          {active && myColor && (!online || reconnecting) && (
+            <p className="live-conn" role="status" data-testid="live-conn">
+              {t(online ? 'live.reconnecting' : 'live.offline')}
+            </p>
+          )}
           <div className="game-head">
             <div className="grow">
               <div className="game-head-title">
@@ -233,6 +312,16 @@ export function LiveGameScreen(): React.JSX.Element {
             </div>
           )}
           {offeredByMe && <p className="muted small">{t('live.drawOffered')}</p>}
+          {oppGone && (
+            <div className="notice" data-testid="live-opp-gone">
+              <p>{t('live.oppGone')}</p>
+              <div className="form-actions">
+                <button className="btn primary" disabled={busy} onClick={() => void act({ type: 'claimAbandon' })} data-testid="live-claim-win">
+                  {t('live.claimWin')}
+                </button>
+              </div>
+            </div>
+          )}
           <h3>{t('live.moves')}</h3>
           <MoveList
             moves={history}
@@ -289,6 +378,7 @@ export function LiveGameScreen(): React.JSX.Element {
                   {t('watch.title')}
                 </Link>
               )}
+              <TournamentReturnButton gameId={game.id} />
               <button className="btn primary" onClick={() => nav('/online')} data-testid="live-back">
                 {t('live.back')}
               </button>

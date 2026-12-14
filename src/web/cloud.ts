@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import type { CloudResult, CloudStatus, LiveGame } from '../shared/cloud'
 import { createCloudAuth, type AuthClientLike, type CloudAuth } from '../main/cloud/auth'
 import { createLiveService, type LiveService } from '../main/cloud/live'
+import { createTournamentService, type TournamentService } from '../main/cloud/tournaments'
 import { createCloudBackup, sendFeedback, type CloudBackupDeps, type CloudBackupService } from '../main/cloud/cloudBackup'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../main/cloud/config'
@@ -74,6 +75,16 @@ export function createWebCloud(getProfile: () => { id: string; guest: boolean } 
     return r
   }
 
+  // Arena turnuvaları: istemci başına bir servis
+  const tourServices = new WeakMap<SupabaseClient, TournamentService>()
+  const tour = async <T>(fn: (t: TournamentService) => Promise<CloudResult<T>>): Promise<CloudResult<T>> => {
+    const s = session()
+    if (!s) return { ok: false, error: 'noProfile' }
+    let t = tourServices.get(s.client)
+    if (!t) tourServices.set(s.client, (t = createTournamentService(s.client)))
+    return fn(t)
+  }
+
   const backupCall = async <T>(fn: (b: CloudBackupService) => Promise<CloudResult<T>>): Promise<CloudResult<T>> => {
     const s = session()
     return s ? fn(s.backup) : { ok: false, error: 'noProfile' }
@@ -108,6 +119,19 @@ export function createWebCloud(getProfile: () => { id: string; guest: boolean } 
         }))
       return sendFeedback(client, input, { appVersion: backupDeps.appVersion, platform: 'web', lang: lang ?? '' })
     },
+    tournaments: {
+      list: () => tour((t) => t.list()),
+      get: (id) => tour((t) => t.get(id)),
+      join: (id) => tour((t) => t.join(id)),
+      leave: (id) => tour((t) => t.leave(id)),
+      seek: (id) => tour((t) => t.seek(id)),
+      unseek: async () => {
+        await tour(async (t) => {
+          await t.unseek()
+          return { ok: true, value: undefined }
+        })
+      }
+    },
     backup: {
       info: () => backupCall((b) => b.info()),
       upload: () => backupCall((b) => b.upload()),
@@ -140,12 +164,15 @@ export function createWebCloud(getProfile: () => { id: string; guest: boolean } 
       challenge: (friendId, tc, color) => live((l) => l.challenge(friendId, tc, color)),
       acceptChallenge: (gameId) => live((l) => l.acceptChallenge(gameId)),
       declineChallenge: (gameId) => live((l) => l.declineChallenge(gameId)),
+      ping: (gameId) => live((l) => l.ping(gameId)),
       incoming: () => live((l) => l.incoming()),
       friends: () => live((l) => l.friends()),
       friendRequest: (name) => live((l) => l.friendRequest(name)),
       friendRespond: (userId, accept) => live((l) => l.friendRespond(userId, accept)),
       friendRemove: (userId) => live((l) => l.friendRemove(userId)),
       leaderboard: (category, period) => live((l) => l.leaderboard(category, period)),
+      league: () => live((l) => l.league()),
+      setProfileStyle: (color, flair) => live((l) => l.setProfileStyle(color, flair)),
       onViewers: (cb) => {
         viewerListeners.add(cb)
         return () => viewerListeners.delete(cb)

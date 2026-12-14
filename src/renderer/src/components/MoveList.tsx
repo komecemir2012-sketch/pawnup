@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useFmtSan } from '@/lib/notation'
+import { scrollIntoContainer } from '@/lib/scroll'
 
 interface Props {
   moves: { san: string }[]
@@ -18,7 +19,8 @@ export function MoveList({ moves, current, startTurn, startMoveNumber, onSelect,
 
   useEffect(() => {
     const el = ref.current?.querySelector('.move.active')
-    if (el) el.scrollIntoView({ block: 'nearest' })
+    // yalnızca listenin kendisi kayar; sayfa (telefonda tahta) yerinde kalır
+    if (el && ref.current) scrollIntoContainer(ref.current, el)
     else if (ref.current && current === moves.length) ref.current.scrollTop = ref.current.scrollHeight
   }, [current, moves.length])
 

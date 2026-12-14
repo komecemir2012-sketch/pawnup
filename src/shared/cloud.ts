@@ -76,6 +76,9 @@ export type CloudResult<T = void> = { ok: true; value: T } | { ok: false; error:
 export interface LivePlayer {
   id: string
   username: string
+  /** profil görünümü (hazır seçenekler; `@shared/profileStyle`) */
+  avatarColor?: string | null
+  flair?: string | null
 }
 
 /** Uygulamanın gördüğü canlı oyun: `games` satırı + oyuncu adları + sunucu saatine göre düzeltme. */
@@ -102,6 +105,8 @@ export interface LiveGame extends GameRow {
   chat?: ChatEntry[]
   /** yerel saat − sunucu saati (ms, yaklaşık); saat gösteriminde kullanılır */
   clockSkewMs: number
+  /** her güncellemede bir artan sürüm (1.3.3); gecikmiş cevaplar bununla ayıklanır */
+  revision?: number
 }
 
 export type LiveColorChoice = 'w' | 'b' | 'random'
@@ -121,6 +126,17 @@ export interface OnlineProfile {
   guest?: boolean
   ratings: Record<RatingCategory, OnlineRating>
   recent: LiveGame[]
+  /** profil görünümü */
+  avatarColor?: string | null
+  flair?: string | null
+  /** puan geçmişi: dereceli oyunların bitişindeki puan (eskiden yeniye) */
+  history?: Record<RatingCategory, RatingHistoryPoint[]>
+}
+
+export interface RatingHistoryPoint {
+  /** oyunun bitiş anı (ms) */
+  t: number
+  rating: number
 }
 
 /** Arkadaş listesindeki kişi */
@@ -129,6 +145,12 @@ export interface Friend {
   username: string
   /** şu anda PawnUp açık mı (Realtime Presence) */
   online: boolean
+  /** oynadığı canlı oyun (Presence; izlenebilir) */
+  gameId?: string | null
+  /** en son görülme (ms); yalnızca arkadaşlar görür */
+  lastSeen?: number | null
+  avatarColor?: string | null
+  flair?: string | null
 }
 
 export interface FriendsState {
@@ -152,6 +174,31 @@ export interface LeaderRow {
   games: number
   /** son 7 günde puan kazancı */
   gain: number
+}
+
+/** Haftalık ligde bir satır (`league_standings`) */
+export interface LeagueRow {
+  rank: number
+  userId: string
+  username: string
+  points: number
+  wins: number
+  draws: number
+  losses: number
+  games: number
+  me: boolean
+}
+
+export interface LeagueState {
+  /** haftanın ilk günü (YYYY-MM-DD) */
+  week: string
+  /** 0..5 (`LEAGUE_TIERS`) */
+  tier: number
+  group: number
+  endsAt: number
+  rows: LeagueRow[]
+  /** geçen haftanın sonucum (varsa) */
+  last: { week: string; tier: number; rank: number; points: number; nextTier: number } | null
 }
 
 export interface LiveApi {
@@ -184,6 +231,8 @@ export interface LiveApi {
   challenge(friendId: string, tc: string, color: LiveColorChoice): Promise<CloudResult<{ gameId: string; code: string }>>
   acceptChallenge(gameId: string): Promise<CloudResult<{ gameId: string }>>
   declineChallenge(gameId: string): Promise<CloudResult>
+  /** Oyuncu oyun ekranında: "buradayım" (terk kuralı için, 20 sn'de bir) */
+  ping(gameId: string): Promise<CloudResult>
   /** Bana gelen meydan okumalar */
   incoming(): Promise<CloudResult<LiveGame[]>>
   friends(): Promise<CloudResult<FriendsState>>
@@ -192,6 +241,10 @@ export interface LiveApi {
   friendRemove(userId: string): Promise<CloudResult>
   /** Liderlik tablosu (ilk 50 + listede değilsem kendi sıram) */
   leaderboard(category: RatingCategory, period: LeaderboardPeriod): Promise<CloudResult<LeaderRow[]>>
+  /** Haftalık lig grubum (ilk açılışta lige katılır); misafirde `guest` hatası */
+  league(): Promise<CloudResult<LeagueState>>
+  /** Profil görünümünü değiştir (hazır renk + unvan; null = varsayılan) */
+  setProfileStyle(avatarColor: string | null, flair: string | null): Promise<CloudResult>
   /** Hazır sohbet mesajı gönder (yalnızca oyuncular; serbest yazı yok) */
   chat(gameId: string, msg: QuickChatId): Promise<CloudResult<LiveGame>>
   /** Rakibi bildir; oyun başına bir kez */
@@ -246,6 +299,51 @@ export interface CloudApi {
   backup: CloudBackupApi
   /** Uygulama içi geri bildirim (hesapsız da gönderilebilir) */
   feedback(input: FeedbackInput, lang?: string): Promise<CloudResult>
+  /** Arena turnuvaları (1.5.0; bkz. supabase/functions/_shared/tournament.ts) */
+  tournaments: TournamentApi
+}
+
+export interface TournamentInfo {
+  id: string
+  tc: string
+  category: RatingCategory
+  startsAt: string
+  endsAt: string
+  players: number
+  /** Ben katıldım mı (ve aktif miyim) */
+  joined: boolean
+  active: boolean
+}
+
+export interface TournamentStanding {
+  rank: number
+  userId: string
+  username: string
+  score: number
+  games: number
+  wins: number
+  draws: number
+  losses: number
+  streak: number
+  rating: number
+  active: boolean
+}
+
+export interface TournamentDetail extends TournamentInfo {
+  standings: TournamentStanding[]
+  /** Turnuvanın süren oyunları (izlemek için) */
+  liveGameIds: string[]
+}
+
+export interface TournamentApi {
+  /** Süren ve yaklaşan turnuvalar + son bitenler */
+  list(): Promise<CloudResult<TournamentInfo[]>>
+  get(id: string): Promise<CloudResult<TournamentDetail>>
+  join(id: string): Promise<CloudResult>
+  leave(id: string): Promise<CloudResult>
+  /** Turnuva kuyruğu: eşleşince oyun kimliği (uygulama 2 sn'de bir sorar) */
+  seek(id: string): Promise<CloudResult<{ gameId: string | null }>>
+  unseek(): Promise<void>
 }
 
 export const isValidEmail = (v: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 254
